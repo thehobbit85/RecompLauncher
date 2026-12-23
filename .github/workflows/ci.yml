@@ -13,6 +13,10 @@ concurrency:
   group: pr-checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+
 jobs:
   arch:
     uses: ./.github/workflows/arch.yml
@@ -55,7 +59,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
-          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save-if: true
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -101,6 +105,13 @@ jobs:
         env:
           # Let AppImage tooling run on hosted runners without FUSE mounts.
           APPIMAGE_EXTRACT_AND_RUN: "1"
+
+      - name: Sizes
+        shell: bash
+        run: |
+          cd src-tauri/target/release
+          ls -l recomplauncher recomplauncher.exe bundle/*/* 2>/dev/null || true
+          du -sk bundle/macos/*.app 2>/dev/null || true
 
       # The AppImage carries GStreamer's plugins (bundleMediaFramework): without them it plays no sound.
       - name: Check the AppImage carries its sound plugins
