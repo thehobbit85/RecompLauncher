@@ -12,6 +12,10 @@ on:
       upload:
         type: boolean
         default: false
+      # Lighter build settings for the PR checks (see ci.yml). A release leaves this off.
+      light:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -33,7 +37,12 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Build as an unprivileged user
+        env:
+          LIGHT: ${{ inputs.light }}
         run: |
+          if [ "$LIGHT" = true ]; then
+            export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+          fi
           useradd --create-home builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
           runuser -u builder -- bash tools/build-arch-package.sh --noconfirm

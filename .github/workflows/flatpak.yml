@@ -44,6 +44,8 @@ jobs:
           m = yaml.safe_load(open(p))
           mod = m["modules"][-1]
           mod["sources"][0] = {"type": "dir", "path": "../.."}
+          # Lighter build settings for this check (see ci.yml); the package on Flathub keeps the full ones.
+          m["build-options"]["env"].update(CARGO_PROFILE_RELEASE_LTO="off", CARGO_PROFILE_RELEASE_CODEGEN_UNITS="16")
           yaml.safe_dump(m, open("ci-manifest.yml", "w"), sort_keys=False)
           PY
 
@@ -61,9 +63,9 @@ jobs:
         with:
           bundle: RecompLauncher.flatpak
           manifest-path: packaging/flatpak/ci-manifest.yml
-          # Reused while the crates and the manifest stay the same.
-          cache-key: flatpak-builder-${{ hashFiles('src-tauri/Cargo.lock', 'packaging/flatpak/com.recomplauncher.RecompLauncher.yml') }}
-          restore-cache: true
+          # No cache: a pull request's cache can't be used by another one, and together they pushed the
+          # Rust caches every check needs out of GitHub's 10 GB.
+          cache: false
 
       # Flathub's own checks. Only errors fail it (the release's missing commit is a warning).
       # Its check that recomplauncher.com answers is about the website, not the packaging: when the

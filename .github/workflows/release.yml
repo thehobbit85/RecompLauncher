@@ -169,6 +169,26 @@ jobs:
         if: runner.os == 'Linux'
         run: tools/check-appimage-sound.sh src-tauri/target/release/bundle/appimage/*.AppImage
 
+      # The checks on pull requests build with lighter settings, so the fully optimized program is
+      # started here, before its files go in the draft.
+      - name: Start check (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb ./src-tauri/target/release/bundle/deb/*.deb
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 .github/scripts/start-check.py /usr/bin/recomplauncher linux
+
+      - name: Start check (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python .github/scripts/start-check.py src-tauri/target/release/recomplauncher.exe windows
+
+      - name: Start check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app=src-tauri/target/release/bundle/macos/RecompLauncher.app
+          exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$app/Contents/Info.plist")
+          python3 .github/scripts/start-check.py "$app/Contents/MacOS/$exe" macos
+
       - name: Brand the Windows installer
         if: runner.os == 'Windows'
         shell: bash

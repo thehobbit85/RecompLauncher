@@ -20,6 +20,16 @@
         recomplauncher-unwrapped = pkgs.callPackage ./packaging/nix/package.nix { };
         recomplauncher = pkgs.callPackage ./packaging/nix/fhs.nix { inherit recomplauncher-unwrapped; };
         default = recomplauncher;
+        # For the pull request check: the same package without link-time optimization, which takes
+        # most of the build time. Players' packages keep the settings from Cargo.toml.
+        ci = recomplauncher.override {
+          recomplauncher-unwrapped = recomplauncher-unwrapped.overrideAttrs (old: {
+            env = (old.env or { }) // {
+              CARGO_PROFILE_RELEASE_LTO = "off";
+              CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+            };
+          });
+        };
       };
 
       # `npm run dev` / `cargo test --manifest-path src-tauri/Cargo.toml` work from here.

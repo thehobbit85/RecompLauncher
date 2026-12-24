@@ -13,10 +13,20 @@ concurrency:
   group: pr-checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Checks build with lighter settings than a release: without link-time optimization and in 16 pieces
+# at once. The code and the tests are the same, the program is only bigger and a bit slower.
+# Releases (release.yml) keep the full settings from Cargo.toml.
+env:
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+  # Many tests wait for a time limit, so more of them at once than the machine has cores is faster.
+  RUST_TEST_THREADS: "16"
+
 jobs:
   arch:
     uses: ./.github/workflows/arch.yml
     with:
+      light: true
       upload: ${{ github.event_name == 'workflow_dispatch' }}
 
   build:
@@ -85,7 +95,15 @@ jobs:
           node --check ui/games.js
 
       - name: Run Rust tests
-        run: npm test -- --locked
+        shell: bash
+        # Every Rust test is in the library. --lib leaves out compiling the program and the doc
+        # examples for tests they don't have.
+        run: |
+          if [ -d src-tauri/tests ] || grep -qE '#\[(tokio::)?test\]' src-tauri/src/main.rs; then
+            echo "::error::There are Rust tests outside the library now: take --lib out of this step."
+            exit 1
+          fi
+          npm test -- --locked --lib
 
       - name: Build installers
         shell: bash
@@ -121,15 +139,16 @@ jobs:
       # Start the launcher that was just built and check its window shows the desktop view. Tests
       # read the code; this runs the real program, so a page that hides itself on a PC (#708) fails
       # here. Linux also starts as a handheld (a ROG Ally says it's a tablet), where WebKitGTK calls
-      # itself "like Android".
+      # itself "like Android". Each start gets a message bus of its own: without one, the
+      # window takes 40 seconds to show instead of 4.
       - name: Start check (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y xvfb
-          xvfb-run -a -s "-screen 0 1280x800x24" python3 .github/scripts/start-check.py /usr/bin/recomplauncher linux
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 .github/scripts/start-check.py /usr/bin/recomplauncher linux
           echo CHASSIS=handset | sudo tee /etc/machine-info
           sudo systemctl restart systemd-hostnamed || true
-          xvfb-run -a -s "-screen 0 1280x800x24" python3 .github/scripts/start-check.py /usr/bin/recomplauncher linux "Linux handheld" "like Android"
+          xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- python3 .github/scripts/start-check.py /usr/bin/recomplauncher linux "Linux handheld" "like Android"
 
       - name: Start check (Windows)
         if: runner.os == 'Windows'

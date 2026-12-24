@@ -34,7 +34,8 @@ jobs:
         run: nix fmt -- --check flake.nix packaging/nix
 
       - name: Build the package
-        run: nix build -L
+        # The same package with lighter build settings (flake.nix).
+        run: nix build -L .#ci
 
       - name: Check the flake
         run: nix flake check -L

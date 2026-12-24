@@ -9,8 +9,10 @@ name: Android
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
+  # Saves the compiled libraries for the pull requests (rust-cache below).
+  push:
+    branches: [main]
+    paths: &app-files
       - .github/workflows/android.yml
       - .github/scripts/android-smoke.sh
       - .github/scripts/maven-mirror.gradle
@@ -24,6 +26,8 @@ on:
       - ui/**
       - package.json
       - package-lock.json
+  pull_request:
+    paths: *app-files
 
 permissions:
   contents: read
@@ -31,6 +35,13 @@ permissions:
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
+
+# Checks build with lighter settings than a release: without link-time optimization and in 16 pieces
+# at once. The code and the tests are the same, the program is only bigger and a bit slower.
+# Releases (release.yml) keep the full settings from Cargo.toml.
+env:
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
 
 jobs:
   apk:
@@ -63,7 +74,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
           key: android
-          save-if: false
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
       - name: Install
         run: npm ci
