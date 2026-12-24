@@ -122,3 +122,4 @@ Submit it on [recomplauncher.com](https://recomplauncher.com). To get one-click 
 ## Is recomplauncher.json only for RecompLauncher?
 
 No. The format is open, and any launcher may use the file. Quiver already does. [DEVELOPERS.md](DEVELOPERS.md#any-launcher-can-use-this-file) says more.
+
