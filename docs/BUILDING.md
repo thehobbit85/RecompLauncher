@@ -401,7 +401,8 @@ right. The first install asks the player to let RecompLauncher install apps.
 
 The Android workflow (`.github/workflows/android.yml`) builds the same APK on GitHub for every
 pull request that changes code the Android app is built from (the shared Rust core in `src-tauri/src`,
-the page in `ui/`, the Android project, dependencies and app settings), or when run by hand. A change
+the page in `ui/`, the Android project, dependencies and app settings), for the same changes on `main`
+(that run keeps the compiled libraries, which makes the pull requests' builds faster), or when run by hand. A change
 made for Windows, Linux or Mac can break the Android app, so it's checked there too; files only the PC
 builds use (installers, Linux and Mac setup) don't start it. It keeps the APK for a week (time to put it on a phone). It also opens the APK on an
 Android emulator and prints a few small screenshots (base64 JPEG between `=====SHOT` lines) and
@@ -423,6 +424,12 @@ use Tauri's standard installer screens; the optional branding step above is not 
 A separate `Arch Linux package` reusable workflow builds a native x86_64 `.pkg.tar.zst`
 on Arch Linux for these events. Manual runs retain `installers-arch-x86_64` for three
 days. Release builds include the package in the draft; updates use `pacman -U`.
+
+The checks on pull requests (`PR checks`, Android, Nix and Flatpak) build with lighter settings than
+a release: no link-time optimization, and 16 pieces compiled at once. The code and the tests are the
+same, but the program is bigger and a bit slower, so don't judge speed or size by these builds.
+`Release builds` keeps the full settings from `src-tauri/Cargo.toml` and starts the finished launcher
+once on Windows, Linux and macOS.
 
 A repository administrator must require `Build and test (Windows)`,
 `Build and test (Linux)` and `Build and test (macOS)` in the target branch's ruleset
