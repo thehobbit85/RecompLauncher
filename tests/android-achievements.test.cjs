@@ -29,11 +29,12 @@ test('a phone session ends when its game disconnects, or if it never connects', 
   assert.match(ach, /l\.session == sid && !l\.ever[^]*?abort\(&a, &game\)/);
 });
 
-test('opening a game passes its channel, and a running game keeps the one it has', () => {
+test('opening a game passes its channel and which game it is, and a running game keeps the channel it has', () => {
   assert.match(android, /let session = crate::ach::channel_of\(id\)\.or_else\(\|\| ach_start\(app, st, id\)\);/);
-  assert.match(android, /call::<Value>\("open", json!\(\{ "pkg": pkg, "session": session \}\)\)/);
+  assert.match(android, /call::<Value>\("open", json!\(\{ "pkg": pkg, "session": session, "game": game \}\)\)/);
   assert.match(plugin, /args\.session\?\.let \{ i\.putExtra\("RL_SESSION", it\) \}/);
   assert.match(plugin, /i\.putExtra\("RECOMPLAUNCHER", "1"\)/);
+  assert.match(plugin, /args\.game\?\.let \{ i\.putExtra\("RECOMPLAUNCHER_GAME", it\) \}/);
 });
 
 test('the log never shows the key', () => {

@@ -93,6 +93,11 @@ builds with the NDK's CMake, much like your Linux build.
   will refuse the update.
 - **Opened from the launcher:** Play starts your app with an extra `RECOMPLAUNCHER` set to `"1"`,
   like the environment variable on PC. `RL_SESSION` is added when the game has Recomp Achievements.
+- **Several games in one app** (a [pack or editions](DEVELOPERS.md#games-several-games-or-one-game-for-several-consoles)):
+  Play on one of them adds `RECOMPLAUNCHER_GAME`, that game's `id` from your `games` list, so your
+  app can go straight into it: `getIntent().getStringExtra("RECOMPLAUNCHER_GAME")`. Without it (the
+  player opened the pack itself), show your menu. If your app is still running, Android may just
+  bring it to the front, without the new extra.
 - Problems in the launcher on a device? Settings > Report a Problem sends us the launcher's log.
 
 ## Saves, Easy Setup and settings

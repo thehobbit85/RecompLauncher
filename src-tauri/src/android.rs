@@ -302,13 +302,13 @@ pub async fn install(app: &AppHandle, st: &App, id: &str, want: Option<String>, 
 
 /// Opens the installed game. A game with save places in shared storage gets a session, finished
 /// (its saves copied, and sent with cloud saves on) when the launcher comes back to the front:
-/// Android doesn't say when another app closes.
-pub fn open(app: &AppHandle, st: &App, id: &str) -> Res<()> {
+/// Android doesn't say when another app closes. `game`: which of a pack's games the player picked.
+pub fn open(app: &AppHandle, st: &App, id: &str, game: Option<&str>) -> Res<()> {
     let pkg = package_of(st, id)?;
     // Recomp Achievements: the game's channel, passed in the intent that opens it (a game that's
     // still running and connected keeps the one it has).
     let session = crate::ach::channel_of(id).or_else(|| ach_start(app, st, id));
-    if let Err(e) = call::<Value>("open", json!({ "pkg": pkg, "session": session })) {
+    if let Err(e) = call::<Value>("open", json!({ "pkg": pkg, "session": session, "game": game })) {
         if session.is_some() && crate::ach::channel_of(id).is_none() {
             crate::ach::abort(app, id);
         }
