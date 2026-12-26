@@ -200,7 +200,7 @@ mod tests {
         let named = put_program(&game, "Night Harbor", 4_000_000);
         let engine = put_program(&game, "engine", 4_000_000);
         let exe = has.map(|h| if h == "engine" { engine } else { named });
-        let g = Installed { id: tag.into(), name: "Night Harbor".into(), path: game, exe, exe_rules, setup_checked: true, ..Default::default() };
+        let g = Installed { id: tag.into(), name: "Night Harbor".into(), path: game, exe, exe_rules, setup_checked: false, ..Default::default() };
         let mut lib = crate::library::Library::default();
         lib.installed.insert(tag.into(), g.clone());
         let st = crate::tests::app_in(&d, lib);

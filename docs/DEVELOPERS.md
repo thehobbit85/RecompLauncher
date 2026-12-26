@@ -118,7 +118,8 @@ through us, and every release you publish reaches players the next time the laun
   `.sha256`, `.sig` and `.asc` files, are never taken for the game. So a source archive you upload
   yourself says `source` in its name: `MyRecomp-v1.2.0-source.tar.gz`.
 - **Name your tools for what they do.** Without [`start.program`](#start), and with no program in
-  the release named like your game, players are asked once which program starts it. A tool or
+  the release named like your game, players are asked once which program starts it (not when the
+  only one at the top of the release is called something like `Play` or `Start Game`). A tool or
   server you release beside the game says so in its file name (`MyRecomp-v1.2.0-server-Linux-x64.zip`,
   `MyRecomp-v1.2.0-shader-translator-Windows-x64.zip`), so it's never taken for the game's build.
   The launcher knows a tool by words like these in a file's or a program's name: `server`,
