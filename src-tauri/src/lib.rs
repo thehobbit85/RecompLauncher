@@ -12248,8 +12248,8 @@ async fn gb_install(app: AppHandle, st: State<'_, App>, id: String, plugin: Stri
         let say = move |done: u64, total: u64| {
             let _ = app2.emit("mod-progress", json!({"id": key2, "done": done, "total": total}));
         };
-        let got = match plugins::store_download(&st.dir, &plugin, "gamebanana", &file.url, gamebanana::DOWNLOAD_TIME).await {
-            Ok(r) => gamebanana::download(r, &file, &archive, &say).await,
+        let got = match plugins::store_download(&st.dir, &plugin, "gamebanana", &file.url, install::mod_time()).await {
+            Ok(r) => gamebanana::download(r, &file, &archive, install::Pace::default(), &say).await,
             Err(e) => Err(e),
         };
         if let Err(e) = got {
@@ -12416,11 +12416,16 @@ async fn mod_install(st: State<'_, App>, id: String, plugin: String, full: Strin
 
 /// One mod's zip from Thunderstore, from the address the plugin gave, checked against its sites.
 async fn mod_download(dir: PathBuf, plugin: String, p: mods::Pkg) -> Res<Vec<u8>> {
-    use futures_util::StreamExt;
-    let r = plugins::store_download(&dir, &plugin, "thunderstore", &p.url, std::time::Duration::from_secs(30 * 60)).await?;
+    let r = plugins::store_download(&dir, &plugin, "thunderstore", &p.url, install::mod_time()).await?;
     if !r.status().is_success() {
         return Err(Error::Msg(format!("Thunderstore answered {} for {}", r.status().as_u16(), p.name)));
     }
+    mod_zip(r, install::Pace::default()).await
+}
+
+/// What the site sends, no faster than `pace` lets it.
+async fn mod_zip(r: reqwest::Response, mut pace: install::Pace) -> Res<Vec<u8>> {
+    use futures_util::StreamExt;
     // The zip is unpacked from memory, so a size the site gives that's too big stops it at once,
     // and a stream that runs past the cap stops there.
     let too_big = || Error::Msg("That file is too big to install from here.".into());
@@ -12435,8 +12440,39 @@ async fn mod_download(dir: PathBuf, plugin: String, p: mods::Pkg) -> Res<Vec<u8>
             return Err(too_big());
         }
         out.extend_from_slice(&chunk);
+        pace.wait(chunk.len(), || false).await;
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod mod_speed_tests {
+    use super::*;
+
+    /// 300 KB from a mod's site, at a limit of 1 MB a second.
+    fn answer() -> reqwest::Response {
+        tauri::http::Response::new(vec![0u8; 300 << 10]).into()
+    }
+    fn limited() -> install::Pace {
+        install::Pace::with(|| 1 << 20)
+    }
+
+    #[tokio::test]
+    async fn a_thunderstore_mod_keeps_to_the_speed_limit() {
+        let started = std::time::Instant::now();
+        assert_eq!(mod_zip(answer(), limited()).await.unwrap().len(), 300 << 10);
+        assert!(started.elapsed() >= std::time::Duration::from_millis(290));
+    }
+
+    #[tokio::test]
+    async fn a_gamebanana_mod_keeps_to_the_speed_limit() {
+        let to = std::env::temp_dir().join(format!("rl-mod-speed-{}", std::process::id()));
+        let file: gamebanana::File = serde_json::from_value(json!({"id": 1, "name": "mod.zip", "ok": true, "url": ""})).unwrap();
+        let started = std::time::Instant::now();
+        gamebanana::download(answer(), &file, &to, limited(), &|_, _| {}).await.unwrap();
+        assert!(started.elapsed() >= std::time::Duration::from_millis(290));
+        let _ = std::fs::remove_file(&to);
+    }
 }
 
 /// Takes a mod out. Answers with the names of the mods that came out with it, so the window can say so.
