@@ -40,6 +40,7 @@ function appShotsPage(os, settings, pictures = PICTURES) {
     uniq: (a) => [...new Set(a)], fmtNum: String, shotList: () => [],
     fileSrc: (p) => p, when: () => '',
   });
+  c.noShotsHere = () => '';
   vm.runInContext(`${shotsWhereLine}\n${fn(app, 'pageShots')}`, c);
   return c.pageShots();
 }
@@ -70,6 +71,7 @@ function tvShotsPage(os) {
     grid: () => '', byId: () => null, fileSrc: (p) => p, when: () => '',
     btn: (key, act, label) => `<button data-key="${key}" data-tvact="${act}">${label}</button>`,
   });
+  c.window = { noShotsHere: () => '' };
   vm.runInContext(`const shotsOf = () => [];\n${fn(tv, 'pageShots', '  ')}`, c);
   return c.pageShots(null);
 }

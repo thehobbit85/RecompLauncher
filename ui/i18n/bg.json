@@ -4108,5 +4108,6 @@
  "Downloaded": "Изтеглено",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Задръж View + B на контролера за 2 секунди, за да затвориш играта. Всичко, което не си запазил, ще бъде загубено.",
  "Install Straight into a Folder…": "Инсталирай направо в папка…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Избери празна папка, която е само за тази игра. Рекомпилация, която вече имаш в папка, се добавя с „Открий инсталираните“."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Избери празна папка, която е само за тази игра. Рекомпилация, която вече имаш в папка, се добавя с „Открий инсталираните“.",
+ "Screenshots come to Linux in a later build.": "Екранните снимки ще дойдат за Linux в следваща версия."
 }

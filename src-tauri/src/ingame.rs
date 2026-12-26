@@ -378,6 +378,30 @@ pub fn toggle_overlay(app: &AppHandle) {
     }
 }
 
+/// What a key held while a game runs does.
+#[cfg(desktop)]
+enum Held {
+    Screenshot,
+    QuickMenu,
+}
+
+/// The keys held while a game runs. A key held here reaches nothing else, not the game and not
+/// Steam, which takes its own screenshots with F12. So F12 is held only where the launcher can take
+/// one (see `capture`). It names what a key does and not the function: a test that reaches those
+/// brings Tauri's windows into the test program, and Windows doesn't start it then.
+#[cfg(desktop)]
+fn hotkeys(menu: bool) -> Vec<(tauri_plugin_global_shortcut::Shortcut, Held)> {
+    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+    let mut keys = vec![];
+    if cfg!(windows) {
+        keys.push((Shortcut::new(None, Code::F12), Held::Screenshot));
+    }
+    if menu && !cfg!(target_os = "macos") {
+        keys.push((Shortcut::new(Some(Modifiers::CONTROL), Code::F12), Held::QuickMenu));
+    }
+    keys
+}
+
 /// F12 and Ctrl+F12, only while a game runs, so they never get in the way otherwise.
 /// `menu`: Ctrl+F12 opens the quick menu too (the player can turn the quick menu off).
 pub fn set_hotkeys(app: &AppHandle, on: bool, menu: bool) {
@@ -392,27 +416,23 @@ pub fn set_hotkeys(app: &AppHandle, on: bool, menu: bool) {
 
 #[cfg(desktop)]
 fn set_hotkeys_desktop(app: &AppHandle, on: bool, menu: bool) {
-    use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+    use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
     let gs = app.global_shortcut();
     let _ = gs.unregister_all();
-    if !on || cfg!(target_os = "macos") {
+    if !on {
         return;
     }
-    let shot = Shortcut::new(None, Code::F12);
-    let menu_key = Shortcut::new(Some(Modifiers::CONTROL), Code::F12);
-    let _ = gs.on_shortcut(shot, |app, _, e| {
-        if e.state() == ShortcutState::Pressed {
-            take_screenshot(app);
-        }
-    });
-    if !menu {
-        return;
+    for (keys, does) in hotkeys(menu) {
+        let _ = gs.on_shortcut(keys, move |app, _, e| {
+            if e.state() != ShortcutState::Pressed {
+                return;
+            }
+            match does {
+                Held::Screenshot => take_screenshot(app),
+                Held::QuickMenu => toggle_overlay(app),
+            }
+        });
     }
-    let _ = gs.on_shortcut(menu_key, |app, _, e| {
-        if e.state() == ShortcutState::Pressed {
-            toggle_overlay(app);
-        }
-    });
 }
 
 #[cfg(test)]
@@ -468,6 +488,24 @@ mod tests {
         assert_eq!(std::fs::read(from.join("Game A/notes.txt")).unwrap(), b"keep");
         assert_eq!(std::fs::read(from.join("Unrelated/photo.png")).unwrap(), b"stay");
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(desktop)]
+    #[test]
+    fn a_game_keeps_f12_where_the_launcher_takes_no_screenshots() {
+        use tauri_plugin_global_shortcut::{Code, Shortcut};
+        let f12 = Shortcut::new(None, Code::F12);
+        assert_eq!(hotkeys(true).iter().any(|(k, _)| *k == f12), cfg!(windows));
+        assert_eq!(hotkeys(false).iter().any(|(k, _)| *k == f12), cfg!(windows));
+    }
+
+    #[cfg(desktop)]
+    #[test]
+    fn the_quick_menus_key_is_held_only_while_the_menu_is_on() {
+        use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+        let open_menu = Shortcut::new(Some(Modifiers::CONTROL), Code::F12);
+        assert_eq!(hotkeys(true).iter().any(|(k, _)| *k == open_menu), !cfg!(target_os = "macos"));
+        assert!(!hotkeys(false).iter().any(|(k, _)| *k == open_menu));
     }
 
     #[test]

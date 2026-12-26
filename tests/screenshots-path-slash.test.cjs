@@ -28,7 +28,7 @@ test('a translation gets the forward slash too', () => {
 test('the Screenshots page passes its line through it when the core named no folder', () => {
   const page = js.match(/^function pageShots\([^]*?^}/m)[0];
   const S = { os: 'linux', settings: {}, pictures: '', allShots: [], shotsGame: '', library: {} };
-  const deps = { t: (s) => s, tf: (s) => s, esc: String, MI: { shot: '' }, uniq: (a) => [...new Set(a)], fmtNum: String, shotList: () => [], fileSrc: (p) => p, when: () => '' };
+  const deps = { t: (s) => s, tf: (s) => s, esc: String, MI: { shot: '' }, uniq: (a) => [...new Set(a)], fmtNum: String, shotList: () => [], fileSrc: (p) => p, when: () => '', noShotsHere: () => '' };
   const html = new Function('S', ...Object.keys(deps), `${line}; ${page}; return pageShots();`)(S, ...Object.values(deps));
   assert.ok(html.includes('Pictures/RecompLauncher.'));
 });
