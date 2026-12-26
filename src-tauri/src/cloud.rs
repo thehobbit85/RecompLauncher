@@ -789,10 +789,9 @@ fn android_side(entry: &Value) -> &Value {
 /// restoring a PC's) would put them where they don't belong. Not for a game whose catalog entry says
 /// its phone and PC builds share saves (`android_saves_shared`): the phone uses the PC's copies, and
 /// restore puts each of the copy's save folders in this device's folder at the same place in the list.
-fn cloud_id(st: &App, id: &str) -> String {
+pub(crate) fn cloud_id(dir: &Path, id: &str) -> String {
     let android = cfg!(target_os = "android");
-    let has_door = !crate::door::templates(id).is_empty();
-    let shared = android && catalog::app(&crate::cached_catalog(st), id).is_some_and(|e| shares_saves(e, has_door));
+    let shared = android && shares_saves(&crate::cached_entry(dir, id), crate::door::may_have(id));
     cloud_id_for(id, android && !shared)
 }
 
@@ -976,7 +975,7 @@ fn copies_in(v: &Value) -> Option<Vec<CloudCopy>> {
 }
 
 async fn cloud_list(app: &AppHandle, id: &str) -> Res<(Vec<CloudCopy>, Value)> {
-    let v = get(app, &[("a", "saves"), ("game", &cloud_id(&app.state::<App>(), id))]).await?;
+    let v = get(app, &[("a", "saves"), ("game", &cloud_id(&app.state::<App>().dir, id))]).await?;
     let mut list = copies_in(&v).ok_or_else(|| unreadable(&api(), crate::net::NOT_ASKED))?;
     list.sort_by(|a, b| b.made.cmp(&a.made));
     if let (Some(used), Some(quota)) = (v.get("used").and_then(Value::as_u64), v.get("quota").and_then(Value::as_u64)) {
@@ -1223,7 +1222,7 @@ async fn upload_copy(app: &AppHandle, id: &str, name: &str, earliest: u64, a: &A
     let put = || {
         st.http
             .put(&url)
-            .query(&[("a", "save-put"), ("game", &cloud_id(&st, id)), ("hash", &man.hash), ("made", &made), ("played", &played), ("device", &man.device)])
+            .query(&[("a", "save-put"), ("game", &cloud_id(&st.dir, id)), ("hash", &man.hash), ("made", &made), ("played", &played), ("device", &man.device)])
             .bearer_auth(&a.token).header("X-RL-Token", a.token.as_str())
             .header("Content-Type", "application/zip")
             .header("Content-Length", size)
@@ -1307,7 +1306,7 @@ async fn upload_direct(app: &AppHandle, id: &str, name: &str, man: &saves::Manif
         return Direct::Failed(Error::Net("Can't reach recomplauncher.com right now.".into()));
     }
     let zsha = hex::encode(sha2::Sha256::digest(body.as_slice()));
-    let ask = json!({"game": cloud_id(&st, id), "hash": man.hash, "zsha": zsha, "size": size, "made": made_at, "played": man.played, "device": man.device});
+    let ask = json!({"game": cloud_id(&st.dir, id), "hash": man.hash, "zsha": zsha, "size": size, "made": made_at, "played": man.played, "device": man.device});
     let start = match post(app, "save-start", ask, true).await {
         Ok(v) => v,
         Err(e) if is_full(&e) => {
@@ -1651,7 +1650,7 @@ async fn take_cloud(app: &AppHandle, id: &str, c: &CloudCopy, newest: &CloudCopy
     let req = st
         .http
         .get(&url)
-        .query(&[("a", "save-get"), ("game", &cloud_id(&st, id)), ("v", &c.v)])
+        .query(&[("a", "save-get"), ("game", &cloud_id(&st.dir, id)), ("v", &c.v)])
         .bearer_auth(&a.token).header("X-RL-Token", a.token.as_str())
         .timeout(left_until(by, DOWNLOAD_WAIT));
     // The whole read, retries and all, keeps to `by`: nothing is written until it's done.
@@ -2674,7 +2673,7 @@ pub async fn saves_cloud_delete(app: AppHandle, id: String, v: String) -> Res<()
     if !deletable(&list, &v) {
         return Err(Error::Msg("The newest cloud save stays: the next PC you play on brings it in.".into()));
     }
-    let r = post(&app, "save-delete", json!({"game": cloud_id(&app.state::<App>(), &id), "v": v}), true).await?;
+    let r = post(&app, "save-delete", json!({"game": cloud_id(&app.state::<App>().dir, &id), "v": v}), true).await?;
     if let (Some(used), Some(quota)) = (r.get("used").and_then(Value::as_u64), r.get("quota").and_then(Value::as_u64)) {
         room_now(used, quota);
     }
@@ -3934,6 +3933,20 @@ mod android_tests {
     fn a_phone_keeps_its_cloud_copies_apart_from_a_pcs() {
         assert_eq!(cloud_id_for("srb2kart", false), "srb2kart");
         assert_eq!(cloud_id_for("srb2kart", true), "srb2kart.android");
+    }
+
+    #[test]
+    fn a_phone_that_starts_to_share_saves_is_asked_before_the_pcs_replaces_its_own() {
+        let dir = std::env::temp_dir().join(format!("rl-starts-sharing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        sign_in_for_tests(&dir, "A");
+        let mut s = saves::State { last_hash: "phone".into(), cloud_name: cloud_id_for("g", true), ..Default::default() };
+        s.mark_synced("phone", 100, "Phone");
+        saves::set_state(&dir, "g", &s);
+        // Read here it's a PC's, as a phone's is once the game shares its saves.
+        let synced = saves::state(&dir, "g").synced_hash;
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!should_restore("phone", &synced, "from the PC", false));
     }
 
     #[test]

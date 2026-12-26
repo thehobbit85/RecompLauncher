@@ -18899,6 +18899,25 @@ mod tests {
     }
 
     #[test]
+    fn a_game_moved_to_its_new_listing_still_has_to_send_its_save() {
+        let d = std::env::temp_dir().join(format!("rl-replaced-cloud-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        cloud::sign_in_for_tests(&d, "A");
+        let mut lib = Library::default();
+        lib.installed.insert("old".into(), Installed { id: "old".into(), repo: "me/game".into(), tag: "v2".into(), ..Default::default() });
+        let mut note = saves::State { last_hash: "a".into(), ..Default::default() };
+        note.mark_synced("a", 100, "Desk-PC");
+        saves::set_state(&d, "old", &note);
+        assert_eq!(saves::state(&d, "old").sync_state(true, true), "up-to-date");
+        let app = app_in(&d, lib);
+        let cat = json!({ "replaced": { "old": "new" }, "apps": [{ "id": "new", "repo": "me/game", "name": "Game" }] });
+        adopt::move_listing_in(&app, &cat, "old", "new").unwrap();
+        let after = saves::state(&d, "new").sync_state(true, true);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(after, "waiting", "the cloud has nothing under the new id yet");
+    }
+
+    #[test]
     fn failed_project_save_rolls_back_the_library_and_backups() {
         let d = std::env::temp_dir().join(format!("rl-project-rollback-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);

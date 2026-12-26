@@ -43,6 +43,16 @@ pub fn templates(id: &str) -> Vec<String> {
     (0..d.places).map(|i| format!("{{door}}/{i}")).collect()
 }
 
+/// Whether the game has a door, or may have one: as the launcher starts, Android hasn't said yet
+/// which games do, and sessions are finished and waiting copies sent before it has.
+pub fn may_have(id: &str) -> bool {
+    has_or_may(DOORS.read().unwrap_or_else(|e| e.into_inner()).as_ref(), id)
+}
+
+fn has_or_may(said: Option<&HashMap<String, Door>>, id: &str) -> bool {
+    said.is_none_or(|doors| doors.get(id).is_some_and(|d| d.places > 0))
+}
+
 /// Brings the launcher's copy of the game's saves up to date. Waits for Android, so never on the
 /// async threads. A door that can't be reached is an error, never a game with no saves: an empty
 /// copy would be backed up over the real saves.
@@ -99,6 +109,14 @@ mod tests {
         set(HashMap::from([("door-test-game".to_string(), ("com.example.game".to_string(), 2))]));
         assert_eq!(templates("door-test-game"), vec!["{door}/0", "{door}/1"]);
         assert!(templates("door-test-other").is_empty());
+    }
+
+    #[test]
+    fn any_game_may_have_a_door_until_android_has_said() {
+        let doors = HashMap::from([("with".to_string(), Door { pkg: "com.example.game".into(), places: 1 })]);
+        assert!(has_or_may(None, "without"));
+        assert!(has_or_may(Some(&doors), "with"));
+        assert!(!has_or_may(Some(&doors), "without"));
     }
 
     #[test]
