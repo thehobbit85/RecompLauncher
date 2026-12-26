@@ -48,6 +48,7 @@ class PackageArgs {
 class OpenArgs {
   lateinit var pkg: String
   var session: String? = null
+  var game: String? = null
 }
 
 @InvokeArg
@@ -352,7 +353,8 @@ class ApkPlugin(private val activity: Activity) : Plugin(activity) {
   }
 
   // Opens an installed game. RECOMPLAUNCHER says it was opened from here, as a PC game's
-  // variables do; RL_SESSION is its Recomp Achievements channel, when there is one.
+  // variables do; RL_SESSION is its Recomp Achievements channel, when there is one, and
+  // RECOMPLAUNCHER_GAME the game picked in an app that carries several (docs/ANDROID.md).
   @Command
   fun open(invoke: Invoke) {
     val args = invoke.parseArgs(OpenArgs::class.java)
@@ -363,6 +365,7 @@ class ApkPlugin(private val activity: Activity) : Plugin(activity) {
     }
     i.putExtra("RECOMPLAUNCHER", "1")
     args.session?.let { i.putExtra("RL_SESSION", it) }
+    args.game?.let { i.putExtra("RECOMPLAUNCHER_GAME", it) }
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     activity.startActivity(i)
     invoke.resolve()

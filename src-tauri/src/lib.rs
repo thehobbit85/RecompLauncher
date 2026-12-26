@@ -4658,25 +4658,8 @@ fn start_game_with_monitor_context(
 ) -> Res<()> {
     let st = app.state::<App>();
     // One game of a recomp that carries several: the recomp starts, with that game's options.
-    let mut pick = game_of(&st, id);
-    // An edition that isn't the one the player plays (a shortcut made before Change Edition): the
-    // one they play.
-    let mut full_id = id.to_string();
-    // A release that is one game in several editions, by its own id (a shortcut or link made before
-    // it had editions): the edition played, else its first, as the window's Play does.
-    if pick.is_none() {
-        if let Some(now) = release_edition(&st, id) {
-            pick = game_of(&st, &now);
-            full_id = now;
-        }
-    }
-    if let Some(shown) = pick.as_ref().filter(|p| games::is_edition(&p.all, &p.game.id)).and_then(|p| edition_shown(&p.g, &p.all, games::lead(&p.game))) {
-        let now = games::full(&pick.as_ref().unwrap().recomp, &shown);
-        if now != full_id {
-            pick = game_of(&st, &now);
-            full_id = now;
-        }
-    }
+    let pick = game_to_play(&st, id);
+    let full_id = pick.as_ref().map(|p| games::full(&p.recomp, &p.game.id)).unwrap_or_else(|| id.to_string());
     let id: &str = pick.as_ref().map(|p| p.recomp.as_str()).unwrap_or(id);
     // The program picked for this one start (held Play). Taken before anything can stop the start,
     // so a start that fails doesn't leave it for the next Play.
@@ -8112,6 +8095,31 @@ fn edition_to_play(id: &str, g: &Installed, all: &[games::Game]) -> Option<Strin
     Some(games::full(id, &edition_shown(g, all, lead).unwrap_or_else(|| lead.to_string())))
 }
 
+/// The game Play starts for `id`, of a recomp that carries several. None for any other recomp, and
+/// for a pack by its own id.
+fn game_to_play(st: &App, id: &str) -> Option<GamePick> {
+    // A release that is one game in several editions, by its own id (a shortcut or link made before
+    // it had editions): the edition played, else its first, as the window's Play does.
+    let pick = game_of(st, id).or_else(|| game_of(st, &release_edition(st, id)?))?;
+    // An edition that isn't the one the player plays (a shortcut made before Change Edition): the
+    // one they play.
+    let shown = Some(&pick).filter(|p| games::is_edition(&p.all, &p.game.id)).and_then(|p| edition_shown(&p.g, &p.all, games::lead(&p.game)));
+    match shown {
+        Some(now) if now != pick.game.id => game_of(st, &games::full(&pick.recomp, &now)),
+        _ => Some(pick),
+    }
+}
+
+/// What Play opens on Android for `id`: the recomp whose app it is, and which of its games the app
+/// is told to start.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn app_to_open(st: &App, id: &str) -> (String, Option<String>) {
+    match game_to_play(st, id) {
+        Some(p) => (p.recomp, Some(p.game.id)),
+        None => (id.to_string(), None),
+    }
+}
+
 /// The edition of a game the player plays from now on (Easy Setup's first page, Change Edition),
 /// by its full id. Only the pick is kept here. One edition at a time: once the picked one is set
 /// up, the others give up their setup (drop_editions: their mark, a build cut short, and the files
@@ -9170,8 +9178,8 @@ async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Op
     #[cfg(target_os = "android")]
     {
         let st = app.state::<App>();
-        let id = recomp_of(&st, &id);
-        return android::open(&app, &st, &id);
+        let (id, game) = app_to_open(&st, &id);
+        return android::open(&app, &st, &id, game.as_deref());
     }
     let from_big_picture = big_picture.unwrap_or(false);
     BIG_PICTURE.store(from_big_picture, Ordering::Relaxed);
@@ -18948,6 +18956,30 @@ mod tests {
         let (_, art) = name_and_art_here(&st, id);
         let _ = std::fs::remove_dir_all(&d);
         art.picture.replace(&format!("{}{}", d.display(), std::path::MAIN_SEPARATOR), "")
+    }
+
+    // The app Play opens on Android for `id`, in a recomp of these `games`, and the game it's told.
+    fn opened(name: &str, games: &str, id: &str) -> (String, Option<String>) {
+        let (d, st) = one_game(name);
+        std::fs::write(d.join("g").join("recomplauncher.json"), format!(r#"{{ "format": 1, "games": [{games}] }}"#)).unwrap();
+        let opened = app_to_open(&st, id);
+        let _ = std::fs::remove_dir_all(&d);
+        opened
+    }
+
+    #[test]
+    fn android_tells_the_app_which_of_a_packs_games_was_picked() {
+        assert_eq!(opened("open-packs-game", TWO_GAMES, "g--two"), ("g".into(), Some("two".into())));
+    }
+
+    #[test]
+    fn android_tells_the_app_the_edition_played() {
+        assert_eq!(opened("open-edition", TWO_EDITIONS, "g"), ("g".into(), Some("one".into())));
+    }
+
+    #[test]
+    fn android_names_no_game_when_the_pack_itself_is_opened() {
+        assert_eq!(opened("open-pack", TWO_GAMES, "g"), ("g".into(), None));
     }
 
     #[test]
