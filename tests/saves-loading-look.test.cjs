@@ -31,7 +31,7 @@ function savesPage(overview) {
     ago: () => 'just now',
     whenText: () => 'today',
     CARD_ICON: '<svg width="20" height="20"></svg>',
-    CLOUD_ICON: '<svg></svg>',
+    CLOUD_ICON: '<svg></svg>', CLOUD_WORDS: {},
   };
   const html = runInNewContext(`${PAGE}\npageSaves()`, context);
   return { html, asked: asked.length > 0 };

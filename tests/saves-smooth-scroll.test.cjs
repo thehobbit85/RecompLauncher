@@ -40,7 +40,7 @@ function savesPage(games, dpr = 1) {
     // The page's title block, when account.js has one of its own (Saves page look): not what's tested here.
     savesHead: () => '',
     CARD_ICON: '<svg width="20" height="20"></svg>',
-    CLOUD_ICON: '<svg></svg>',
+    CLOUD_ICON: '<svg></svg>', CLOUD_WORDS: {},
   };
   const pageSaves = runInNewContext(`${HELPERS}\n${PAGE}\npageSaves`, context);
   return pageSaves();
