@@ -1041,11 +1041,23 @@ const NOT_A_RELEASE: &str = "not-a-release";
 /// has a folder (or a folder where it has a file) stops it, rather than setting the player's files
 /// aside. A file over a file of the same name is replaced, as it always was.
 fn unpack_with(file: &Path, target: &Path, staging: &Path, strip_top: bool) -> Result<Vec<PathBuf>, Error> {
-    let staged = stage_with(file, staging, strip_top)?;
-    let placed = crate::swap::put_in_place(target, &staged.root, &staged.files, NOT_A_RELEASE, &[], &[]);
+    let staging = &own_staging(file, staging);
+    let placed = stage_with(file, staging, strip_top)
+        .and_then(|staged| Ok((crate::swap::put_in_place(target, &staged.root, &staged.files, NOT_A_RELEASE, &[], &[])?, staged.files)));
     let _ = fs::remove_dir_all(staging);
-    placed?.finish();
-    Ok(staged.files)
+    let (update, files) = placed?;
+    update.finish();
+    Ok(files)
+}
+
+/// The folder `file` is unpacked in first: `staging` with a tag of the archive's own behind its name.
+/// Staging empties its folder first, so two archives unpacked at the same moment need one each. The
+/// same archive always gets the same one: what a closed launcher left there goes at the next try.
+fn own_staging(file: &Path, staging: &Path) -> PathBuf {
+    let tag = hex::encode(Sha256::digest(file.to_string_lossy().as_bytes()));
+    let mut name = staging.file_name().unwrap_or_default().to_os_string();
+    name.push(format!("-{}", &tag[..10]));
+    staging.with_file_name(name)
 }
 
 /// A release unpacked in its staging folder, ready to go into the game's folder.
@@ -3023,6 +3035,30 @@ mod tests {
         assert_eq!(fs::read(target.join("mods/new.pak")).unwrap(), b"new mod");
         assert_eq!(fs::read(target.join("mods/theirs.pak")).unwrap(), b"player's");
         assert!(!target.join(crate::swap::FOLDER).exists());
+    }
+
+    #[test]
+    fn two_archives_unpacked_at_the_same_moment_each_go_in_whole() {
+        let d = tmp("mods-at-once");
+        let start = std::sync::Barrier::new(2);
+        // Many files, so neither is done before the other begins.
+        let unpack_one = |mod_name: &str| {
+            let names: Vec<String> = (0..300).map(|i| format!("{mod_name}-{i}.pak")).collect();
+            let entries: Vec<(&str, &[u8])> = names.iter().map(|n| (n.as_str(), mod_name.as_bytes())).collect();
+            let zpath = d.join(format!("{mod_name}.zip"));
+            fs::write(&zpath, zip_of(&entries)).unwrap();
+            start.wait();
+            let mut files = unpack_as_is(&zpath, &d.join(mod_name), &d.join("st")).unwrap();
+            files.sort();
+            let mut whole: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
+            whole.sort();
+            assert_eq!(files, whole);
+        };
+        std::thread::scope(|s| {
+            s.spawn(|| unpack_one("first"));
+            s.spawn(|| unpack_one("second"));
+        });
+        assert!(d.join("first/first-0.pak").is_file() && d.join("second/second-0.pak").is_file());
     }
 
     #[test]

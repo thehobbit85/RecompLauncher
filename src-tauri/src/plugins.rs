@@ -1162,6 +1162,13 @@ fn sub_folder(into: &str) -> Res<PathBuf> {
     Ok(p)
 }
 
+/// The name a download is kept under: its job's, of which only one runs at a time. Two sites, or two
+/// mods of one site, can both call their file main.zip.
+fn kept_as(job: &str, file_name: &str) -> String {
+    let kind = file_name.rsplit('.').next().unwrap_or("zip");
+    format!("{job}.{kind}")
+}
+
 /// Downloads a zip (or .7z) a plugin points at (with "install"): into an installed game's folder
 /// (a mod, a texture pack), or as its own entry in the Library, in the folder the player picked
 /// (`dir`, from the launcher's own question, never from the plugin). The player said yes to this
@@ -1232,6 +1239,7 @@ async fn install_zip(
     if !(low.ends_with(".zip") || low.ends_with(".7z") || low.ends_with(".rar")) {
         return Err(Error::Msg("Plugins can install .zip, .7z and .rar files only.".into()));
     }
+    let file_name = kept_as(job, &low);
     let dl_dir = st.dir.join("cache").join("plugin-downloads");
     // Where the file really is, after the site's redirects (each one checked).
     let client = client_for(&headers.unwrap_or_default())?;
@@ -1485,6 +1493,13 @@ mod tests {
         let mut f = m();
         f.page = Some(Page { entry: "../../secret.html".into(), ..Default::default() });
         assert!(check(&mut f).is_err());
+    }
+
+    #[test]
+    fn two_downloads_called_main_zip_on_their_sites_are_kept_apart() {
+        assert_eq!(kept_as("plugin-mod-store-hd-textures", "main.zip"), "plugin-mod-store-hd-textures.zip");
+        assert_eq!(kept_as("plugin-mod-store-new-maps", "main.zip"), "plugin-mod-store-new-maps.zip");
+        assert_eq!(kept_as("plugin-mod-store-new-maps", "maps.v2.7z"), "plugin-mod-store-new-maps.7z");
     }
 
     #[test]
