@@ -4377,6 +4377,14 @@ fn steps_aside(big_picture: bool, minimize: bool, headless: bool) -> bool {
     (big_picture || minimize) && !headless
 }
 
+/// Whether that window still has to step aside, once the game's own had a moment to open. A game
+/// that closed by then (it crashed at the start) already brought the launcher back, with the crash
+/// window, and nothing would bring it back again.
+async fn still_steps_aside(id: &str, run: u64) -> bool {
+    tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+    RUNS.lock().unwrap().as_ref().and_then(|m| m.get(id)) == Some(&run)
+}
+
 #[cfg(test)]
 mod steps_aside_tests {
     use super::*;
@@ -4386,6 +4394,36 @@ mod steps_aside_tests {
         // Big Picture at start, or While Playing on: the launcher has no window to bring back.
         assert!(!steps_aside(true, false, true));
         assert!(!steps_aside(false, true, true));
+    }
+
+    fn runs(id: &str, run: Option<u64>) {
+        let mut runs = RUNS.lock().unwrap();
+        let runs = runs.get_or_insert_with(HashMap::new);
+        match run {
+            Some(run) => runs.insert(id.into(), run),
+            None => runs.remove(id),
+        };
+    }
+
+    #[tokio::test]
+    async fn the_launcher_steps_aside_for_a_game_that_runs() {
+        runs("aside-runs", Some(1));
+        assert!(still_steps_aside("aside-runs", 1).await);
+        runs("aside-runs", None);
+    }
+
+    #[tokio::test]
+    async fn the_launcher_stays_when_the_game_closed_right_away() {
+        runs("aside-closed", Some(1));
+        runs("aside-closed", None);
+        assert!(!still_steps_aside("aside-closed", 1).await);
+    }
+
+    #[tokio::test]
+    async fn a_start_that_closed_leaves_stepping_aside_to_the_next_one() {
+        runs("aside-again", Some(2));
+        assert!(!still_steps_aside("aside-again", 1).await);
+        runs("aside-again", None);
     }
 
     #[test]
@@ -5013,9 +5051,11 @@ fn start_game_with_monitor_context(
     // The player can ask for the same on the desktop (Settings, While Playing).
     let from_bp = steps_aside(big_picture, minimize, st.headless.load(Ordering::Relaxed));
     if from_bp {
-        let a = app.clone();
+        let (a, idc) = (app.clone(), id.clone());
         tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+            if !still_steps_aside(&idc, run).await {
+                return;
+            }
             if let Some(w) = a.get_webview_window("main") {
                 let _ = w.minimize();
             }
