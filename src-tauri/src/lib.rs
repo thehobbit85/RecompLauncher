@@ -10849,7 +10849,8 @@ fn fits_update(g: &Installed, entry: Option<&Value>, r: &Release, os: &str) -> b
 /// When the list names no release, the newest one GitHub has. Releases still being checked wait.
 /// `os`: the system an install of it goes by (`os_for`).
 fn offered_update(g: &Installed, entry: Option<&Value>, rels: &[Release], os: &str) -> Option<String> {
-    if g.pinned {
+    // An update this phone can't run (catalog::android_needs) is one that Install always refuses.
+    if g.pinned || entry.is_some_and(|e| e.get("android_needs").is_some()) {
         return None;
     }
     let builds = |r: &Release| fits_update(g, entry, r, os);
@@ -16217,6 +16218,20 @@ mod tests {
         assert_eq!(offered_update(&pinned, Some(&entry), &rels, crate::assets::os_now()), None);
         // No checked release in the list: the newest one.
         assert_eq!(offered_update(&g, Some(&serde_json::json!({ "id": "g" })), &rels, crate::assets::os_now()).as_deref(), Some("v3"));
+    }
+
+    #[test]
+    fn an_update_this_phone_cannot_run_is_not_offered() {
+        let g = super::Installed { id: "g".into(), tag: "v1".into(), ..Default::default() };
+        let own = format!("game-{}-{{arch}}.zip", crate::assets::os_now());
+        let rels = [release_with("v2", &[&own]), release_with("v1", &[&own])];
+        let offered = |entry: serde_json::Value| super::offered_update(&g, Some(&entry), &rels, crate::assets::os_now());
+        // The phone's Android is too old, or its processor another one.
+        for why in [serde_json::json!({ "android": "11" }), serde_json::json!({ "abi": true })] {
+            assert_eq!(offered(serde_json::json!({ "id": "g", "tag": "v2", "android_needs": why })), None);
+            assert_eq!(offered(serde_json::json!({ "id": "g", "android_needs": why })), None);
+        }
+        assert_eq!(offered(serde_json::json!({ "id": "g", "tag": "v2" })).as_deref(), Some("v2"));
     }
 
     /// A release with `files` for this PC's processor ("{arch}"), as `offered_update` reads it.
