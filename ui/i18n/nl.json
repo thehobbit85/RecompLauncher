@@ -4161,7 +4161,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Een mod voor {name} wordt geïnstalleerd of verwijderd. Als je nu sluit, moet je dat opnieuw doen.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Een save voor {name} wordt op zijn plek gezet. Als je nu sluit, kunnen er bestanden van ontbreken.",
  "{name} is being converted. If you close now, it has to start again.": "{name} wordt geconverteerd. Als je nu sluit, moet dat opnieuw beginnen.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} wordt nog gekopieerd of verplaatst. Als je nu sluit, moet je dat opnieuw doen.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name} wordt nog gekopieerd, verplaatst of uitgepakt. Als je nu sluit, moet je dat opnieuw doen.",
  "{added} of {total} added.": "{added} van {total} toegevoegd.",
  "{name} is saved. It's in your Library on your PC.": "{name} is bewaard. Hij staat in je bibliotheek op je pc.",
  "{name} is saved. Sign in to find it on your PC too.": "{name} is bewaard. Meld je aan om hem ook op je pc te vinden.",

@@ -4161,7 +4161,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "يجري تثبيت مود لـ {name} أو إزالته. إذا أغلقت الآن، فعليك إعادة ذلك.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "يجري وضع ملف حفظ لـ {name} في مكانه. إذا أغلقت الآن، فقد تنقص بعض ملفاته.",
  "{name} is being converted. If you close now, it has to start again.": "يجري تحويل {name}. إذا أغلقت الآن، فسيبدأ من جديد.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "لا يزال نسخ {name} أو نقله جاريًا. إذا أغلقت الآن، فعليك إعادة ذلك.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "لا يزال نسخ {name} أو نقله أو استخراجه جاريًا. إذا أغلقت الآن، فعليك إعادة ذلك.",
  "{added} of {total} added.": "أُضيف {added} من {total}.",
  "{name} is saved. It's in your Library on your PC.": "حُفظت {name}. إنها في مكتبتك على الكمبيوتر.",
  "{name} is saved. Sign in to find it on your PC too.": "حُفظت {name}. سجّل الدخول لتجدها على الكمبيوتر أيضًا.",

@@ -3911,7 +3911,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Ένα mod για το {name} εγκαθίσταται ή αφαιρείται. Αν κλείσεις τώρα, θα πρέπει να το κάνεις ξανά.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Ένα save για το {name} μπαίνει στη θέση του. Αν κλείσεις τώρα, μπορεί να λείπουν κάποια από τα αρχεία του.",
  "{name} is being converted. If you close now, it has to start again.": "Το {name} μετατρέπεται. Αν κλείσεις τώρα, θα πρέπει να ξεκινήσει από την αρχή.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "Το {name} αντιγράφεται ή μετακινείται ακόμα. Αν κλείσεις τώρα, θα πρέπει να το κάνεις ξανά.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "Το {name} αντιγράφεται, μετακινείται ή αποσυμπιέζεται ακόμα. Αν κλείσεις τώρα, θα πρέπει να το κάνεις ξανά.",
  "That folder holds other things too. Make a folder just for screenshots in it, like Screenshots, and pick that.": "Σε αυτόν τον φάκελο υπάρχουν κι άλλα πράγματα. Φτιάξε μέσα του έναν φάκελο μόνο για στιγμιότυπα, π.χ. Screenshots, και διάλεξε αυτόν.",
  "That's where your games are. Pick or make a folder just for screenshots somewhere else.": "Εκεί είναι τα παιχνίδια σου. Διάλεξε ή φτιάξε έναν φάκελο μόνο για στιγμιότυπα κάπου αλλού.",
  "Where screenshots you take while playing (F12 or View + RB) are saved.": "Πού αποθηκεύονται τα στιγμιότυπα που τραβάς ενώ παίζεις (F12 ή View + RB).",

@@ -4161,7 +4161,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "{name}: 모드를 설치하거나 제거하는 중입니다. 지금 닫으면 다시 해야 합니다.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "{name}: 세이브를 제자리에 넣는 중입니다. 지금 닫으면 일부 파일이 빠질 수 있습니다.",
  "{name} is being converted. If you close now, it has to start again.": "{name}: 변환 중입니다. 지금 닫으면 처음부터 다시 시작해야 합니다.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name}: 아직 복사하거나 옮기는 중입니다. 지금 닫으면 다시 해야 합니다.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name}: 아직 복사하거나 옮기거나 압축을 푸는 중입니다. 지금 닫으면 다시 해야 합니다.",
  "{added} of {total} added.": "{total}개 중 {added}개 추가됨.",
  "{name} is saved. It's in your Library on your PC.": "{name}을(를) 저장했습니다. PC의 라이브러리에 있습니다.",
  "{name} is saved. Sign in to find it on your PC too.": "{name}을(를) 저장했습니다. 로그인하면 PC에서도 찾을 수 있습니다.",
