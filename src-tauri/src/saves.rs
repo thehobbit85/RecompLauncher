@@ -28,11 +28,13 @@ const MAX_FILES: usize = 20_000;
 const WALK_MAX: usize = 250_000;
 const WALK_SECS: u64 = 20;
 /// Never in a save copy: game files, programs, archives, logs.
-const NOT_SAVES: [&str; 37] = [
+const NOT_SAVES: [&str; 38] = [
     ".iso", ".cue", ".chd", ".cso", ".gcm", ".rvz", ".wbfs", ".wad", ".nsp", ".xci", ".nup", ".xex", ".xbe", ".z64", ".n64", ".v64",
     ".sfc", ".smc", ".gba", ".nds", ".3ds", ".elf", ".rpx", ".exe", ".dll", ".so", ".pdb", ".msi", ".zip", ".7z", ".rar", ".appimage",
-    ".log", ".tmp", ".dmp", ".mp4", ".mkv",
+    ".log", ".tmp", ".dmp", ".mp4", ".mkv", RESTORE_PART,
 ];
+/// Ends the name of a file a restore is still writing beside the save it goes over.
+const RESTORE_PART: &str = ".rl-part";
 /// Folders that are never saves: a game's caches (`{data}/cache`) and temp folders, and the
 /// launcher's own work folders in a game's folder (its setup temp folder, the old release an update
 /// sets aside), which a save place around them would otherwise take in.
@@ -1456,13 +1458,14 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
     let wanted: HashSet<(usize, String)> = man.files.iter().map(|f| (f.spot, f.rel.clone())).collect();
     // Saves in the same places that the copy doesn't have: only once what's there now is safely
     // kept, and never in the game's own folder as a whole, where other files live too.
+    let mut may_clear: Vec<bool> = vec![];
     if kept {
         // Where extra saves can go: places the game's developer, the catalog or the player named
         // (never the game's whole folder), and places outside the game's folder. Not a place inside
         // the game's folder that only the copy names (older launchers guessed those), or one that
         // holds programs: those can be part of the game (a runtime it downloaded).
         let named = |t: &str| spots_now.iter().any(|s| s.template == t && matches!(s.from, "developer" | "catalog" | "player"));
-        let may_clear: Vec<bool> = same
+        may_clear = same
             .iter()
             .enumerate()
             .map(|(i, s)| {
@@ -1474,9 +1477,10 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
             .collect();
         // The newest copy is the one of today's saves.
         in_use.extend(list(app_dir, id, g).first().map(|c| dir_of(app_dir, id, g).join(&c.name)));
-        clear_the_rest(&same, &may_clear, &wanted, &in_use, g);
     }
-    let mut n = 0;
+    // Everything is written beside the saves first: a restore that can't go on (a full drive, a
+    // damaged copy) leaves them as they were, not half of each.
+    let mut written: Vec<(crate::manage::Unfinished, PathBuf)> = vec![];
     for i in 0..z.len() {
         let mut e = z.by_index(i).map_err(|e| Error::Msg(e.to_string()))?;
         if e.is_dir() || e.name() == "rlsave.json" {
@@ -1498,19 +1502,24 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
             fs::create_dir_all(d).map_err(|why| not_written(d, why))?;
         }
         if crate::inputs::excluded(g, &dest) { continue; }
-        let tmp = dest.with_extension("rl-part");
-        let mut out = fs::File::create(&tmp).map_err(|why| not_written(&dest, why))?;
+        let mut part = dest.clone().into_os_string();
+        part.push(RESTORE_PART);
+        let part = crate::manage::Unfinished(PathBuf::from(part));
+        let mut out = fs::File::create(&part.0).map_err(|why| not_written(&dest, why))?;
         io::copy(&mut e, &mut out).map_err(|why| not_written(&dest, why))?;
-        // Closed before the rename: Windows won't rename a file that's still open.
-        drop(out);
-        fs::rename(&tmp, &dest).map_err(|why| not_written(&dest, why))?;
-        n += 1;
+        written.push((part, dest));
+    }
+    if kept {
+        clear_the_rest(&same, &may_clear, &wanted, &in_use, g);
+    }
+    for (part, dest) in &written {
+        fs::rename(&part.0, dest).map_err(|why| not_written(dest, why))?;
     }
     // A game reached through its save door gets the files only now. Before the copy counts as put
     // back: when the game didn't take them, its saves are as they were and must still be seen so.
     crate::door::push(g, &same)?;
     set_state_saves_replaced(app_dir, id, &state(app_dir, id), |s| s.put_back(&man.hash));
-    Ok(n)
+    Ok(written.len())
 }
 
 /// Said when the saves here changed after they were checked, so a cloud save wasn't put over them.
@@ -2782,7 +2791,7 @@ mod tests {
         assert!(restore(&app, "g", &invalid, &spots, &g).is_err());
         assert_eq!(state(&app, "g").pending.as_deref(), Some(queued.name.as_str()));
         // Even a valid archive can fail after restore has begun (the destination is unwritable).
-        fs::create_dir(inst.join("slot.rl-part")).unwrap();
+        fs::create_dir(inst.join("slot.sav.rl-part")).unwrap();
         assert!(restore(&app, "g", &dir_of(&app, "g", &g).join(&queued.name), &spots, &g).is_err());
         assert_eq!(state(&app, "g").pending.as_deref(), Some(queued.name.as_str()));
         assert_eq!(fs::read_to_string(inst.join("slot.sav")).unwrap(), "local save");
@@ -3411,6 +3420,44 @@ mod tests {
         fs::write(g.path.join("sub"), "not a folder").unwrap();
         let archive = dir_of(&d.join("app"), "g", &g).join(copy.name);
         (g, archive, place)
+    }
+
+    /// The copy's second folder can't be made, which stops the restore with the first one's files ready.
+    #[test]
+    fn a_restore_that_cant_go_on_leaves_the_saves_as_they_were() {
+        let d = tmp("restore-half-way");
+        let (app, g) = (d.join("app"), game(&d.join("game")));
+        let places = spots(&["{install}/saves".into(), "{install}/sub/saves".into()], &[], &g);
+        for folder in ["saves", "sub/saves"] {
+            fs::create_dir_all(g.path.join(folder)).unwrap();
+            fs::write(g.path.join(folder).join("slot.sav"), "in the copy").unwrap();
+        }
+        let copy = backup(&app, "g", &places, &g).unwrap().unwrap();
+        fs::remove_dir_all(g.path.join("sub")).unwrap();
+        fs::write(g.path.join("sub"), "not a folder").unwrap();
+        fs::write(g.path.join("saves/slot.sav"), "now").unwrap();
+        fs::write(g.path.join("saves/other.sav"), "made since").unwrap();
+
+        restore(&app, "g", &dir_of(&app, "g", &g).join(copy.name), &places, &g).unwrap_err();
+
+        let names: Vec<_> = collect(&places, &g).into_iter().map(|e| e.rel).collect();
+        assert_eq!(names, ["other.sav", "slot.sav"]);
+        assert_eq!(fs::read_to_string(g.path.join("saves/slot.sav")).unwrap(), "now");
+        assert_eq!(fs::read_dir(g.path.join("saves")).unwrap().count(), 2, "something half-written was left");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The PC went off during a restore, before the file took the save's place.
+    #[test]
+    fn a_file_a_restore_left_half_written_isnt_a_save() {
+        let d = tmp("restore-leftover");
+        let g = game(&d.join("game"));
+        let places = spots(&["{install}/saves".into()], &[], &g);
+        fs::create_dir_all(g.path.join("saves")).unwrap();
+        fs::write(g.path.join("saves/slot.sav.rl-part"), "hal").unwrap();
+
+        assert!(collect(&places, &g).is_empty());
+        let _ = fs::remove_dir_all(&d);
     }
 
     /// A save to put back, and a game whose own copies can't be written anymore: a file sits where
