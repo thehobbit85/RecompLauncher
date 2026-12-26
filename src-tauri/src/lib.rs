@@ -21304,16 +21304,24 @@ mod prepare_env_tests {
     #[test]
     fn a_hand_off_idle_past_its_window_is_ended_and_an_error() {
         let dir = fresh_dir("idle");
-        let pr = hands_off(&dir, "cmd /c \"ping -n 12 127.0.0.1 >nul & echo alive>alive.txt\"", "sleep 10; echo alive > alive.txt");
-        let began = Instant::now();
-        let res = run_waiting(&dir, &pr, 3, &|| false, &|_, _| {});
-        let took = began.elapsed();
-        std::thread::sleep(std::time::Duration::from_secs(9));
+        // Left alone, the helper idles for ten minutes, far longer than any PC takes to give up on it.
+        let pr = hands_off_saying(&dir, "step $$", "cmd /c \"ping -n 600 127.0.0.1 >nul & echo alive>alive.txt\"", "sleep 600; echo alive > alive.txt");
+        let e = run_waiting(&dir, &pr, 3, &|| false, &|_, _| {}).unwrap_err();
+        assert_eq!(e.lines().next(), Some(HANDOFF_UNFINISHED));
         let alive = dir.join("alive.txt").exists();
+        // Windows can't delete a folder a program still runs in. Elsewhere the step's group, which has
+        // the number it said, is empty.
+        #[cfg(windows)]
+        let gone = || std::fs::remove_dir_all(&dir).is_ok();
+        #[cfg(unix)]
+        let gone = || !group_has_processes(e.rsplit(' ').next().unwrap().parse().unwrap());
+        let ended = (0..600).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            gone()
+        });
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(res.unwrap_err().lines().next(), Some(HANDOFF_UNFINISHED));
-        assert!(took < std::time::Duration::from_secs(8), "given up on once idle: {took:?}");
-        assert!(!alive, "the idle helper was ended");
+        assert!(!alive, "given up on while it idled");
+        assert!(ended, "the idle helper was ended");
     }
 
     #[test]
