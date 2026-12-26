@@ -11642,7 +11642,6 @@ async fn versions_for(st: &App, id: &str) -> Res<Vec<Version>> {
     Ok(rels
         .iter()
         .filter(|r| !r.draft && can_install(Some(&entry), r, os))
-        .take(15)
         .map(|r| Version {
             tag: r.tag_name.clone(),
             name: r.name.clone().unwrap_or_default(),
