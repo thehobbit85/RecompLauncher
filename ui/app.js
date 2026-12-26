@@ -4087,9 +4087,8 @@ function relState(id, inst, list, x) {
   const pageUpdate = info && info.offered === x.tag_name && (S.updates || {})[id] === x.tag_name;
   if (pageUpdate) return `${pill}<button type="button" class="btn sm main" data-act="to-update" data-id="${esc(id)}">${esc(t('Update'))}</button>`;
   if (info && info.offered === x.tag_name) return btn(t('Update'), true);
-  const ci = info && info.checked ? list.findIndex((y) => y.tag_name.replace(/^v/i, '').toLowerCase() === info.checked.replace(/^v/i, '').toLowerCase()) : -1;
+  if (info && (info.checking || []).includes(x.tag_name)) return `<span class="pre">${esc(t('Still being checked'))}</span>${btn(t('Install Anyway'))}`;
   const li = list.indexOf(x);
-  if (ci > 0 && li < ci) return `<span class="pre">${esc(t('Still being checked'))}</span>${btn(t('Install Anyway'))}`;
   const ii = list.findIndex((y) => relKey(y.tag_name) === relKey(inst.tag));
   // The installed version isn't in the list (a local build, or a release since taken down).
   if (ii < 0) return btn(t('Install this one'));

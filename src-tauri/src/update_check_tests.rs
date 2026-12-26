@@ -235,6 +235,43 @@ fn an_old_list_does_not_say_a_let_out_release_is_no_build() {
     assert_eq!(build_known(9, catalog::RELEASES_FRESH + 60), None);
 }
 
+/// The releases the Updates tab and Big Picture's list each say are still being checked, with the
+/// store's release `approved` and a list of `tags` on disk that is `age` seconds old.
+fn said_to_be_checked(approved: usize, tags: [&str; 3], age: u64) -> (Value, Vec<String>) {
+    let site = Site::new(approved);
+    let releases = site.app.dir.join("cache/releases");
+    std::fs::create_dir_all(&releases).unwrap();
+    let files = ["game-windows-x64.zip", "game-linux-x64.tar.gz", "game-linux-arm64.tar.gz", "game-macos-arm64.zip", "game-macos-x64.zip"];
+    let list = json!(tags.map(|tag| json!({"tag_name": tag, "assets": files.map(|name| json!({"name": name, "browser_download_url": "https://example.invalid/game.zip", "size": 10}))})));
+    let saved = releases.join("sourceforge_approval-probe.json");
+    std::fs::write(&saved, list.to_string()).unwrap();
+    std::fs::File::options().append(true).open(&saved).unwrap().set_modified(std::time::SystemTime::now() - Duration::from_secs(age)).unwrap();
+    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+        let tab = update_info_for(&site.app, "game").await.unwrap()["checking"].clone();
+        let list = versions_for(&site.app, "game").await.unwrap();
+        (tab, list.into_iter().filter(|v| v.checking).map(|v| v.tag).collect())
+    })
+}
+
+#[test]
+fn both_lists_say_which_releases_are_still_being_checked() {
+    if isolated("update_check_tests::both_lists_say_which_releases_are_still_being_checked") { return; }
+    assert_eq!(said_to_be_checked(2, ["v3", "v2", "v1"], 0), (json!(["v3"]), vec!["v3".to_string()]));
+}
+
+#[test]
+fn nightlies_past_a_let_out_release_the_list_lacks_are_still_being_checked() {
+    if isolated("update_check_tests::nightlies_past_a_let_out_release_the_list_lacks_are_still_being_checked") { return; }
+    let nightlies = ["nightly-3", "nightly-2", "nightly-1"];
+    assert_eq!(said_to_be_checked(1, nightlies, 0), (json!(nightlies), nightlies.map(String::from).to_vec()));
+}
+
+#[test]
+fn an_old_list_does_not_say_its_releases_are_still_being_checked() {
+    if isolated("update_check_tests::an_old_list_does_not_say_its_releases_are_still_being_checked") { return; }
+    assert_eq!(said_to_be_checked(1, ["nightly-3", "nightly-2", "nightly-1"], catalog::RELEASES_FRESH + 60).0, json!([]));
+}
+
 /// What an install of the site's game finds, with the store's release `approved` and `tag` picked.
 fn found_to_install(approved: usize, tag: Option<&str>) -> Res<Vec<Release>> {
     let site = Site::new(approved);
