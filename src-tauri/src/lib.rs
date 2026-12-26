@@ -1071,10 +1071,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     // (an AppImage carries its version in its name). Worked out before the files move, while the old
     // one is still there to follow.
     let names = [str_of(&entry, "name"), repo.rsplit(['/', ':']).next().unwrap_or(""), str_of(&entry, "game")];
-    let kept_program = prev.as_ref().and_then(|p| program_to_keep(p, os));
-    let picked = kept_program.is_some() && prev.as_ref().is_some_and(|p| p.exe_rules == u8::MAX);
-    let exe = install::kept_exe(kept_program, &target, os, &dropped, picked, &names);
-    let (exe, replaced) = install::updated_exe(id, &target, exe, &files, picked);
+    let (exe, replaced, picked) = prev.as_ref().map(|p| program_after_update(p, &target, os, &dropped, &files, &names)).unwrap_or_default();
     dropped.extend(replaced);
 
     // All of the new release in, or none of it (see swap). An update the launcher was closed in the
@@ -10813,6 +10810,18 @@ fn program_that_stays(g: &Installed, os: &str) -> Option<PathBuf> {
     program_to_keep(g, os).filter(|exe| players_pick || exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("appimage")))
 }
 
+/// The program a game starts once an update's `files` are in (None: the launcher finds one in the new
+/// release), the old release's AppImage that goes with it, and whether the program is still the
+/// player's pick. One the launcher finds isn't: kept as theirs, a later release that renames it would
+/// leave the game on the old version (see program_that_stays).
+fn program_after_update(g: &Installed, game: &Path, os: &str, dropped: &[PathBuf], files: &[PathBuf], names: &[&str]) -> (Option<PathBuf>, Option<PathBuf>, bool) {
+    let players_pick = g.exe_rules == u8::MAX;
+    let exe = install::kept_exe(program_to_keep(g, os), game, os, dropped, players_pick, names);
+    let (exe, replaced) = install::updated_exe(&g.id, game, exe, files, players_pick);
+    let still_theirs = players_pick && exe.is_some();
+    (exe, replaced, still_theirs)
+}
+
 /// The system whose build an installed game plays: Windows for a game played through Proton.
 fn build_os(g: &Installed) -> &'static str {
     if g.proton { "windows" } else { assets::os_now() }
@@ -19240,11 +19249,9 @@ mod tests {
             std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
             std::fs::write(d.join(f), b"old release").unwrap();
         }
-        let (os, picked) = (assets::os_now(), g.exe_rules == u8::MAX);
-        let program = super::program_to_keep(&g, os);
+        let os = assets::os_now();
         let gone = install::dropped(&d, &paths(old), &paths(new), now() + 60, super::program_that_stays(&g, os).as_deref());
-        let kept = install::kept_exe(program, &d, os, &gone, picked, &["Sky Racer"]);
-        let (exe, _) = install::updated_exe("g", &d, kept, &paths(new), picked);
+        let (exe, ..) = super::program_after_update(&g, &d, os, &gone, &paths(new), &["Sky Racer"]);
         let _ = std::fs::remove_dir_all(&d);
         (exe, gone)
     }
@@ -19290,6 +19297,29 @@ mod tests {
     fn an_appimage_gives_way_to_the_new_releases_own() {
         let (exe, _) = after_update("appimage", starting("SkyRacer-1.0.AppImage", false), &["SkyRacer-1.0.AppImage"], &["SkyRacer-1.1.AppImage"]);
         assert_eq!(exe, Some(PathBuf::from("SkyRacer-1.1.AppImage")));
+    }
+
+    /// Whether a program the player picked is still theirs after an update that takes `gone` away.
+    fn still_the_players(tag: &str, gone: &[&str]) -> bool {
+        let d = std::env::temp_dir().join(format!("rl-update-pick-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("SkyRacer-1.0.exe"), b"old release").unwrap();
+        let g = Installed { exe_rules: u8::MAX, ..starting("SkyRacer-1.0.exe", false) };
+        let gone: Vec<PathBuf> = gone.iter().map(PathBuf::from).collect();
+        let (.., theirs) = super::program_after_update(&g, &d, assets::os_now(), &gone, &[PathBuf::from("SkyRacer-1.1.exe")], &["Sky Racer"]);
+        let _ = std::fs::remove_dir_all(&d);
+        theirs
+    }
+
+    #[test]
+    fn a_program_found_after_the_picked_one_went_is_not_the_players_pick() {
+        assert!(!still_the_players("gone", &["SkyRacer-1.0.exe"]));
+    }
+
+    #[test]
+    fn a_picked_program_the_update_leaves_is_still_the_players_pick() {
+        assert!(still_the_players("left", &[]));
     }
 
     /// What an install falls back on when the AppImage of a release with `names` won't unpack.
