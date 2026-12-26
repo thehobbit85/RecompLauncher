@@ -19255,6 +19255,13 @@ mod tests {
         assert_eq!((exe, gone), (None, vec![PathBuf::from("SkyRacer-1.0")]));
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_program_the_new_release_renamed_in_case_goes_with_the_old_release() {
+        let (exe, gone) = after_update("renamed-case", starting("skyracer", false), &["skyracer", "data.pak"], &["SkyRacer", "data.pak"]);
+        assert_eq!((exe, gone), (None, vec![PathBuf::from("skyracer")]));
+    }
+
     #[test]
     fn going_back_to_a_release_without_the_program_takes_it_away_too() {
         let (exe, gone) = after_update("back", starting("bin/SkyRacer", false), &["bin/SkyRacer", "bin/core.lib"], &["SkyRacer"]);

@@ -786,7 +786,7 @@ fn merge_into(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// A release file's name as names are compared: case doesn't tell files apart on Windows and Mac, so
-/// a file only renamed in case is still the same one.
+/// a file only renamed in case is still the same one there (same_entry asks the drive).
 fn fold(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/").to_lowercase()
 }
@@ -798,12 +798,18 @@ fn fold(p: &Path) -> String {
 /// file changed since that install (settings the game rewrote, a file the player edited) and
 /// `keep` (the program the player picked) stay.
 pub fn dropped(target: &Path, old: &[PathBuf], new: &[PathBuf], installed_at: u64, keep: Option<&Path>) -> Vec<PathBuf> {
-    let still_shipped: std::collections::HashSet<String> = new.iter().map(|p| fold(p)).collect();
+    let shipped: std::collections::HashSet<&PathBuf> = new.iter().collect();
+    let by_fold: std::collections::HashMap<String, &PathBuf> = new.iter().map(|p| (fold(p), p)).collect();
     let kept = keep.map(fold);
     let mut gone = vec![];
     for rel in old {
         let name = fold(rel);
-        if still_shipped.contains(&name) || kept.as_deref() == Some(name.as_str()) {
+        if shipped.contains(rel) || kept.as_deref() == Some(name.as_str()) {
+            continue;
+        }
+        // Only renamed in case, it's the file the update replaces. On a drive that tells case apart
+        // (Linux) it's another file and goes: Play would go on starting the old program.
+        if by_fold.get(&name).is_some_and(|p| same_entry(&target.join(rel), &target.join(p))) {
             continue;
         }
         if !rel.components().all(|c| matches!(c, Component::Normal(_))) {
@@ -1020,10 +1026,10 @@ fn same_entry(a: &Path, b: &Path) -> bool {
     }
 }
 
-/// Only Macs replace an imported app (see for_game).
+/// Asked only about two names that differ in case, which Windows takes for one file.
 #[cfg(not(unix))]
 fn same_entry(_: &Path, _: &Path) -> bool {
-    false
+    true
 }
 
 /// Unpack (or place) the downloaded file into `staging`, the way a game's release is: a single
@@ -2305,13 +2311,33 @@ mod tests {
         assert_eq!(kept_exe(exe, &d, "macos", &gone, true, &["Game"]), None);
     }
 
+    /// What goes when the new release has engine.DLL for the old one's Engine.dll.
+    fn dropped_when_only_the_case_changed(tag: &str) -> Vec<PathBuf> {
+        let d = tmp(tag);
+        fs::write(d.join("Engine.dll"), b"dll").unwrap();
+        dropped(&d, &paths(&["Engine.dll"]), &paths(&["engine.DLL"]), later(), None)
+    }
+
+    #[cfg(not(target_os = "linux"))]
     #[test]
     fn an_update_keeps_a_file_only_renamed_in_case() {
-        let d = tmp("dropped-case");
-        fs::write(d.join("Engine.dll"), b"dll").unwrap();
-        let gone = dropped(&d, &paths(&["Engine.dll"]), &paths(&["engine.DLL"]), later(), None);
-        assert!(gone.is_empty());
-        assert!(d.join("Engine.dll").exists());
+        assert!(dropped_when_only_the_case_changed("dropped-case").is_empty());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_renamed_in_case_goes_where_the_drive_tells_case_apart() {
+        assert_eq!(dropped_when_only_the_case_changed("dropped-case"), paths(&["Engine.dll"]));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn two_files_of_the_release_that_differ_in_case_both_stay() {
+        let d = tmp("dropped-case-both");
+        fs::write(d.join("Data"), b"one").unwrap();
+        fs::write(d.join("data"), b"two").unwrap();
+        let both = paths(&["Data", "data"]);
+        assert!(dropped(&d, &both, &both, later(), None).is_empty());
     }
 
     #[test]
