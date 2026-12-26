@@ -676,8 +676,7 @@ impl Library {
 
     /// The ids a game's shortcuts are kept under: its own, and its games' full ids.
     fn shortcut_ids(&self, id: &str) -> Vec<String> {
-        let of_it = |k: &str| k == id || crate::games::split(k).is_some_and(|(r, _)| r == id);
-        self.shortcuts.keys().filter(|k| of_it(k)).cloned().collect()
+        self.shortcuts.keys().filter(|k| crate::games::is_of(k, id)).cloned().collect()
     }
 
     /// The shortcuts to move when switching completely from `id` to another version. None when
@@ -711,11 +710,9 @@ impl Library {
     /// A project's new id takes over the shortcuts made under its old one (and its games'), so
     /// uninstalling it still takes them away.
     pub(crate) fn move_shortcut_records(&mut self, old: &str, new: &str) {
-        for id in self.shortcut_ids(old) {
-            let Some(list) = self.shortcuts.remove(&id) else { continue };
-            let game = crate::games::split(&id).filter(|_| id != old).map(|(_, game)| game.to_string());
-            let moved = game.map(|g| crate::games::full(new, &g)).unwrap_or_else(|| new.to_string());
-            self.shortcuts.entry(moved).or_default().extend(list);
+        for (from, to) in crate::games::renames(self.shortcuts.keys(), old, new) {
+            let Some(list) = self.shortcuts.remove(&from) else { continue };
+            self.shortcuts.entry(to).or_default().extend(list);
         }
     }
 
