@@ -1049,7 +1049,8 @@ fn write_note(app_dir: &Path, id: &str, s: &State, scope: &str) {
     }
     let mut value = serde_json::to_value(s).unwrap_or_default();
     value[SCOPE_KEY] = scope.into();
-    let _ = fs::write(f, serde_json::to_vec_pretty(&value).unwrap_or_default());
+    // Never into the old one: a full drive would leave it cut off, and what was synced forgotten.
+    let _ = crate::shortcuts::write_whole(&f, &serde_json::to_vec_pretty(&value).unwrap_or_default());
 }
 
 /// What this PC knows about a game's saves, for whoever is signed in now. The cloud fields only
@@ -2043,6 +2044,23 @@ mod tests {
         // This PC's notes stay in the launcher's folder.
         assert!(app.join("saves/g/state.json").is_file());
         assert_eq!(move_all(&app, std::slice::from_ref(&g), None).unwrap(), 0);
+    }
+
+    /// The old note stays whole until the new one is on the drive: a second name for its file still
+    /// has all of it.
+    #[test]
+    fn a_new_sync_note_is_never_written_into_the_old_one() {
+        let d = tmp("note-whole");
+        let app = d.join("app");
+        set_state(&app, "g", &State { last_hash: "old".into(), ..Default::default() });
+        let before = fs::read(state_file(&app, "g")).unwrap();
+        fs::hard_link(state_file(&app, "g"), d.join("old.json")).unwrap();
+
+        set_state(&app, "g", &State { last_hash: "new".into(), ..Default::default() });
+
+        assert_eq!(state(&app, "g").last_hash, "new");
+        assert_eq!(fs::read(d.join("old.json")).unwrap(), before);
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
