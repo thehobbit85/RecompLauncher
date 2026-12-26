@@ -18,7 +18,7 @@ async function paused() {
     S, updateCheckRevision: 0, invoke: async () => ({ held: 'v2' }), window: {},
     document: { body: { classList: { contains: () => false } } },
     saveUi: async (part) => { S.settings.ui = { ...S.settings.ui, ...part }; },
-    renderSide() {}, checkModUpdates() {}, render() {}, toast() {}, t: (s) => s, tf: (s) => s,
+    async refreshState() {}, renderSide() {}, checkModUpdates() {}, render() {}, toast() {}, t: (s) => s, tf: (s) => s,
     updatingLine: () => '', readyLine: () => '', badVersion: () => false,
     byId: (id) => ({ id }), autoUpdates: () => true,
     updateGame: (id) => { starts.push(id); }, fail: (error) => { throw error; },

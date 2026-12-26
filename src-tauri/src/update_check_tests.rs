@@ -122,6 +122,21 @@ fn manual_checks_refresh_the_approved_release() {
     });
 }
 
+/// Two PCs with one library: the other one put v2 in the game's folder.
+#[test]
+fn an_update_another_pc_installed_is_not_offered_again() {
+    if isolated("update_check_tests::an_update_another_pc_installed_is_not_offered_again") { return; }
+    let site = Site::new(2);
+    let mut theirs = site.app.lib.lock().unwrap().installed["game"].clone();
+    std::fs::create_dir_all(&theirs.path).unwrap();
+    library::add_library_for_tests(&site.app.dir);
+    theirs.tag = "v2".into();
+    theirs.updated_at = now();
+    shared_library::write_down(&site.app.dir, &theirs);
+    let updates = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(check_updates_for(&site.app, None, false)).unwrap();
+    assert!(updates.is_empty(), "{updates:?}");
+}
+
 #[test]
 fn a_background_check_asks_again_for_releases_older_than_the_approval() {
     if isolated("update_check_tests::a_background_check_asks_again_for_releases_older_than_the_approval") { return; }

@@ -119,6 +119,7 @@ function updateCheck() {
     invoke: async () => ({}), window: {}, document: { body: { classList: { contains: () => false } } },
     stillChecked: () => true, holdUpdates: () => {}, renderSide: () => {}, checkModUpdates: () => {}, render: () => {}, fail: () => {}, toast: () => {},
     loadCatalog: async (force) => { read.push(force); }, anotherList: () => false, loadEasy: async () => {},
+    refreshState: async () => { c.S.library = { game: { tag: 'v2' } }; },
   });
   vm.runInContext(`let updateCheckRevision = 0;\n${fn('checkUpdates')}`, c);
   return { c, read };
@@ -128,6 +129,12 @@ test('a check the player asked for reads the games list it fetched', async () =>
   const { c, read } = updateCheck();
   await c.checkUpdates(true, true);
   assert.deepEqual(read, [false]);
+});
+
+test('a release another PC installed shows once a check is done', async () => {
+  const { c } = updateCheck();
+  await c.checkUpdates(false);
+  assert.equal(c.S.library.game.tag, 'v2');
 });
 
 test('a check on its own leaves the games list to its own news', async () => {

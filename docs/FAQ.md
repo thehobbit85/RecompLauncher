@@ -40,6 +40,10 @@ No. Everything works without one. A free account adds cloud saves, so the same s
 
 The Windows default is a short folder near the top of the drive because some games break in long or OneDrive-synced paths.
 
+## Can two PCs use the same library folder?
+
+Yes, a folder on a network drive for example. Add it on both PCs in Settings → Games and folders. When one PC updates a game there, the other one knows at its next update check, or when you press Play. Easy Setup, launch options and play time are each PC's own. Don't update a game on one PC while it's open on the other.
+
 ## Will it touch my saves?
 
 It backs up a game's saves before every update. You can also back up, restore and turn on cloud saves per game from the game's **Saves** tab.
