@@ -279,6 +279,12 @@ fn copy_failed(id: &str, name: &str, why: &str) -> u64 {
     secs
 }
 
+/// Whether a copy that didn't go up is tried again by itself: the site didn't answer, or the copy
+/// has its next try (copy_failed), which one that didn't arrive whole has too.
+fn tried_again(id: &str, name: &str, e: &Error) -> bool {
+    matches!(e, Error::Net(_)) || copy_wait_left(id, name).is_some()
+}
+
 fn copy_went_up(id: &str, name: &str) {
     if let Some(t) = TRIES.lock().unwrap().as_mut() {
         t.remove(&copy_key(id, name));
@@ -1570,7 +1576,7 @@ async fn copy_and_send(app: &AppHandle, id: &str, _busy: tokio::sync::MutexGuard
                     s.pending = Some(l.name.clone());
                     saves::set_state(&st.dir, id, &s);
                 }
-                if matches!(e, Error::Net(_)) && !paused() {
+                if tried_again(id, &l.name, &e) && !paused() {
                     retry_pending_later(app);
                 }
                 // Paused: said once each time the launcher runs, not after every game.
@@ -2972,6 +2978,20 @@ mod account_tests {
         assert!(next_copy_try().unwrap() > 0);
         copy_went_up(id, name);
         assert_eq!(copy_wait_left(id, name), None);
+    }
+
+    #[test]
+    fn a_save_that_didnt_arrive_whole_is_tried_again() {
+        let (id, name) = ("not-whole-test", "1700000000.zip");
+        copy_failed(id, name, "save-done 400");
+        let again = tried_again(id, name, &Error::Msg("400".into()));
+        copy_went_up(id, name);
+        assert!(again);
+    }
+
+    #[test]
+    fn a_save_the_site_refuses_isnt_tried_again() {
+        assert!(!tried_again("refused-test", "1700000000.zip", &Error::Msg(SYNC_CONFLICT.into())));
     }
 
     #[test]
