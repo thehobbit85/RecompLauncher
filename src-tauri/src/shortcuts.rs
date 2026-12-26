@@ -2,7 +2,8 @@
 //!
 //! Both start RecompLauncher with `--play <id>`, so play time, backups and the quick menu still work.
 //! Steam keeps non-Steam games in a binary file (userdata/<user>/config/shortcuts.vdf) that it only
-//! reads when it starts, so it has to be closed while the launcher adds to it.
+//! reads when it starts, so it has to be closed while the launcher adds to it. On Linux a Steam that's
+//! open can add a game itself (ask_steam_to_add).
 
 use crate::Error;
 use serde::{Deserialize, Serialize};
@@ -77,18 +78,12 @@ pub fn desktop_shortcut(id: &str, name: &str, icon: Option<&Path>, direct: Optio
     {
         let file_name = format!("{}.desktop", safe_name(name).replace(' ', "-"));
         let file = desk.join(&file_name);
-        let dir = target.parent().map(Path::to_path_buf).unwrap_or_default();
         // A program isn't an icon on Linux: only a picture is used, else the usual games icon.
         let icon = icon
             .filter(|i| matches!(i.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()).as_deref(), Some("png" | "svg" | "xpm" | "ico")))
             .map(|i| i.display().to_string())
             .unwrap_or_else(|| "applications-games".into());
-        let body = format!(
-            "[Desktop Entry]\nType=Application\nName={name}\n{} {}\nPath={}\nIcon={icon}\nCategories=Game;\nTerminal=false\n",
-            exec_start(&target),
-            args,
-            dir.display(),
-        );
+        let body = desktop_entry(name, &target, &args, &icon);
         // The desktop file first: one that can't be written leaves no menu entry behind that
         // nothing keeps a record of.
         if !menu {
@@ -259,8 +254,17 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
     a == b
 }
 
+/// A desktop entry (.desktop) that starts `target`, in its folder.
+fn desktop_entry(name: &str, target: &Path, args: &str, icon: &str) -> String {
+    let dir = target.parent().unwrap_or(Path::new(""));
+    format!(
+        "[Desktop Entry]\nType=Application\nName={name}\n{} {args}\nPath={}\nIcon={icon}\nCategories=Game;\nTerminal=false\n",
+        exec_start(target),
+        dir.display(),
+    )
+}
+
 /// How a desktop entry's command line starts when it runs `target`.
-#[cfg(not(windows))]
 fn exec_start(target: &Path) -> String {
     format!("Exec=\"{}\"", target.display())
 }
@@ -482,6 +486,8 @@ pub fn steam_users(steam: &Path) -> Vec<PathBuf> {
 thread_local! {
     /// Tests say themselves whether Steam is open: it may really be, on the PC they run on.
     pub static STEAM_OPEN: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+    /// What a test's Steam does when it's asked to add a game: its folder, and the .desktop file.
+    pub static STEAM_ADDS: std::cell::Cell<Option<fn(&Path, &Path)>> = const { std::cell::Cell::new(None) };
 }
 
 pub fn steam_running() -> bool {
@@ -596,13 +602,18 @@ fn started_by_steam() -> bool {
     false
 }
 
+/// Steam from Flathub, by its folder.
+fn is_flatpak_steam(steam: &Path) -> bool {
+    steam.to_string_lossy().contains("/.var/app/com.valvesoftware.Steam")
+}
+
 /// Ask Steam to close, and wait (up to 30 s) until it has.
 /// On Linux, how to talk to Steam itself: its own command (the Steam Deck, most installs), the
 /// Flatpak, or failing both its steam:// link. The link alone can land in another program (a
 /// software center) on some desktops, and then Steam never closes.
 #[cfg(not(windows))]
 fn steam_cmd(steam: &Path, args: &[&str], link: &str, scoped: bool) -> std::process::Command {
-    let flatpak = steam.to_string_lossy().contains("/.var/app/com.valvesoftware.Steam");
+    let flatpak = is_flatpak_steam(steam);
     let on_path = |name: &str| std::env::var_os("PATH").map(|p| std::env::split_paths(&p).any(|d| d.join(name).is_file())).unwrap_or(false);
     let mut c = if flatpak && on_path("flatpak") {
         let mut c = std::process::Command::new("flatpak");
@@ -737,6 +748,69 @@ pub async fn until_steam_is_open() {
     }
 }
 
+// ---------- a Steam that's open adds a game itself ----------
+
+/// Steam only adds a file it gets through a link while this one is there, so a website can't do it.
+const STEAM_MAY_ADD: &str = "/tmp/addnonsteamgamefile";
+
+/// Whether Steam is open and can add a game itself. Only on Linux, and not when the launcher or Steam
+/// is a Flatpak: a sandbox has its own /tmp, so Steam wouldn't find the file above.
+pub fn open_steam_adds(steam: &Path) -> bool {
+    #[cfg(test)]
+    if STEAM_ADDS.get().is_some() {
+        return steam_running();
+    }
+    cfg!(target_os = "linux") && !crate::flatpak::sandboxed() && !is_flatpak_steam(steam) && steam_running()
+}
+
+/// The file Steam reads the game's name, program and icon from. It stays: Steam keeps its path.
+pub fn write_steam_desktop(data: &Path, id: &str, name: &str, exe: &str, launch: &str, icon: &str) -> std::io::Result<PathBuf> {
+    let file = steam_script_path(data, id).with_extension("desktop");
+    if let Some(dir) = file.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    fs::write(&file, desktop_entry(name, Path::new(exe), launch, icon))?;
+    Ok(file)
+}
+
+/// Asks the open Steam to add a .desktop file, the way SteamOS's own Add to Steam does (its
+/// steamos-add-to-steam script). Steam doesn't answer: the game is in its list a moment later.
+#[cfg_attr(windows, allow(unused_variables))]
+pub fn ask_steam_to_add(steam: &Path, desktop: &Path) -> std::io::Result<()> {
+    #[cfg(test)]
+    if let Some(add) = STEAM_ADDS.get() {
+        add(steam, desktop);
+        return Ok(());
+    }
+    fs::write(STEAM_MAY_ADD, "")?;
+    let link = add_link(desktop);
+    // Not in a scope of its own (spawn_steam): this only hands the link to the Steam that's open, and
+    // tried again it could add the game twice.
+    #[cfg(not(windows))]
+    {
+        let mut ch = steam_cmd(steam, &[link.as_str()], &link, false).spawn()?;
+        std::thread::spawn(move || {
+            let _ = ch.wait();
+        });
+    }
+    Ok(())
+}
+
+/// Steam had its time: it mustn't add the game later on, when it went in another way by then.
+pub fn stop_asking_steam() {
+    let _ = fs::remove_file(STEAM_MAY_ADD);
+}
+
+/// The file's path, with everything but letters, digits and -_.~ as %XX, as SteamOS's script does it.
+fn add_link(desktop: &Path) -> String {
+    let encode = |b: u8| match b {
+        b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => char::from(b).to_string(),
+        _ => format!("%{b:02X}"),
+    };
+    let path: String = desktop.to_string_lossy().bytes().map(encode).collect();
+    format!("steam://addnonsteamgame/{path}")
+}
+
 /// The AppImage a game's launch script starts, when Steam starts games through one.
 /// Linux, AppImage: the AppImage runtime drops LD_PRELOAD and Vulkan's layer variables on its way
 /// in, so Steam's overlay never reaches the game, and Steam Link and Remote Play find no window to
@@ -828,13 +902,13 @@ pub fn start_command() -> (PathBuf, Vec<String>) {
 }
 
 /// `args` after the arguments `start_command` puts first, as one command line.
-fn with_start_args(pre: &[String], args: &str) -> String {
+pub fn with_start_args(pre: &[String], args: &str) -> String {
     pre.iter().map(|a| quote_arg(a)).chain((!args.is_empty()).then(|| args.to_string())).collect::<Vec<_>>().join(" ")
 }
 
 /// The launcher's picture for Steam. As a Flatpak, the copy the PC's own icon folder holds (the
 /// sandbox's /app doesn't exist outside it).
-fn launcher_icon() -> String {
+pub fn launcher_icon() -> String {
     if crate::flatpak::sandboxed() {
         if let Some(icon) = flatpak_icon() {
             return icon;
@@ -1582,6 +1656,12 @@ app-path=/var/lib/flatpak/app/com.recomplauncher.RecompLauncher/x86_64/stable/9/
         assert_eq!(list.len(), 2);
         assert_eq!(list[0].1.str("AppName"), "Other");
         assert_eq!(list[0].1.get("Big"), Some(&Node::U64(1 << 40)));
+    }
+
+    #[test]
+    fn steam_is_handed_a_path_with_spaces_whole() {
+        let link = add_link(Path::new("/run/media/My Card/a+b/banjo.desktop"));
+        assert_eq!(link, "steam://addnonsteamgame/%2Frun%2Fmedia%2FMy%20Card%2Fa%2Bb%2Fbanjo.desktop");
     }
 
     #[test]

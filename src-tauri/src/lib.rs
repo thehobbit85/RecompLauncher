@@ -3682,13 +3682,31 @@ async fn refresh_shortcut_art(st: State<'_, App>) -> Res<usize> {
     Ok(steam_sync::refresh_art(&st).await)
 }
 
-/// Add the game to Steam. If Steam is open and `restart` is false, nothing changes and the answer
-/// is "steam_running", so the window can ask first; with `restart`, Steam is closed, the game
-/// added, and Steam started again.
+/// Add the game to Steam. An open Steam that can't add it itself is left as it is while `restart` is
+/// false, and the answer is "steam_running", so the window can ask first; with `restart`, Steam is
+/// closed, the game added, and Steam started again.
 #[tauri::command]
 async fn add_to_steam(st: State<'_, App>, id: String, restart: bool) -> Res<String> {
     let steam = shortcuts::steam_dir().ok_or_else(|| Error::Msg("Steam isn't installed on this PC.".into()))?;
+    if !restart && game_in_open_steam(&st, &steam, &id).await? {
+        return Ok("added:1".into());
+    }
     game_in_steam(&st, &steam, &id, restart).await
+}
+
+/// Added by the Steam that's open, without a restart (steam_sync::add_to_open_steam).
+async fn game_in_open_steam(st: &App, steam: &Path, id: &str) -> Res<bool> {
+    let busy = steam_sync::Busy::wait().await?;
+    if !shortcuts::open_steam_adds(steam) {
+        return Ok(false);
+    }
+    let g = installed_or_game(st, id)?;
+    let name = shown_name(st, id, &g).await;
+    let want = steam_sync::want_for(&st.dir, id, &name);
+    let (art, icon) = steam_art(st, id, &g).await;
+    let added = steam_sync::add_to_open_steam(&busy, steam, &st.dir, &want, &art, &icon).await;
+    trail::note(format!("Add to Steam ({id}): added by Steam itself: {added}"));
+    Ok(added)
 }
 
 async fn game_in_steam(st: &App, steam: &Path, id: &str, restart: bool) -> Res<String> {
@@ -3725,9 +3743,32 @@ async fn game_in_steam(st: &App, steam: &Path, id: &str, restart: bool) -> Res<S
 /// RecompLauncher itself in Steam, starting in Big Picture mode. Same Steam-is-open handling as a
 /// game.
 #[tauri::command]
-async fn launcher_to_steam(restart: bool) -> Res<String> {
+async fn launcher_to_steam(st: State<'_, App>, restart: bool) -> Res<String> {
     let steam = shortcuts::steam_dir().ok_or_else(|| Error::Msg("Steam isn't installed on this PC.".into()))?;
+    if !restart && launcher_in_open_steam(&steam, &st.dir).await? {
+        return Ok("added:1".into());
+    }
     launcher_in_steam(&steam, restart).await
+}
+
+async fn launcher_in_open_steam(steam: &Path, data: &Path) -> Res<bool> {
+    let busy = steam_sync::Busy::wait().await?;
+    if !shortcuts::open_steam_adds(steam) {
+        return Ok(false);
+    }
+    let added = steam_sync::add_to_open_steam(&busy, steam, data, &steam_sync::want_for_launcher(), &launcher_steam_art(), &shortcuts::launcher_icon()).await;
+    trail::note(format!("Add to Steam (launcher): added by Steam itself: {added}"));
+    Ok(added)
+}
+
+/// The launcher's own art in Steam's library: poster, banner, wide header and logo.
+fn launcher_steam_art() -> Vec<(&'static str, Vec<u8>, &'static str)> {
+    vec![
+        ("p", include_bytes!("../steam-art/poster.jpg").to_vec(), "jpg"),
+        ("_hero", include_bytes!("../steam-art/hero.jpg").to_vec(), "jpg"),
+        ("", include_bytes!("../steam-art/header.jpg").to_vec(), "jpg"),
+        ("_logo", include_bytes!("../steam-art/logo.png").to_vec(), "png"),
+    ]
 }
 
 async fn launcher_in_steam(steam: &Path, restart: bool) -> Res<String> {
@@ -3743,13 +3784,7 @@ async fn launcher_in_steam(steam: &Path, restart: bool) -> Res<String> {
     if was_running && !restart {
         return Ok("steam_running".into());
     }
-    // Its own art in Steam's library: poster, banner, wide header and logo.
-    let art = vec![
-        ("p", include_bytes!("../steam-art/poster.jpg").to_vec(), "jpg"),
-        ("_hero", include_bytes!("../steam-art/hero.jpg").to_vec(), "jpg"),
-        ("", include_bytes!("../steam-art/header.jpg").to_vec(), "jpg"),
-        ("_logo", include_bytes!("../steam-art/logo.png").to_vec(), "png"),
-    ];
+    let art = launcher_steam_art();
     if was_running {
         if let Some(why) = shortcuts::cant_restart_steam() {
             return Err(Error::Msg(why.into()));

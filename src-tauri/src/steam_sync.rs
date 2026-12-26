@@ -58,6 +58,13 @@ pub struct Owned {
     pub launch: String,
 }
 
+impl Owned {
+    /// Just what the launcher would write for this game.
+    fn same_as(&self, w: &Want) -> bool {
+        self.exe == w.exe && self.launch == w.launch && self.name == w.name
+    }
+}
+
 /// What has to change in one account's shortcuts.vdf.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Plan {
@@ -91,6 +98,11 @@ fn made_by_launcher(e: &Node, exe: &str, launch: &str) -> bool {
     tagged || starts_launcher
 }
 
+/// An entry's launch options. In one Steam made itself (add_to_open_steam) each word is in quotes.
+fn launch_of(e: &Node) -> String {
+    e.str("LaunchOptions").replace('"', "")
+}
+
 /// An entry's app id: the one Steam stored, else worked out the way Steam does.
 fn app_id_of(e: &Node) -> u32 {
     match e.get("appid") {
@@ -102,8 +114,8 @@ fn app_id_of(e: &Node) -> u32 {
 /// The launcher's own entry (RecompLauncher in Steam): it opens the launcher in Big Picture mode.
 fn is_launcher_entry(e: &Node) -> bool {
     let exe = e.str("Exe").trim_matches('"');
-    let launch = e.str("LaunchOptions");
-    made_by_launcher(e, exe, launch) && launch.trim_end().ends_with("--bigpicture")
+    let launch = launch_of(e);
+    made_by_launcher(e, exe, &launch) && launch.trim_end().ends_with("--bigpicture")
 }
 
 /// Everything Remove All takes out of a shortcuts.vdf's list: the launcher's games, and with
@@ -115,7 +127,7 @@ pub fn all_of_ours(list: &[(String, Node)], script_game: &dyn Fn(&str) -> Option
     }
     for (key, e) in list.iter().filter(|(_, e)| is_launcher_entry(e)) {
         let exe = e.str("Exe").trim_matches('"').to_string();
-        let launch = e.str("LaunchOptions").to_string();
+        let launch = launch_of(e);
         out.push(Owned { key: key.clone(), id: String::new(), app_id: app_id_of(e), name: e.str("AppName").to_string(), exe, launch });
     }
     out
@@ -127,7 +139,7 @@ pub fn owned(list: &[(String, Node)], script_game: &dyn Fn(&str) -> Option<Strin
     let mut out = vec![];
     for (key, e) in list {
         let exe = e.str("Exe").trim_matches('"').to_string();
-        let launch = e.str("LaunchOptions").to_string();
+        let launch = launch_of(e);
         let id = match played_id(&launch) {
             Some(id) if made_by_launcher(e, &exe, &launch) => Some(id),
             Some(_) => None,
@@ -147,7 +159,7 @@ pub fn plan(owned: &[Owned], wants: &[Want], keep: &BTreeSet<String>) -> Plan {
     let mut matched = BTreeSet::new();
     let mut add = vec![];
     for w in wants {
-        let found = owned.iter().find(|o| !matched.contains(&o.key) && o.exe == w.exe && o.launch == w.launch && o.name == w.name);
+        let found = owned.iter().find(|o| !matched.contains(&o.key) && o.same_as(w));
         match found {
             Some(o) => {
                 matched.insert(o.key.clone());
@@ -674,6 +686,66 @@ pub fn add_game(_busy: &Busy, steam: &Path, data: &Path, want: &Want, art: Vec<(
     Ok(accts.len())
 }
 
+/// The launcher's own entry, as launcher_to_steam writes it.
+pub fn want_for_launcher() -> Want {
+    let (exe, pre) = shortcuts::start_command();
+    Want { id: String::new(), name: "RecompLauncher".into(), exe: exe.to_string_lossy().to_string(), launch: shortcuts::with_start_args(&pre, "--bigpicture") }
+}
+
+/// Each account's folder, with the launcher's entries for one game in its list (an empty id: for the
+/// launcher itself).
+fn entries_for(steam: &Path, data: &Path, id: &str) -> Vec<(PathBuf, Vec<Owned>)> {
+    let read = |user: PathBuf| -> Option<(PathBuf, Vec<Owned>)> {
+        let cfg = user.join("config");
+        let bytes = shortcuts::steam_file(&cfg.join("shortcuts.vdf")).ok()?;
+        let list = entries(bytes.as_deref())?;
+        let mut ours = all_of_ours(&list, &|exe| shortcuts::script_game(data, exe), true);
+        ours.retain(|o| o.id == id);
+        Some((cfg, ours))
+    };
+    shortcuts::steam_users(steam).into_iter().filter_map(read).collect()
+}
+
+/// How often the launcher looks whether Steam has added the game, twice a second. A test's Steam has
+/// done it at once.
+const LOOKS: usize = if cfg!(test) { 1 } else { 20 };
+
+/// Linux: the Steam that's open adds the game itself, so it needn't restart. It can't in Gaming Mode,
+/// or when it started the launcher. The game goes to the account that's signed in, under an id Steam
+/// picks, so the pictures come after. False when Steam didn't do it, or an older entry of the game
+/// is there: Steam would put a second one beside it.
+pub async fn add_to_open_steam(_busy: &Busy, steam: &Path, data: &Path, want: &Want, art: &[(&str, Vec<u8>, &str)], icon: &str) -> bool {
+    let has_it = |(_, ours): &(PathBuf, Vec<Owned>)| ours.iter().any(|o| o.same_as(want));
+    let mut accts = entries_for(steam, data, &want.id);
+    if accts.is_empty() || !accts.iter().all(has_it) {
+        if accts.iter().any(|(_, ours)| !ours.is_empty()) {
+            return false;
+        }
+        let file = if want.id.is_empty() { TAG } else { want.id.as_str() };
+        let asked = shortcuts::write_steam_desktop(data, file, &want.name, &want.exe, &want.launch, icon).and_then(|f| shortcuts::ask_steam_to_add(steam, &f));
+        if asked.is_err() {
+            return false;
+        }
+        for _ in 0..LOOKS {
+            accts = entries_for(steam, data, &want.id);
+            if accts.iter().any(has_it) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        }
+        shortcuts::stop_asking_steam();
+    }
+    accts.retain(has_it);
+    for (cfg, ours) in &accts {
+        for o in ours {
+            if let Err(e) = shortcuts::save_art(cfg, o.app_id, art) {
+                trail::note(format!("Add to Steam: its pictures: {e}"));
+            }
+        }
+    }
+    !accts.is_empty()
+}
+
 /// The pictures of the launcher's games already in Steam, written again: Show Game Names changed
 /// which set recomps show. Only the grid folder is written, never shortcuts.vdf, so Steam can stay
 /// open (it shows them once it reads its pictures again). How many entries got them.
@@ -1086,5 +1158,124 @@ mod tests {
     fn an_already_deleted_collection_is_left_alone() {
         let file = json!([["user-collections.rl-recomplauncher", { "key": "user-collections.rl-recomplauncher", "timestamp": 1, "is_deleted": true, "version": "10" }]]).to_string();
         assert_eq!(collection_without(&file, &[5], 99), None);
+    }
+
+    /// The id a test's Steam gives the game it adds: one of its own, not worked out from the name.
+    const STEAMS_ID: u32 = 3_000_000_001;
+
+    /// A Steam that's open and adds what it's asked to, the way the real one writes it: each launch
+    /// option in quotes, and none of the launcher's tags.
+    fn steam_that_adds(steam: &Path, desktop: &Path) {
+        let text = fs::read_to_string(desktop).unwrap();
+        let line = |key: &str| text.lines().find_map(|l| l.strip_prefix(key)).unwrap().trim().to_string();
+        let exec = line("Exec=\"");
+        let (exe, args) = exec.split_once('"').unwrap();
+        let launch: Vec<String> = args.split_whitespace().map(|a| format!("\"{a}\"")).collect();
+        let entry = Node::Map(vec![
+            ("appid".into(), Node::Int(STEAMS_ID as i32)),
+            ("AppName".into(), Node::Str(line("Name="))),
+            ("Exe".into(), Node::Str(format!("\"{exe}\""))),
+            ("ShortcutPath".into(), Node::Str(desktop.to_string_lossy().to_string())),
+            ("LaunchOptions".into(), Node::Str(launch.join(" "))),
+        ]);
+        let file = steam.join("userdata/11/config/shortcuts.vdf");
+        let mut list = entries(fs::read(&file).ok().as_deref()).unwrap();
+        let key = list.len().to_string();
+        list.push((key, entry));
+        fs::write(&file, shortcuts::write_vdf(&[("shortcuts".to_string(), Node::Map(list))])).unwrap();
+    }
+
+    #[test]
+    fn a_sync_knows_a_game_steam_added_itself() {
+        let entry = Node::Map(vec![
+            ("AppName".into(), Node::Str("Banjo".into())),
+            ("Exe".into(), Node::Str(r#""C:\RL\recomplauncher.exe""#.into())),
+            ("LaunchOptions".into(), Node::Str(r#""--play" "banjo""#.into())),
+        ]);
+        let there = owned(&[("0".into(), entry)], &|_| None);
+        assert!(plan(&there, &[want("banjo", "Banjo")], &BTreeSet::new()).is_empty(), "no second one beside it");
+    }
+
+    fn steam_that_doesnt(_steam: &Path, _desktop: &Path) {}
+
+    fn steam_thats_left_alone(_steam: &Path, _desktop: &Path) {
+        panic!("Steam was asked to add it");
+    }
+
+    #[tokio::test]
+    async fn a_steam_thats_open_adds_the_game_itself() {
+        let (d, list) = steam_folder("adds-itself");
+        let st = launcher_with_a_game(&d);
+        shortcuts::STEAM_OPEN.set(Some(true));
+        shortcuts::STEAM_ADDS.set(Some(steam_that_adds));
+        assert!(crate::game_in_open_steam(&st, &d, "banjo").await.unwrap());
+        // A sync finds it there: it doesn't go in again, and stays.
+        let there = owned_in(&fs::read(&list).unwrap());
+        assert_eq!(there.len(), 1);
+        assert!(plan(&there, &[want_for(&d, "banjo", "Banjo")], &BTreeSet::new()).is_empty());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_game_steam_added_gets_its_pictures_under_steams_own_id() {
+        let (d, _) = steam_folder("adds-pictures");
+        let data = d.join("my data");
+        // As from the AppImage: Steam starts the game's launch script.
+        let script = shortcuts::write_steam_script(&data, "Banjo", "banjo", Path::new("/apps/RL.AppImage")).unwrap();
+        let w = Want { id: "banjo".into(), name: "Banjo".into(), exe: script.to_string_lossy().to_string(), launch: String::new() };
+        shortcuts::STEAM_ADDS.set(Some(steam_that_adds));
+        let busy = Busy::wait().await.unwrap();
+        assert!(add_to_open_steam(&busy, &d, &data, &w, &[("p", b"cover".to_vec(), "jpg")], "").await);
+        assert!(d.join(format!("userdata/11/config/grid/{STEAMS_ID}p.jpg")).is_file());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_game_steam_has_already_is_not_added_twice() {
+        let (d, list) = steam_folder("adds-once");
+        let st = launcher_with_a_game(&d);
+        shortcuts::STEAM_OPEN.set(Some(true));
+        shortcuts::STEAM_ADDS.set(Some(steam_that_adds));
+        assert!(crate::game_in_open_steam(&st, &d, "banjo").await.unwrap());
+        assert!(crate::game_in_open_steam(&st, &d, "banjo").await.unwrap());
+        assert_eq!(owned_in(&fs::read(&list).unwrap()).len(), 1);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_steam_thats_open_gets_no_second_entry_beside_an_older_one() {
+        let (d, list) = steam_folder("adds-older");
+        let st = launcher_with_a_game(&d);
+        let older = file_with(&[want("banjo", "Its Old Name")]);
+        fs::write(&list, &older).unwrap();
+        shortcuts::STEAM_OPEN.set(Some(true));
+        shortcuts::STEAM_ADDS.set(Some(steam_thats_left_alone));
+        assert!(!crate::game_in_open_steam(&st, &d, "banjo").await.unwrap());
+        assert_eq!(fs::read(&list).unwrap(), older);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_steam_that_doesnt_add_the_game_is_restarted_for_it() {
+        let (d, _) = steam_folder("adds-nothing");
+        let st = launcher_with_a_game(&d);
+        shortcuts::STEAM_OPEN.set(Some(true));
+        shortcuts::STEAM_ADDS.set(Some(steam_that_doesnt));
+        assert!(!crate::game_in_open_steam(&st, &d, "banjo").await.unwrap());
+        assert_eq!(crate::game_in_steam(&st, &d, "banjo", false).await.unwrap(), "steam_running", "the player is asked first");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_steam_thats_open_adds_the_launcher_itself() {
+        let (d, list) = steam_folder("adds-launcher");
+        shortcuts::STEAM_OPEN.set(Some(true));
+        shortcuts::STEAM_ADDS.set(Some(steam_that_adds));
+        assert!(crate::launcher_in_open_steam(&d, &d).await.unwrap());
+        // Remove All knows it.
+        let there = entries(Some(&fs::read(&list).unwrap())).unwrap();
+        let ours = all_of_ours(&there, &|_| None, true);
+        assert_eq!(ours.iter().map(|o| (o.id.as_str(), o.app_id)).collect::<Vec<_>>(), vec![("", STEAMS_ID)]);
+        let _ = fs::remove_dir_all(&d);
     }
 }
