@@ -290,7 +290,8 @@
   const phoneBp = () => (android() && touchHere() && droidPhone() && window.phoneBp) || null;
   async function enter() {
     if (phoneBp()) return phoneBp().enter(padHere());
-    if (TV.on) return;
+    // Not while it's still on its way out ('out'): both at once ended in a window that shows nothing.
+    if (TV.on || root.classList.contains('out')) return;
     TV.on = true;
     TV.booting = true;
     hookAndroidBack();
@@ -321,11 +322,12 @@
   }
   async function leave() {
     saverClose();
+    if (root.classList.contains('out')) return;
     // Android has no desktop view: out of Big Picture is the phone layout (phone.js), on a touch screen.
     // The dark comes over Big Picture first, the phone layout is drawn under it and the screen turns
     // back, and the dark lifts once it has settled.
     if (android()) {
-      if (!touchHere() || root.classList.contains('out')) return;
+      if (!touchHere()) return;
       tsLeft();
       // Full on a phone is for while it's up: once out of it, a controller brings the phone's own Big
       // Picture back rather than Full again (the pick goes back to the device's own, droidPhone).

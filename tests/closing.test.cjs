@@ -277,7 +277,7 @@ function bigPicture() {
   let timers = [];
   const c = vm.createContext({
     TV: { on: true, view: 'home', back: [], sheet: null }, TS: { id: null }, GAMEVIEWS: [], window: {}, console, drawn: [],
-    root: { classList: { add: nothing, remove: nothing }, style: {}, innerHTML: '' },
+    root: { classList: { add: nothing, remove: nothing, contains: () => false }, style: {}, innerHTML: '' },
     document: { body: { classList: { remove: nothing } } },
     W: { setFullscreen: async () => {} }, invoke: async () => {}, wait: async () => {}, still: () => true, android: () => false,
     saverClose: nothing, unwatchNav: nothing, render: nothing, draw: nothing, sfx: nothing, focused: () => null, packStop: nothing, topSheet: () => null,

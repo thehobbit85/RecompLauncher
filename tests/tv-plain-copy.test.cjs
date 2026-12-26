@@ -48,7 +48,7 @@ async function screen({ says = { '/games/Hopper.rvz': REFUSED }, plan = {} } = {
     $: (sel) => found[sel] || null, $$: () => [],
     closeSheet: () => { w.closed = true; c.TV.sheet.onClose(); c.TV.sheet = null; },
     MediaArt: require('../ui/media-art.js'), byId: () => ({ id: 'g', name: 'Hopper' }), parentId: (id) => id, idOnPage: (id) => id,
-    saverClose() {}, android: () => false, root: { classList: { add() {} } }, still: () => true, wait: async () => { throw new Error('left'); },
+    saverClose() {}, android: () => false, root: { classList: { add() {}, contains: () => false } }, still: () => true, wait: async () => { throw new Error('left'); },
     setupOpened() {}, setupClosed() {}, setupWaits: () => false, stepLeft: () => '', stepEvent: (was, ev) => ev,
     toast: (s) => w.calls.push(['toast', s]), fail: (e) => { throw e; }, fmtB: (n) => `${n} B`, playGame() {},
   });
