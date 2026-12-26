@@ -285,6 +285,17 @@ pub fn overlay_payload(app: &AppHandle) -> Option<serde_json::Value> {
     }))
 }
 
+/// Which game start this is for the tip on how to open the quick menu, shown with the first three.
+/// While the player has the quick menu off it's past those, and not counted: the tip comes once
+/// it's on.
+pub fn menu_tip(s: &mut crate::library::Settings) -> u32 {
+    if !s.quick_menu {
+        return u32::MAX;
+    }
+    s.menu_tips += 1;
+    s.menu_tips
+}
+
 pub fn show_overlay(app: &AppHandle) {
     if cfg!(target_os = "macos") {
         return;
@@ -447,6 +458,20 @@ mod tests {
         assert_eq!(std::fs::read(from.join("Game A/notes.txt")).unwrap(), b"keep");
         assert_eq!(std::fs::read(from.join("Unrelated/photo.png")).unwrap(), b"stay");
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_quick_menus_tip_waits_until_the_menu_is_on() {
+        let mut s = crate::library::Settings { quick_menu: false, ..Default::default() };
+        assert!(menu_tip(&mut s) > 3);
+        assert_eq!(s.menu_tips, 0);
+    }
+
+    #[test]
+    fn the_quick_menus_tip_counts_the_games_it_showed_with() {
+        let mut s = crate::library::Settings::default();
+        assert_eq!([menu_tip(&mut s), menu_tip(&mut s)], [1, 2]);
+        assert_eq!(s.menu_tips, 2);
     }
 
     #[test]
