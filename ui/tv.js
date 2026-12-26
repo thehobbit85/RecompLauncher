@@ -1832,7 +1832,7 @@
     const ups = upsReady(), lu = S.launcherUpd;
     const go = (words) => `<span class="tv-btn main tv-fake">${glyph('a', 'tv-keyg')}<span>${esc(words)}</span></span>`;
     const rows = ups.map((id) => {
-      const fromTo = withNewVer('{from} → {to}', { from: S.library[id].tag || '?', to: S.updates[id] }, 'to');
+      const fromTo = withNewVer('{from} → {to}', { from: S.library[id].tag || '?', to: S.updates[id] }, 'to') + (S.library[id].downloaded === S.updates[id] ? ` · ${esc(t('Downloaded'))}` : '');
       const scan = scanTag(nextFile(id, S.updates[id], { update: true }));
       return dlRow(id, 'u:' + id, { sub: fromTo, end: scan + go(t('Update')), more: ` data-tvact="dl-update" data-id="${esc(id)}"` });
     });
@@ -1968,6 +1968,7 @@
           ${sw('notify', t('Notifications'), t('RecompLauncher updates, developers you follow, games you saved'))}
           ${S.settings.notify ? sw('notify_owned', t('New Recomps for Your Games'), t('When a new recomp comes out for a game you own')) : ''}
           ${sw('auto_update_all', t('Update All Games Automatically'), t('Every installed game takes a new release as soon as the launcher finds one'))}
+          ${droid ? '' : sw('updates_wait', t('Only Download Updates'), t('Updates that start on their own stop once they\'re downloaded, and install when you press Update.'))}
           ${sw('mods_auto_all', t('Update Every Game\'s Mods Automatically'), t('New mod versions install on their own while the game is closed. A game\'s Mods tab can keep its mods waiting.'))}
           ${sw('backup_before_update', t('Back up saves before updates'), t('The newest five copies of each game\'s saves'))}
           ${sw('auto_install', t('Auto-Install'), t('Open a game\'s Easy Setup as soon as it finishes downloading'), S.settings.auto_install !== false)}
@@ -2784,7 +2785,7 @@
         ...(S.account && S.account.signedIn ? [{ label: cloudOn(g) ? t('Turn off cloud saves') : t('Turn on cloud saves'), sub: cloudOn(g) ? t('Its saves stay on this PC from now on') : t('Its saves go to your account after you play'), icon: 'cloud', run: async () => { try { S.library[id] = await invoke('saves_cloud', { id, on: !cloudOn(g) }); toast(cloudOn(g) ? t('Cloud saves are off for it. What\'s in the cloud stays there.') : t('Cloud saves are on for it.')); } catch (e) { fail(e); } } }] : []),
         ...(window.tvBetaItem && window.tvBetaItem(id) ? [window.tvBetaItem(id)] : []),
         // The same switch as the game's Manage tab on the desktop, and the same skip list under Settings.
-        ...(!g.local && window.autoUpdates ? [(() => { const on = window.autoUpdates(id); return { label: on ? t('Turn off automatic updates') : t('Update automatically'), sub: on ? t('Updates wait for you in Downloads') : t('Installs new releases as soon as the launcher finds them. Your saves are backed up first.'), icon: 'refresh', run: async () => { await window.toggleAutoUpdate(id); draw(true); } }; })()] : []),
+        ...(!g.local && window.autoUpdates ? [(() => { const on = window.autoUpdates(id); return { label: on ? t('Turn off automatic updates') : t('Update automatically'), sub: on ? t('Updates wait for you in Downloads') : S.settings.updates_wait ? t('Updates that start on their own stop once they\'re downloaded, and install when you press Update.') : t('Installs new releases as soon as the launcher finds them. Your saves are backed up first.'), icon: 'refresh', run: async () => { await window.toggleAutoUpdate(id); draw(true); } }; })()] : []),
         ...(!g.local && window.holdItem ? [(() => { const on = window.holdItem(id)[0]?.check; return { label: on ? t('Resume Updates') : t('Pause Updates'), sub: on ? ((S.held || {})[id] ? tf('{v} is out', { v: S.held[id] }) : t('It updates like the rest again')) : t('It stays on the version it has'), icon: 'pause', run: async () => { await window.toggleHold(id); draw(true); } }; })()] : []),
         { label: t('Older releases'), sub: t('Go back to an older one, or forward again'), icon: 'history', run: () => versionsSheet(id) },
         ...(twoBuilds(id) ? [{ changeBuild: true, label: t('Change Build…'), sub: t('The Linux build, or the Windows one through Proton'), icon: 'swap', run: () => { closeSheet(); setTimeout(() => changeBuild(id), 250); } }] : []),
@@ -5299,7 +5300,7 @@
   let redraw = 0;
   const soon = () => { if (!TV.on || TV.booting || $('.tv-boot', root)) return; clearTimeout(redraw); redraw = setTimeout(() => draw(true), 120); };
   window.tvSoon = soon;
-  onInstall(({ payload: p }) => { if (['done', 'error', 'cancelled', 'prepare', 'queued', 'unpack', 'clone', 'verify', 'installing', 'backup'].includes(p.phase) || (p.phase === 'download' && !TV.dl[p.id])) { TV.dl[p.id] = p.phase === 'download'; setTimeout(soon, 300); } });
+  onInstall(({ payload: p }) => { if (['done', 'downloaded', 'error', 'cancelled', 'prepare', 'queued', 'unpack', 'clone', 'verify', 'installing', 'backup'].includes(p.phase) || (p.phase === 'download' && !TV.dl[p.id])) { TV.dl[p.id] = p.phase === 'download'; setTimeout(soon, 300); } });
   // A logo that doesn't load becomes the name, sized to fit.
   root.addEventListener('error', (e) => { if (e.target && e.target.classList && e.target.classList.contains('tv-logo')) setTimeout(fitAll, 0); }, true);
   T.event.listen('game', () => setTimeout(soon, 300));

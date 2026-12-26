@@ -4279,5 +4279,9 @@
  "To play another, use \"…\" → Change Edition…": "Para jogar outra, usa \"…\" → Mudar de edição…",
  "Update Plugins Automatically": "Atualizar plugins automaticamente",
  "New versions install on their own. One that asks to do more waits for you.": "As novas versões instalam-se sozinhas. Uma que pede para fazer mais espera por ti.",
- "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde."
+ "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde.",
+ "Only Download Updates": "Transferir apenas as atualizações",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "As atualizações que começam sozinhas param depois de transferidas e são instaladas quando carregas em Atualizar.",
+ "{name} {version} is downloaded. Press Update to install it.": "{name} {version} está transferido. Carrega em Atualizar para o instalar.",
+ "Downloaded": "Transferida"
 }

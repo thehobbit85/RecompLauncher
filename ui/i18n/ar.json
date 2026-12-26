@@ -4279,5 +4279,9 @@
  "To play another, use \"…\" → Change Edition…": "لتلعب طبعة أخرى، استخدم \"…\" → تغيير الطبعة…",
  "Update Plugins Automatically": "تحديث الإضافات تلقائيًا",
  "New versions install on their own. One that asks to do more waits for you.": "تُثبَّت الإصدارات الجديدة من تلقاء نفسها. الإصدار الذي يطلب أن يفعل أكثر ينتظرك.",
- "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا."
+ "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا.",
+ "Only Download Updates": "تنزيل التحديثات فقط",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "التحديثات التي تبدأ تلقائيًا تتوقف بعد تنزيلها، وتُثبَّت عندما تضغط على «تحديث».",
+ "{name} {version} is downloaded. Press Update to install it.": "تم تنزيل {name} {version}. اضغط على «تحديث» لتثبيته.",
+ "Downloaded": "تم تنزيله"
 }

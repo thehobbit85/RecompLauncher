@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Clone, Serialize)]
 pub struct Progress {
     pub id: String,
-    /// download, verify, unpack, done, error, cancelled
+    /// download, verify, unpack, done, downloaded, error, cancelled
     pub phase: &'static str,
     pub done: u64,
     pub total: u64,
@@ -56,6 +56,34 @@ pub struct Downloaded {
 /// The name a download is saved under: letters any drive takes.
 fn saved_name(name: &str) -> String {
     name.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.+".contains(c) { c } else { '_' }).collect()
+}
+
+/// Where an update that's only downloaded waits (Settings → Only Download Updates): a folder of the
+/// game's own in its library's downloads, because two games' files can have the same name.
+pub fn waiting_dir(home: &Path, id: &str) -> PathBuf {
+    home.join(".downloads").join(crate::library::folder_name(id))
+}
+
+/// The folder an install downloads into: where its update waits (or is to `wait`), else the
+/// library's downloads. Keep downloaded files (`keep`) has every file there.
+pub fn downloads_dir(home: &Path, id: &str, wait: bool, keep: bool) -> PathBuf {
+    let waiting = waiting_dir(home, id);
+    if waiting.is_dir() || (wait && !keep) {
+        return waiting;
+    }
+    home.join(".downloads")
+}
+
+/// Takes away what waits for a game, all but `except`.
+pub fn clear_waiting(home: &Path, id: &str, except: Option<&Path>) {
+    let dir = waiting_dir(home, id);
+    for entry in fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let file = entry.path();
+        if except != Some(file.as_path()) {
+            let _ = fs::remove_file(&file);
+        }
+    }
+    let _ = fs::remove_dir(&dir);
 }
 
 /// A big file from a site that sends parts of files: downloaded in small chunks over several
@@ -3856,6 +3884,26 @@ mod connection_fallback_tests {
         fs::write(dir.0.join("game.zip"), "abcdef").unwrap();
         let release = Asset { digest: None, ..asset_gone() };
         assert!(downloaded_before(&release, &dir.0, "kept-test", &|_| {}).await.is_none());
+    }
+
+    #[test]
+    fn two_games_updates_wait_apart() {
+        let home = Path::new("lib");
+        assert_ne!(downloads_dir(home, "a", true, false), downloads_dir(home, "b", true, false));
+    }
+
+    #[test]
+    fn an_install_looks_where_its_update_waits() {
+        let dir = TempDir::new();
+        let waits = downloads_dir(&dir.0, "a", true, false);
+        fs::create_dir_all(&waits).unwrap();
+        assert_eq!(downloads_dir(&dir.0, "a", false, false), waits);
+    }
+
+    #[test]
+    fn a_kept_update_is_with_the_other_kept_downloads() {
+        let home = Path::new("lib");
+        assert_eq!(downloads_dir(home, "a", true, true), home.join(".downloads"));
     }
 
     #[test]

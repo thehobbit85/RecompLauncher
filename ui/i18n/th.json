@@ -4279,5 +4279,9 @@
  "To play another, use \"…\" → Change Edition…": "หากต้องการเล่นฉบับอื่น ไปที่ \"…\" → เปลี่ยนฉบับ…",
  "Update Plugins Automatically": "อัปเดตปลั๊กอินอัตโนมัติ",
  "New versions install on their own. One that asks to do more waits for you.": "เวอร์ชันใหม่จะติดตั้งเอง เวอร์ชันที่ขอทำมากกว่าเดิมจะรอคุณ",
- "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง"
+ "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง",
+ "Only Download Updates": "ดาวน์โหลดอัปเดตเท่านั้น",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "อัปเดตที่เริ่มเองจะหยุดเมื่อดาวน์โหลดเสร็จ และจะติดตั้งเมื่อคุณกดอัปเดต",
+ "{name} {version} is downloaded. Press Update to install it.": "ดาวน์โหลด {name} {version} แล้ว กดอัปเดตเพื่อติดตั้ง",
+ "Downloaded": "ดาวน์โหลดแล้ว"
 }

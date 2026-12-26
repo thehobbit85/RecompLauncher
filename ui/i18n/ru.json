@@ -4279,5 +4279,9 @@
  "To play another, use \"…\" → Change Edition…": "Чтобы играть в другое, откройте «…» → Сменить издание…",
  "Update Plugins Automatically": "Обновлять плагины автоматически",
  "New versions install on their own. One that asks to do more waits for you.": "Новые версии устанавливаются сами. Версия, которая хочет делать больше, ждёт вас.",
- "This version isn't available right now. Try again later.": "Эта версия сейчас недоступна. Попробуйте позже."
+ "This version isn't available right now. Try again later.": "Эта версия сейчас недоступна. Попробуйте позже.",
+ "Only Download Updates": "Только скачивать обновления",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Обновления, которые начинаются сами, останавливаются после скачивания и устанавливаются, когда вы нажмёте «Обновить».",
+ "{name} {version} is downloaded. Press Update to install it.": "{name} {version}: скачано. Нажмите «Обновить», чтобы установить.",
+ "Downloaded": "Скачано"
 }
