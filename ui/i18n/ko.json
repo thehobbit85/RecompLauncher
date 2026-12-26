@@ -527,7 +527,7 @@
  "Hold": "길게 누르기",
  "Hold Menu on your controller to switch to Big Picture mode.": "컨트롤러의 Menu를 길게 누르면 Big Picture 모드로 전환됩니다.",
  "Hold View (Create on PlayStation), or press Ctrl+F12, to open this menu.": "View를 길게 누르거나(PlayStation은 Create) Ctrl+F12를 누르면 이 메뉴가 열립니다.",
- "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: the launcher leaves your controller and keyboard alone while you play.": "컨트롤러의 View를 길게 누르면(또는 Ctrl+F12) 스크린샷, 설정, 게임 종료를 할 수 있습니다. 끄기: 플레이하는 동안 런처가 컨트롤러와 키보드에 관여하지 않습니다.",
+ "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: F12 and View + RB still take a screenshot.": "컨트롤러의 View를 길게 누르면(또는 Ctrl+F12) 스크린샷, 설정, 게임 종료를 할 수 있습니다. 끄기: F12와 View + RB로 스크린샷은 계속 찍을 수 있습니다.",
  "Hold for the quick menu": "길게 눌러 빠른 메뉴",
  "Hold while you play: quick menu": "플레이 중 길게 누르기: 빠른 메뉴",
  "Home": "홈",

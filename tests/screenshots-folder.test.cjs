@@ -90,6 +90,10 @@ test('Settings > While Playing puts the Screenshots Folder right under the quick
   assert.ok(menu < folder && folder < minimize);
 });
 
+test('Settings > While Playing says screenshots still work with the quick menu off', () => {
+  assert.match(appSettings('playing', 'windows', { quick_menu: false }), /Off: F12 and View \+ RB still take a screenshot\./);
+});
+
 test('Settings > While Playing offers Use Default once the player picked a folder', () => {
   const html = appSettings('playing', 'windows', { screenshots_dir: 'D:\\Screens' }, 'D:\\Screens');
   assert.match(html, /D:\\Screens/);

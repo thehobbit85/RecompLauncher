@@ -527,7 +527,7 @@
  "Hold": "長押し",
  "Hold Menu on your controller to switch to Big Picture mode.": "コントローラーの Menu を長押しすると Big Picture モードに切り替わります。",
  "Hold View (Create on PlayStation), or press Ctrl+F12, to open this menu.": "View を長押し（PlayStation では Create）するか、Ctrl+F12 を押すと、このメニューが開きます。",
- "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: the launcher leaves your controller and keyboard alone while you play.": "コントローラーの View を長押し（または Ctrl+F12）で、スクリーンショット、設定、ゲームの終了ができます。オフ：プレイ中、ランチャーはコントローラーとキーボードに干渉しません。",
+ "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: F12 and View + RB still take a screenshot.": "コントローラーの View を長押し（または Ctrl+F12）で、スクリーンショット、設定、ゲームの終了ができます。オフ：F12 と View + RB でのスクリーンショットはそのまま使えます。",
  "Hold for the quick menu": "長押しでクイックメニュー",
  "Hold while you play: quick menu": "プレイ中に長押し：クイックメニュー",
  "Home": "ホーム",

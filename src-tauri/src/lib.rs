@@ -4994,7 +4994,6 @@ fn start_game_with_monitor_context(
         let lib = st.lib.lock().unwrap();
         (lib.settings.quick_menu, lib.settings.minimize_playing.unwrap_or_else(|| HANDHELD.load(Ordering::Relaxed)))
     };
-    pads::QUICK_MENU.store(quick_menu, Ordering::Relaxed);
     let marker = playing_file(&st.dir, &id);
     let _ = std::fs::create_dir_all(marker.parent().unwrap_or(&st.dir));
     // The launcher's own process id: a marker whose process is gone is stale (see marker_alive).
@@ -12633,6 +12632,26 @@ fn update_retry(app: AppHandle, st: State<'_, App>, anyway: Option<bool>) -> Res
     Ok(None)
 }
 
+/// What the controllers go by (see pads.rs), at the start and each time the settings are saved, also
+/// while a game runs.
+fn use_controls(s: &Settings) {
+    pads::STICK.store(s.pad_stick, Ordering::Relaxed);
+    pads::QUICK_MENU.store(s.quick_menu, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+mod use_controls_tests {
+    use super::*;
+
+    #[test]
+    fn the_quick_menus_switch_counts_as_soon_as_its_saved() {
+        use_controls(&Settings { quick_menu: false, ..Default::default() });
+        assert!(!pads::QUICK_MENU.load(Ordering::Relaxed));
+        use_controls(&Settings { quick_menu: true, ..Default::default() });
+        assert!(pads::QUICK_MENU.load(Ordering::Relaxed));
+    }
+}
+
 #[tauri::command(async)]
 fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<()> {
     if settings.library_dir.as_os_str().is_empty() || !settings.library_dir.is_absolute() {
@@ -12644,6 +12663,7 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     let mut l = st.lib.lock().unwrap();
     let told = l.settings.tray_told;
     let discord_was = l.settings.discord;
+    let quick_menu_was = l.settings.quick_menu;
     let plugins_auto_was = l.settings.plugins_auto;
     let libs_were = l.settings.all_libraries();
     // The saves and screenshots folders change only through their own buttons (files move with them).
@@ -12664,10 +12684,11 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     l.settings.screenshots_dir = screenshots_dir;
     l.settings.start_at_login = start_at_login;
     (l.settings.proxy, l.settings.proxy_url, l.settings.proxy_user, l.settings.proxy_pass) = proxy;
-    pads::STICK.store(l.settings.pad_stick, Ordering::Relaxed);
+    use_controls(&l.settings);
     ech::set_mode(&l.settings.hide_name);
     saves::use_chosen_device(&l.settings.ui);
     let discord_now = l.settings.discord;
+    let quick_menu_now = l.settings.quick_menu;
     let plugins_auto_now = l.settings.plugins_auto;
     st.save_held(&l)?;
     usage::forget_unshared(&st.dir, &l.settings);
@@ -12683,6 +12704,10 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     // The Discord status turned on or off: "RecompLauncher" shows or goes with it.
     if discord_now != discord_was {
         discord_idle(&st, discord_now);
+    }
+    // Quick Menu Over Games turned on or off during a game: Ctrl+F12 too, not from the next start.
+    if quick_menu_now != quick_menu_was && !st.running.lock().unwrap().is_empty() {
+        ingame::set_hotkeys(&app, true, quick_menu_now);
     }
     // Update Plugins Automatically turned on: the updates already out go in now, not at the next check.
     if plugins_auto_now && !plugins_auto_was {
@@ -14395,7 +14420,7 @@ pub fn run() {
                     HANDHELD.store(shortcuts::is_handheld(&pc.cpu), Ordering::Relaxed);
                 });
             }
-            pads::STICK.store(app.state::<App>().lib.lock().unwrap().settings.pad_stick, Ordering::Relaxed);
+            use_controls(&app.state::<App>().lib.lock().unwrap().settings);
             pads::start(app.handle().clone());
             if let Err(e) = tray::start(app.handle()) {
                 eprintln!("No tray icon: {e}");
