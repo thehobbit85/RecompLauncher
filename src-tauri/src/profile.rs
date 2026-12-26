@@ -2038,7 +2038,7 @@ impl Profile {
         Some(File::open(path, &c.format))
     }
 
-    fn program_for(&self, install: &Path, windows_build: bool) -> Option<PathBuf> {
+    pub(crate) fn program_for(&self, install: &Path, windows_build: bool) -> Option<PathBuf> {
         let s = self.start.as_ref()?;
         let twin = || if cfg!(windows) { None } else { s.program.iter().find_map(|p| twin_beside(install, p)) };
         let program = (if windows_build { None } else { twin() })

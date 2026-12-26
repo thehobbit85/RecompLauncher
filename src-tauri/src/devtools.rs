@@ -516,9 +516,12 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
     match p.start.as_ref() {
         None => items.push(warn("No \"start\"", "Play starts the program the launcher found, with no arguments of yours.")),
         Some(s) if s.program.is_empty() => items.push(err("\"start.program\" is empty", "List the path of your program, from the top of your release.")),
-        Some(s) => match listed_here(dir, &s.program) {
-            Some((i, path)) => {
-                let x = &s.program[i];
+        Some(s) => match p.program_for(dir, crate::is_windows_build(g)) {
+            Some(path) => {
+                // Said as the list names it. Play can start one the list doesn't name: the native
+                // program beside a Windows one, or the script a .NET one starts through.
+                let listed = s.program.iter().find(|x| profile::named_program(dir.join(x)).as_ref() == Some(&path));
+                let x = listed.cloned().unwrap_or_else(|| path.strip_prefix(dir).unwrap_or(&path).display().to_string());
                 items.push(ok(format!("Play starts {x}{}", if s.args.is_empty() { String::new() } else { format!(" {}", s.args.join(" ")) })));
                 items.extend(inside_appimage_item("start.program", &path, dir));
                 level = 1;
@@ -993,6 +996,40 @@ mod tests {
         let said: Vec<String> = items.iter().map(|i| format!("{}: {}", i.level, i.text)).collect();
         assert!(said.contains(&"ok: Play starts AppRun".to_string()), "{said:?}");
         assert!(!said.iter().any(|s| s.starts_with("err:") || s.contains("inside your AppImage")), "{said:?}");
+    }
+
+    /// What the Developer tab says about the start of a build with these files, whose
+    /// recomplauncher.json lists Hopper.exe.
+    fn start_said(name: &str, files: &[&str]) -> String {
+        let d = std::env::temp_dir().join(format!("rl-devtools-start-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        for f in files {
+            std::fs::write(d.join(f), "").unwrap();
+        }
+        let v = serde_json::json!({ "format": 1, "start": { "program": ["Hopper.exe"] } });
+        let p = super::read_profile(&v, &d).unwrap();
+        let mut items = vec![];
+        super::check_profile(&p, &d, &crate::library::Installed { path: d.clone(), ..Default::default() }, &mut items);
+        let start = items.iter().find(|i| i.text.contains("Play starts") || i.text.contains("start.program")).unwrap();
+        format!("{}: {}", start.level, start.text)
+    }
+
+    #[test]
+    fn the_listed_program_is_what_play_starts() {
+        assert_eq!(start_said("listed", &["Hopper.exe"]), "ok: Play starts Hopper.exe");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_native_program_by_the_listed_windows_name_is_what_play_starts() {
+        assert_eq!(start_said("native", &["Hopper.sh"]), "ok: Play starts Hopper.sh");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_native_program_beside_the_listed_windows_one_is_what_play_starts() {
+        assert_eq!(start_said("both", &["Hopper.exe", "Hopper.sh"]), "ok: Play starts Hopper.sh");
     }
 
     #[test]
