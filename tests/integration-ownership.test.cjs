@@ -109,7 +109,7 @@ test('Tell the Developer opens an issue with the game, its release and the probl
   const issue = issueOf(html);
   assert.match(issue, /recomplauncher\.json` in MTF Recomp v1\.0\.0/);
   assert.match(issue, /The problem: "config\[0\]\.file" should be a list\./);
-  assert.match(decodeURIComponent(html.match(/title=([^"&]*)/)[1]), /can't read recomplauncher\.json in v1\.0\.0/);
+  assert.match(decodeURIComponent(html.match(/\?title=([^"&]*)/)[1]), /can't read recomplauncher\.json in v1\.0\.0/);
 });
 
 test('an installed release file the launcher reads, with everything in it, is Full Support', () => {
@@ -340,6 +340,44 @@ test('cloud saves come from the project when its installed file names the save f
 
 test('the box works nothing out from the files itself', () => {
   assert.doesNotMatch(block, /fileCovers|builtinBoot|TURNKEY_HOW|a\.launcher\b|a\.boot\b/);
+});
+
+// What pressing the box's Ask button opens. `there`: the request the core finds on the project's
+// issues, null when there's none, an error when it can't look.
+async function askOpens(entry, core, there) {
+  const html = render(entry, core, null, true);
+  const attrs = html.match(/<button[^>]*data-act="ask-dev"([^>]*)>/)[1];
+  const dataset = Object.fromEntries([...attrs.matchAll(/data-(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2].replaceAll('&amp;', '&')]));
+  const calls = [];
+  const invoke = async (cmd, args) => {
+    calls.push([cmd, { ...args }]);
+    if (cmd !== 'asked_already') return null;
+    if (there instanceof Error) throw there;
+    return there;
+  };
+  const ctx = vm.createContext({ invoke, fail: () => {}, N_: (s) => s });
+  vm.runInContext(block, ctx);
+  await ctx.askDeveloper({ dataset });
+  return { looked: calls[0], opened: calls.at(-1)[1].url };
+}
+
+test('Ask the Developer shows the request that is already there', async () => {
+  const { looked, opened } = await askOpens({ support: { sdk: 'none' } }, null, 'https://github.com/studio/game/issues/7');
+  assert.deepEqual(looked, ['asked_already', { repo: 'studio/game', title: 'RecompLauncher support' }]);
+  assert.equal(opened, 'https://github.com/studio/game/issues/7');
+});
+
+test('Ask the Developer opens a new issue when nobody asked yet, or nobody can say', async () => {
+  for (const there of [null, new Error('offline')]) {
+    const { opened } = await askOpens({ support: { sdk: 'none' } }, null, there);
+    assert.match(opened, /^https:\/\/github\.com\/studio\/game\/issues\/new\?title=RecompLauncher%20support&body=/);
+  }
+});
+
+test('Tell the Developer looks for the same problem in the same release first', async () => {
+  const { looked, opened } = await askOpens({ support: ALL_DEV }, PROBLEM, 'https://github.com/studio/game/issues/8');
+  assert.equal(looked[1].title, "RecompLauncher can't read recomplauncher.json in v1.0.0");
+  assert.equal(opened, 'https://github.com/studio/game/issues/8');
 });
 
 // no_ask: the store turned off Ask the Developer for this recomp (its developers asked not to be contacted).
