@@ -56,6 +56,7 @@ async function launcher({ catalog = {}, disk = {}, settings = {}, sets = {} } = 
   vm.runInContext([line('autoInstall'), line('setupStatus'), line('easyNotReady'), line('updateBuildDue'), line('supOf'), line('SETUP_READS'), line('setupOpen'), 'let SUPPORT_READS = 0;',
     ...['applyEasySkip', 'copyKeys', 'gameSetKey', 'keepSupport', 'renewSupport', 'loadEasy', 'loadSetup', 'readSetup', 'forgetSetup', 'askSupport', 'refreshState', 'status', 'actions', 'updateChainBusy', 'pumpUpdates', 'afterUpdate', 'packInstalled', 'devCheck'].map(fn),
     'const buildsQuietly = () => true; const queueBuild = (id) => { S.building = id; };', tvMain, tvItem, installHandler].join('\n'), c);
+  vm.runInContext(fn('dropUnwantedUpdates'), c);
   const run = (code) => vm.runInContext(code, c);
   await run('refreshState()');
   await run('loadEasy(true)');
@@ -241,8 +242,9 @@ test('a copy that changed while every game was read is asked about again', async
 
 test('the next update waits for the build of the one that just came in', async () => {
   const started = [];
-  const l = await launcher({ disk: { odyssey: installedCopy({ record: { ...COPY, rebuild_after_update: true } }) } });
+  const l = await launcher({ disk: { odyssey: installedCopy({ record: { ...COPY, rebuild_after_update: true } }), next: installedCopy() } });
   l.c.updateGame = (id) => started.push(id);
+  l.c.S.updates.next = 'v2';
   l.c.S.updQ = ['next'];
   await l.finishInstall('odyssey', changed(l.core.disk.odyssey, { tag: 'v2', updated_at: 20 }));
   assert.equal(l.c.S.building, 'odyssey');
@@ -251,11 +253,22 @@ test('the next update waits for the build of the one that just came in', async (
 
 test('an update with nothing to build lets the next one go', async () => {
   const started = [];
-  const l = await launcher({ disk: { odyssey: installedCopy({ says: undefined }) } });
+  const l = await launcher({ disk: { odyssey: installedCopy({ says: undefined }), next: installedCopy() } });
   l.c.updateGame = (id) => started.push(id);
+  l.c.S.updates.next = 'v2';
   l.c.S.updQ = ['next'];
   await l.finishInstall('odyssey', changed(l.core.disk.odyssey, { tag: 'v2', updated_at: 20 }));
   assert.deepEqual(started, ['next']);
+});
+
+test('an update that waits its turn leaves Downloads with its game', async () => {
+  const l = await launcher({ disk: { odyssey: installedCopy() } });
+  l.c.S.updates.odyssey = 'v2';
+  l.c.S.updQ = ['odyssey'];
+  l.c.S.jobs.odyssey = { id: 'odyssey', phase: 'queued', held: true };
+  await l.change((core) => { delete core.disk.odyssey; });
+  assert.equal(l.c.S.jobs.odyssey, undefined);
+  assert.equal(l.c.S.updQ.length, 0);
 });
 
 // Holds the core's answers to `cmd` (those `when` picks) until the test lets each go, with the

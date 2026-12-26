@@ -12,7 +12,7 @@ function harness(library, setup, due) {
   const block = app.slice(app.indexOf('// Builds after an update:'), app.indexOf('async function toggleRebuildAfterUpdate'));
   const updateGame = app.match(/^function updateGame\([^]*?^}/m)[0];
   const log = { runs: [], toasts: [], windows: [], downloads: [] };
-  const S = { library, setup, setupJobs: {}, running: new Set(), uninstalling: new Set(), jobs: {}, updates: {} };
+  const S = { library, setup, setupJobs: {}, running: new Set(), uninstalling: new Set(), jobs: {}, updates: Object.fromEntries(Object.keys(library).map((id) => [id, 'v2'])) };
   const SU = { stage: 'steps' };
   const startInstall = (id) => { log.downloads.push(id); S.jobs[id] = { id, phase: 'download' }; return Promise.resolve(); };
   const names = ['S', 'SU', 'loadSetup', 'updateBuildDue', 'prepBlocked', 'newPrepOpts', 'invoke', 'toast', 'tf', 't', 'esc', 'cleanMsg', 'byId', 'render', 'updateBuildModal', 'parentId', 'startInstall', 'window'];
@@ -109,6 +109,49 @@ test('the next update goes as soon as the one before turns out to need the playe
   await api.landed('a');
   await settle();
   assert.deepEqual(log.runs, []);
+  assert.deepEqual(log.downloads, ['a', 'b']);
+});
+
+// A downloads its update, B and C wait their turn.
+async function oneMovesTwoWait() {
+  const on = { rebuild_after_update: true };
+  const all = harness({ a: on, b: on, c: on }, {}, new Set());
+  for (const id of ['a', 'b', 'c']) all.api.updateGame(id);
+  await settle();
+  return all;
+}
+
+test('a game uninstalled while its update waits isn\'t installed again, and the next update goes', async () => {
+  const { api, log, S } = await oneMovesTwoWait();
+  delete S.library.b;
+  await api.landed('a');
+  await settle();
+  assert.deepEqual(log.downloads, ['a', 'c']);
+});
+
+test('a game whose updates are paused while its update waits isn\'t updated, and the next one goes', async () => {
+  const { api, log, S } = await oneMovesTwoWait();
+  // Pause Updates takes it off the updates on offer.
+  delete S.updates.b;
+  await api.landed('a');
+  await settle();
+  assert.deepEqual(log.downloads, ['a', 'c']);
+  assert.equal(S.jobs.b, undefined);
+});
+
+test('the next update goes when the one before it in line is being uninstalled', async () => {
+  const { api, log, S } = await oneMovesTwoWait();
+  S.uninstalling.add('b');
+  await api.landed('a');
+  await settle();
+  assert.deepEqual(log.downloads, ['a', 'c']);
+});
+
+test('a waiting update still goes after the updates were checked again', async () => {
+  const { api, log, S } = await oneMovesTwoWait();
+  S.updates = { b: 'v3', c: 'v3' };
+  await api.landed('a');
+  await settle();
   assert.deepEqual(log.downloads, ['a', 'b']);
 });
 

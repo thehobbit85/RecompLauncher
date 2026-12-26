@@ -4978,7 +4978,19 @@ function holdUpdate(id) {
   S.jobs[id] = { id, phase: 'queued', held: true, done: 0, total: 0, at: Date.now() };
   render(true);
 }
+// One that isn't wanted any more leaves the line: its game is uninstalled, or its update isn't on
+// offer now (the player paused its updates, or it got another version meanwhile).
+function dropUnwantedUpdates() {
+  const wanted = (id) => S.library[parentId(id)] && S.updates[parentId(id)] && !S.uninstalling.has(parentId(id));
+  const unwanted = S.updQ.filter((id) => !wanted(id));
+  if (!unwanted.length) return;
+  S.updQ = S.updQ.filter(wanted);
+  for (const id of unwanted) if ((S.jobs[id] || {}).held) delete S.jobs[id];
+  render(true);
+  if (window.tvRedraw) window.tvRedraw();
+}
 function pumpUpdates() {
+  dropUnwantedUpdates();
   if (updateChainBusy()) return;
   const id = S.updQ.shift();
   if (!id) return;
@@ -7959,6 +7971,7 @@ async function refreshState() {
   for (const id of live) if (!S.jobs[id] && !(now - (ENDED[id] || 0) < 5000)) S.jobs[id] = { id, phase: 'prepare', done: 0, total: 0, at: now };
   // Setups running in the background come with the state, so this is one call, not two.
   S.setupJobs = Object.fromEntries(Object.entries(st.setupJobs || {}).map(([id, ev]) => [idOnPage(id), ev]));
+  dropUnwantedUpdates();
   await renewSupport();
 }
 const ENDED = {};
@@ -8171,6 +8184,7 @@ async function toggleHold(id) {
   // A paused update was found for the install the game had then. One installed, picked or rolled
   // back since makes it stale; the next check finds the right one.
   if (!on && (S.held || {})[id]) { if (stillChecked(id, (S.updBasis || {})[id])) S.updates[id] = S.held[id]; delete S.held[id]; }
+  dropUnwantedUpdates();
   const name = (S.library[id] || {}).name || id;
   toast(on ? tf('{name} stays on the version it has.', { name }) : tf('{name} gets updates again.', { name }));
   renderSide();
