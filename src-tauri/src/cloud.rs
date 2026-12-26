@@ -1071,23 +1071,56 @@ fn percent(sent: usize, total: usize) -> usize {
     sent.min(total) * 100 / total
 }
 
-/// A save's bytes as a body that says how far it's got ("save-progress", with a percentage) a few
-/// times a second, so the game's page can show it while a big save goes up. It counts what's handed
-/// to the connection, so it reaches 100 a moment before the site answers.
-fn progress_body(app: &AppHandle, id: &str, bytes: std::sync::Arc<Vec<u8>>) -> reqwest::Body {
+/// Says how far a save has got ("save-progress", with a percentage) a few times a second, so the
+/// game's page can show it while a big save goes up. It counts what's handed to the connection, so
+/// it reaches 100 a moment before the site answers.
+fn say_progress(app: &AppHandle, id: &str, total: usize) -> impl FnMut(usize) + Send + 'static {
     let (app, id) = (app.clone(), id.to_string());
-    let total = bytes.len();
     let mut said = std::time::Instant::now();
+    move |sent| {
+        let now = std::time::Instant::now();
+        if sent == total || now.duration_since(said) >= PROGRESS_EVERY {
+            said = now;
+            let _ = app.emit("save-progress", json!({"id": id, "pct": percent(sent, total)}));
+        }
+    }
+}
+
+/// A save's bytes as a body that tells `sent` how much of it has gone, piece by piece.
+fn in_pieces(bytes: std::sync::Arc<Vec<u8>>, mut sent: impl FnMut(usize) + Send + 'static) -> reqwest::Body {
+    let total = bytes.len();
     let chunks = (0..total).step_by(PROGRESS_CHUNK).map(move |at| {
         let end = (at + PROGRESS_CHUNK).min(total);
-        let now = std::time::Instant::now();
-        if end == total || now.duration_since(said) >= PROGRESS_EVERY {
-            said = now;
-            let _ = app.emit("save-progress", json!({"id": id, "pct": percent(end, total)}));
-        }
+        sent(end);
         Ok::<_, std::io::Error>(bytes[at..end].to_vec())
     });
     reqwest::Body::wrap_stream(futures_util::stream::iter(chunks))
+}
+
+/// How long an upload to cloud storage may stand still before it's given up.
+const UPLOAD_QUIET: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Sends a save for as long as it keeps going, like a download: a big one on a slow line takes the
+/// time it needs, and one that stands still for `quiet` (no more of it went, or no answer came once
+/// it all had) is given up. The error is why, for the log.
+async fn send_while_it_moves(put: reqwest::RequestBuilder, bytes: std::sync::Arc<Vec<u8>>, quiet: std::time::Duration, mut said: impl FnMut(usize) + Send + 'static) -> Result<reqwest::Response, &'static str> {
+    let moved = std::sync::Arc::new(Mutex::new(std::time::Instant::now()));
+    let last = moved.clone();
+    let body = in_pieces(bytes, move |sent| {
+        *last.lock().unwrap() = std::time::Instant::now();
+        said(sent);
+    });
+    let answer = put.body(body).send();
+    tokio::pin!(answer);
+    loop {
+        let still = moved.lock().unwrap().elapsed();
+        if still >= quiet {
+            return Err("it stood still");
+        }
+        if let Ok(r) = tokio::time::timeout(quiet - still, &mut answer).await {
+            return r.map_err(|_| "no connection");
+        }
+    }
 }
 
 /// Says "idle" when the work it covers ends, on every way out of it (errors included).
@@ -1220,6 +1253,7 @@ async fn upload_copy(app: &AppHandle, id: &str, name: &str, earliest: u64, a: &A
     let url = api();
     // Built twice: the body is a stream, read once, and the spare is for sending it again with
     // ECH (ech.rs). The length is set so it goes up whole, not in chunks the site has to join.
+    // The whole of it has a time limit here: the site keeps a connection open for as long as it takes.
     let put = || {
         st.http
             .put(&url)
@@ -1227,7 +1261,7 @@ async fn upload_copy(app: &AppHandle, id: &str, name: &str, earliest: u64, a: &A
             .bearer_auth(&a.token).header("X-RL-Token", a.token.as_str())
             .header("Content-Type", "application/zip")
             .header("Content-Length", size)
-            .body(progress_body(app, id, body.clone()))
+            .body(in_pieces(body.clone(), say_progress(app, id, body.len())))
             .timeout(std::time::Duration::from_secs(300))
     };
     // The site resting for saves: not a try of this copy, so its own clock isn't moved.
@@ -1334,22 +1368,22 @@ async fn upload_direct(app: &AppHandle, id: &str, name: &str, man: &saves::Manif
         return Direct::UseSite;
     }
     let _working = working(app, id, "up");
-    let mut put = st.http.put(link).header("Content-Length", size).body(progress_body(app, id, body.clone())).timeout(std::time::Duration::from_secs(300));
+    let mut put = st.http.put(link).header("Content-Length", size);
     for (k, v) in start.get("headers").and_then(Value::as_object).into_iter().flatten() {
         if let Some(v) = v.as_str() {
             put = put.header(k.as_str(), v);
         }
     }
-    match put.send().await {
+    match send_while_it_moves(put, body.clone(), UPLOAD_QUIET, say_progress(app, id, body.len())).await {
         Ok(r) if r.status().is_success() => {}
         Ok(r) => {
             DIRECT_OFF.store(true, std::sync::atomic::Ordering::Relaxed);
             crate::trail::note(format!("Cloud saves: cloud storage turned {id}'s copy down ({}), sending through the site instead", r.status().as_u16()));
             return Direct::UseSite;
         }
-        Err(e) => {
+        Err(why) => {
             DIRECT_OFF.store(true, std::sync::atomic::Ordering::Relaxed);
-            crate::trail::note(format!("Cloud saves: cloud storage not reached for {id} ({}), sending through the site instead", if e.is_timeout() { "too slow" } else { "no connection" }));
+            crate::trail::note(format!("Cloud saves: cloud storage not reached for {id} ({why}), sending through the site instead"));
             return Direct::UseSite;
         }
     }
@@ -3890,6 +3924,75 @@ mod progress_tests {
     #[test]
     fn an_empty_save_is_all_sent() {
         assert_eq!(percent(0, 0), 100);
+    }
+}
+
+#[cfg(test)]
+mod slow_upload_tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::time::Duration;
+
+    /// A save of `size` bytes sent to a storage that takes a megabyte of it, rests a moment and takes
+    /// the next, up to `takes` bytes, and answers once it has it all. The answer's status (or why
+    /// it was given up), and the furthest the save said it got.
+    fn send_to_slow_storage(size: usize, takes: usize, quiet: Duration) -> (Result<u16, &'static str>, usize) {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let link = format!("http://{}/copy", l.local_addr().unwrap());
+        let (over, wait) = std::sync::mpsc::channel::<()>();
+        let storage = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                let mut one = [0u8; 1];
+                c.read_exact(&mut one).unwrap();
+                head.push(one[0]);
+            }
+            let mut some = vec![0u8; MB];
+            for _ in 0..takes / MB {
+                if c.read_exact(&mut some).is_err() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(60));
+            }
+            if takes == size {
+                c.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n").unwrap();
+            }
+            // The connection stays open until the test is over, as one on a dead line does.
+            let _ = wait.recv();
+        });
+        let furthest = std::sync::Arc::new(Mutex::new(0));
+        let got = furthest.clone();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let answer = rt.block_on(async {
+            let http = reqwest::Client::builder().no_proxy().build().unwrap();
+            let put = http.put(link).header("Content-Length", size);
+            let r = send_while_it_moves(put, std::sync::Arc::new(vec![7; size]), quiet, move |sent| *got.lock().unwrap() = sent).await;
+            r.map(|r| r.status().as_u16())
+        });
+        // Its connections close with it, so the storage isn't left waiting for the rest of a save given up.
+        drop(rt);
+        drop(over);
+        storage.join().unwrap();
+        let furthest = *furthest.lock().unwrap();
+        (answer, furthest)
+    }
+
+    const MB: usize = 1024 * 1024;
+
+    #[test]
+    fn a_save_that_keeps_going_up_may_take_longer_than_the_limit() {
+        // Almost 4 seconds, with a limit of 2.
+        let (answer, furthest) = send_to_slow_storage(64 * MB, 64 * MB, Duration::from_secs(2));
+        assert_eq!(answer, Ok(200));
+        assert_eq!(furthest, 64 * MB);
+    }
+
+    #[test]
+    fn a_save_that_stands_still_is_given_up() {
+        let (answer, furthest) = send_to_slow_storage(64 * MB, 2 * MB, Duration::from_secs(1));
+        assert_eq!(answer, Err("it stood still"));
+        assert!(furthest < 64 * MB);
     }
 }
 
