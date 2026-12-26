@@ -3481,8 +3481,28 @@ fn direct_start(st: &App, id: &str, g: &Installed) -> Option<(PathBuf, Vec<Strin
     Some((exe, args))
 }
 
-/// The game's own name for shortcuts and Steam ("NBA Street Vol. 2", not the recomp's name).
+/// What the player set for every version of a game (Customize) is kept under this key, for versions
+/// the list gets later: those have no name or pictures of their own yet. As gameKey in ui/app.js.
+fn every_version_key(st: &App, id: &str) -> Option<String> {
+    let entry = cached_entry(&st.dir, id);
+    let title = str_of(&entry, "title");
+    (!title.is_empty()).then(|| format!("game--{title}"))
+}
+
+/// The name the player gave every version of a recomp's game.
+fn every_version_name(st: &App, id: &str) -> Option<String> {
+    let key = every_version_key(st, id)?;
+    let l = st.lib.lock().unwrap();
+    let name = l.settings.ui.get("names")?.get(&key)?.as_str()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The game's own name for shortcuts and Steam ("NBA Street Vol. 2", not the recomp's name), or the
+/// one the player gave every version of it.
 async fn game_name(st: &App, id: &str, fallback: &str) -> String {
+    if let Some(name) = every_version_name(st, id) {
+        return name;
+    }
     let cat = catalog::catalog(&st.http, &st.dir, false).await.map(|f| f.data).unwrap_or(Value::Null);
     catalog::app(&cat, id).map(|a| str_of(a, "game").trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| fallback.to_string())
 }
@@ -3544,7 +3564,7 @@ pub(crate) fn name_and_art_here(st: &App, id: &str) -> (String, start_wait::Art)
     let found = start_wait::art_here(&st.dir.join("cache/img"), own, web);
     let typed = own_name(st, id, pick.as_ref());
     let games_name = Some(str_of(entry, "game").trim().to_string()).filter(|n| game_only && !n.is_empty());
-    let name = typed.or(pick.map(|p| p.game.name)).or(games_name).unwrap_or(g.name);
+    let name = typed.or(pick.map(|p| p.game.name)).or_else(|| every_version_name(st, id)).or(games_name).unwrap_or(g.name);
     (name, found)
 }
 
@@ -3589,9 +3609,17 @@ async fn list_icon(st: &App, id: &str, url: &str) -> Option<PathBuf> {
 /// The player's own pictures for a game (Customize). One game of a pack (`pk`) has a set of its own,
 /// kept beside the Library under its full id (all its editions share one, under the first: artId in
 /// ui/games.js), and the recomp's are left for the recomp. A recomp that is one game in several
-/// editions is that game, so its set is the recomp's, whichever edition is asked for.
+/// editions is that game, so its set is the recomp's, whichever edition is asked for. A picture a
+/// recomp has none of its own of is the one the player set for every version of its game.
 fn own_pics(st: &App, g: &Installed, pk: Option<&GamePick>) -> library::ArtSet {
-    let Some(pk) = pk.filter(|p| games::is_pack(&p.all)) else { return library::ArtSet::of(g) };
+    let Some(pk) = pk.filter(|p| games::is_pack(&p.all)) else {
+        let mut g = g.clone();
+        let shared = every_version_key(st, &g.id).and_then(|key| st.lib.lock().unwrap().arts.get(&key).cloned());
+        if let Some(shared) = shared {
+            shared.onto(&mut g);
+        }
+        return library::ArtSet::of(&g);
+    };
     let id = games::full(&pk.recomp, games::lead(&pk.game));
     st.lib.lock().unwrap().arts.get(&id).cloned().unwrap_or_default()
 }
@@ -18774,6 +18802,51 @@ mod tests {
         let icon = window_icon(&st, &g, game_of(&st, "g--one").as_ref());
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(icon, Some(d.join("pack.png")));
+    }
+
+    // `g` is a version of Quest the list got after the player set a name, a cover and an icon for
+    // every version of it (Customize).
+    fn a_later_version(name: &str) -> (PathBuf, App) {
+        let (d, st) = one_game(name);
+        std::fs::create_dir_all(d.join("cache")).unwrap();
+        std::fs::write(d.join("cache/pc-catalog.json"), json!({ "apps": [{ "id": "g", "name": "G", "title": "quest" }] }).to_string()).unwrap();
+        let mut l = st.lib.lock().unwrap();
+        l.settings.ui = json!({ "names": { "game--quest": "My Quest" } });
+        l.arts.insert("game--quest".into(), library::ArtSet { cover_file: Some(d.join("every.jpg")), icon_file: Some(d.join("every.png")), ..Default::default() });
+        drop(l);
+        (d, st)
+    }
+
+    #[test]
+    fn a_later_version_has_the_pictures_set_for_every_version() {
+        let (d, st) = a_later_version("every-pictures");
+        let g = installed_or_game(&st, "g").unwrap();
+        let pics = own_pics(&st, &g, None);
+        assert_eq!((pics.cover_file, pics.icon_file), (Some(d.join("every.jpg")), Some(d.join("every.png"))));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_later_version_goes_by_the_name_set_for_every_version() {
+        let (d, st) = a_later_version("every-name");
+        let g = installed_or_game(&st, "g").unwrap();
+        assert_eq!(name_and_art_here(&st, "g").0, "My Quest", "the window a slow start shows");
+        assert_eq!(shown_name(&st, "g", &g).await, "My Quest", "Steam and shortcuts");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn what_the_player_set_for_one_version_comes_before_what_every_version_has() {
+        let (d, st) = a_later_version("every-but-own");
+        {
+            let mut l = st.lib.lock().unwrap();
+            l.settings.ui["names"]["g"] = json!("My G");
+            l.installed.get_mut("g").unwrap().cover_file = Some(d.join("own.jpg"));
+        }
+        let g = installed_or_game(&st, "g").unwrap();
+        assert_eq!(own_pics(&st, &g, None).cover_file, Some(d.join("own.jpg")));
+        assert_eq!(shown_name(&st, "g", &g).await, "My G");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // A shortcut straight to the game starts it the way Play does: the project's command while
