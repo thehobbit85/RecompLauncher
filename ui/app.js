@@ -9962,14 +9962,15 @@ function libChoices(libs, sel) {
 // again with the folder, so it has to hand the version on.
 function locationModal(id, tag) {
   const a = byId(id) || { name: id };
-  const draw = () => `<h2>${esc(tf('Where should {name} go?', { name: a.name }))}</h2>
+  const html = `<h2>${esc(tf('Where should {name} go?', { name: a.name }))}</h2>
     <p>${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>
     ${libChoices(S.libs)}
     <label class="loc-ask sw-row"><span>${esc(t('Ask Every Time'))}</span><input type="checkbox" class="sw" role="switch" data-ask-where${(S.settings.ui || {}).ask_where ? ' checked' : ''}></label>
     <div class="acts" style="justify-content:space-between"><button type="button" class="btn" data-x="add">${esc(t('Add a folder on another drive…'))}</button>
       <span style="display:flex;gap:10px"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Install here'))}</button></span></div>`;
-  const m = modal(draw(), async (x, close) => {
-    if (x.dataset.x === 'add') { const p = await addLibrary(); if (p) { await loadLibs(); $('.modal', m).innerHTML = draw(); const r = $(`input[value="${CSS.escape(p)}"]`, m); if (r) r.checked = true; } return; }
+  const m = modal(html, async (x, close) => {
+    // Only the list is drawn again: Ask Every Time, switched just before, stays as it is.
+    if (x.dataset.x === 'add') { const p = await addLibrary(); if (p) { await loadLibs(); $('.choices', m).outerHTML = libChoices(S.libs, p); } return; }
     if (x.dataset.x === 'yes') {
       const dir = ($('input[name=lib]:checked', m) || {}).value, every = !!($('[data-ask-where]', m) || {}).checked;
       close(); await saveSettings({ asked_location: true });
