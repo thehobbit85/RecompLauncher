@@ -51,6 +51,11 @@ test('a game with no known save folder says why once', () => {
   assert.equal(html.split(help).length - 1, 1);
 });
 
+test('a game with no known save folder has no switch to share its saves', () => {
+  assert.doesNotMatch(savesTabFor(unknownGame), /\[settings\]/);
+  assert.match(savesTabFor(knownGame), /\[settings\]/);
+});
+
 test('a game with no known save folder leads with Pick a Folder', () => {
   const html = savesTabFor(unknownGame);
   assert.ok(html.indexOf('data-act="saves-place"') < html.indexOf('[history'));

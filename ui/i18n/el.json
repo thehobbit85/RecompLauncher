@@ -4030,5 +4030,6 @@
  "To play another, use \"…\" → Change Edition…": "Για να παίξεις άλλη, πήγαινε «…» → Αλλαγή έκδοσης…",
  "Update Plugins Automatically": "Αυτόματη ενημέρωση πρόσθετων",
  "New versions install on their own. One that asks to do more waits for you.": "Οι νέες εκδόσεις εγκαθίστανται μόνες τους. Όποια ζητά να κάνει περισσότερα σε περιμένει.",
- "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα."
+ "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.",
+ "This version's saves can't be shared: they aren't in one file or folder of their own.": "Οι αποθηκεύσεις αυτής της έκδοσης δεν μπορούν να είναι κοινές: δεν βρίσκονται σε ένα δικό τους αρχείο ή φάκελο."
 }

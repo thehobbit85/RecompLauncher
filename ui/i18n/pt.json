@@ -4280,5 +4280,6 @@
  "To play another, use \"…\" → Change Edition…": "Para jogar outra, usa \"…\" → Mudar de edição…",
  "Update Plugins Automatically": "Atualizar plugins automaticamente",
  "New versions install on their own. One that asks to do more waits for you.": "As novas versões instalam-se sozinhas. Uma que pede para fazer mais espera por ti.",
- "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde."
+ "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde.",
+ "This version's saves can't be shared: they aren't in one file or folder of their own.": "Os dados guardados desta versão não podem ser partilhados: não estão num ficheiro ou numa pasta só deles."
 }
