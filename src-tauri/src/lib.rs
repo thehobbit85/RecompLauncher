@@ -2614,7 +2614,8 @@ fn support_for(g: Option<&Installed>, entry: &Value, proton: bool) -> Option<Val
 /// on by hand, never an older one of ours. Each feature: "p" the project's file, "l" ours (our
 /// profile, or a part ours fills in that the project's file leaves out), "" nobody. `opens` can
 /// also be "launcher": Play opens the project's own launcher window first. With a `games` list it's
-/// the answer for the release's own page, and `opens_games` has each game's by its id.
+/// the answer for the release's own page, and `opens_games` has each game's by its id; `saves` and
+/// `saves_games` the same way.
 fn support_answer(p: &profile::Profile) -> Value {
     use profile::Origin;
     let from = match p.origin {
@@ -2643,6 +2644,8 @@ fn support_answer(p: &profile::Profile) -> Value {
         let lines: Vec<_> = all.iter().map(|g| g.opens).collect();
         opens(profile::Opens::of_all(&lines), "games")
     };
+    // A game's own saves stand in for the shared ones.
+    let saves = |list: &[&games::Game]| if games::name_own_saves(list) { who("games", true) } else { who("saves", !p.saves.is_empty()) };
     let mut answer = json!({
         "from": from,
         "easy": easy,
@@ -2650,12 +2653,14 @@ fn support_answer(p: &profile::Profile) -> Value {
         "ours": p.ours_parts,
         "easy_setup": who("start", easy),
         "settings": who("settings", !p.settings.is_empty()),
-        "saves": who("saves", !p.saves.is_empty()),
+        "saves": saves(&all.iter().collect::<Vec<_>>()),
         "opens": own_page,
     });
     if !all.is_empty() {
         let by_id: HashMap<&str, &str> = all.iter().map(|g| (g.id.as_str(), opens(games::opens(&all, games::lead(g)), "games"))).collect();
         answer["opens_games"] = json!(by_id);
+        let by_id: HashMap<&str, &str> = all.iter().map(|g| (g.id.as_str(), saves(&games::group(&all, games::lead(g))))).collect();
+        answer["saves_games"] = json!(by_id);
     }
     answer
 }
@@ -15862,6 +15867,45 @@ mod tests {
             { "id": "two", "name": "Two", "opens": "game" }
         ]));
         assert_eq!(found["opens_games"], serde_json::json!({ "switch": "launcher", "ps4": "launcher", "two": "p" }));
+    }
+
+    // The core's answer about saves for a file with these shared `saves` and these `games`.
+    fn saves_answer(shared: serde_json::Value, games: serde_json::Value) -> serde_json::Value {
+        let file = serde_json::json!({ "format": 1, "start": { "program": ["game"] }, "saves": shared, "games": games });
+        let entry = serde_json::json!({ "id": "game", "tag": "v1", "launcher_from": "release", "launcher": file });
+        super::support_for(None, &entry, false).unwrap()
+    }
+
+    #[test]
+    fn a_pack_whose_games_each_name_their_saves_says_where_it_saves() {
+        let found = saves_answer(serde_json::json!([]), serde_json::json!([
+            { "id": "one", "name": "One", "saves": ["{data}/one"] },
+            { "id": "two", "name": "Two", "saves": ["{data}/two"] }
+        ]));
+        assert_eq!(found["saves"], "p");
+        assert_eq!(found["saves_games"], serde_json::json!({ "one": "p", "two": "p" }));
+    }
+
+    #[test]
+    fn a_packs_game_without_saves_of_its_own_leaves_the_page_without() {
+        let games = serde_json::json!([{ "id": "one", "name": "One", "saves": ["{data}/one"] }, { "id": "two", "name": "Two" }]);
+        let found = saves_answer(serde_json::json!([]), games.clone());
+        assert_eq!(found["saves"], "");
+        assert_eq!(found["saves_games"], serde_json::json!({ "one": "p", "two": "" }));
+        // The file's shared saves are that game's.
+        let found = saves_answer(serde_json::json!(["{data}/saves"]), games);
+        assert_eq!(found["saves"], "p");
+        assert_eq!(found["saves_games"], serde_json::json!({ "one": "p", "two": "p" }));
+    }
+
+    #[test]
+    fn a_games_editions_say_where_it_saves_together() {
+        let found = saves_answer(serde_json::json!([]), serde_json::json!([
+            { "id": "switch", "name": "One", "console": "switch", "saves": ["{data}/switch"] },
+            { "id": "ps4", "name": "One", "console": "ps4", "edition_of": "switch" },
+            { "id": "two", "name": "Two", "saves": ["{data}/two"] }
+        ]));
+        assert_eq!(found["saves_games"], serde_json::json!({ "switch": "", "ps4": "", "two": "p" }));
     }
 
     #[test]

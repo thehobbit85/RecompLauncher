@@ -207,6 +207,11 @@ pub fn opens(all: &[Game], lead_id: &str) -> Option<crate::profile::Opens> {
     crate::profile::Opens::of_all(&lines)
 }
 
+/// Whether each of these games names its own saves, so none is left with the release's shared ones.
+pub fn name_own_saves(list: &[&Game]) -> bool {
+    !list.is_empty() && list.iter().all(|g| !g.saves.is_empty())
+}
+
 /// A list that is one game in several editions (every entry in one group): that game's lead. None
 /// for a pack, and for a list of one game or none.
 pub fn one_game(all: &[Game]) -> Option<&str> {

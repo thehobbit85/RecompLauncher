@@ -329,12 +329,21 @@ fn summary(p: &profile::Profile) -> (&'static str, Vec<&'static str>) {
     if p.inputs.len() > 1 {
         caps.push("inputs");
     }
-    if !p.saves.is_empty() {
+    if !p.saves.is_empty() || crate::games::name_own_saves(&games_in(p).iter().collect::<Vec<_>>()) {
         caps.push("saves");
     }
     (flow, caps)
 }
 
+/// The games of a release that carries several. A game's own `saves` count wherever the file's do.
+fn games_in(p: &profile::Profile) -> Vec<crate::games::Game> {
+    crate::games::of(p.games.as_ref(), &Value::Null)
+}
+
+/// Every save place the file names: the shared ones, then each game's own.
+fn save_places(p: &profile::Profile) -> Vec<String> {
+    p.saves.iter().cloned().chain(games_in(p).into_iter().flat_map(|g| g.saves)).collect()
+}
 
 fn ok(text: impl Into<String>) -> Item {
     Item { level: "ok", text: text.into(), detail: String::new() }
@@ -560,13 +569,15 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
         items.push(ok("No \"game\": your recomp finds the game itself"));
     }
     // Where it saves: what backups and cloud saves copy.
-    if p.saves.is_empty() {
+    let games = games_in(p);
+    let unnamed: Vec<&str> = games.iter().filter(|g| g.saves.is_empty()).map(|g| g.name.as_str()).collect();
+    if p.saves.is_empty() && (games.is_empty() || !unnamed.is_empty()) {
         items.push(warn(
-            "No \"saves\"",
+            if unnamed.len() == games.len() { "No \"saves\"".to_string() } else { format!("No \"saves\" for {}", unnamed.join(", ")) },
             "Backups and cloud saves copy what the launcher notices the game writing, or the player's files in its folder. Say where it saves to be sure.",
         ));
     }
-    for t in &p.saves {
+    for t in &save_places(p) {
         // Backups and cloud saves match a * in the last part only: one earlier never matches, so
         // the folder would never be "there yet" and nothing would ever be copied.
         if star_before_last(t) {
@@ -779,7 +790,8 @@ fn saves_folder_items(p: &profile::Profile) -> Vec<Item> {
 /// uninstalled, and backups miss it; everything in `{install}` or `{data}` goes with the game.
 fn outside_item(p: &profile::Profile) -> Option<Item> {
     const OUTSIDE: [&str; 5] = ["{home}", "{local}", "{config}", "{documents}", "{appdata}"];
-    let mut written: Vec<&str> = p.saves.iter().map(String::as_str).collect();
+    let saves = save_places(p);
+    let mut written: Vec<&str> = saves.iter().map(String::as_str).collect();
     written.extend(p.config.iter().flat_map(|c| c.file.iter().map(|f| f.path.as_str())));
     written.extend(p.folders.values().flatten().map(|f| f.path.as_str()));
     if let Some(s) = p.start.as_ref() {
@@ -1059,6 +1071,46 @@ mod tests {
         assert!(!said.iter().any(|s| s.contains("4E4D07D8") && s.contains("isn't there yet")), "{said:?}");
         // A * in the last part is fine: not there yet, as any other saves path.
         assert!(said.iter().any(|s| s.starts_with("warn: Saves: ") && s.contains("*.sav")), "{said:?}");
+    }
+
+    // What the Developer tab says about the saves of a file with these two games and no shared ones.
+    fn said_about_saves(one: serde_json::Value, two: serde_json::Value) -> Vec<String> {
+        let d = std::env::temp_dir().join(format!("rl-devtools-games-saves-{}", std::process::id()));
+        let games = serde_json::json!([{ "id": "one", "name": "One", "saves": one }, { "id": "two", "name": "Two", "saves": two }]);
+        let p = super::read_profile(&serde_json::json!({ "format": 1, "games": games }), &d).unwrap();
+        let mut items = vec![];
+        super::check_profile(&p, &d, &crate::library::Installed { path: d.clone(), ..Default::default() }, &mut items);
+        items.iter().map(|i| format!("{}: {}", i.level, i.text)).filter(|s| s.to_lowercase().contains("saves")).collect()
+    }
+
+    #[test]
+    fn saves_named_by_each_game_are_checked_like_the_files_own() {
+        let said = said_about_saves(serde_json::json!(["{data}/one/*/save"]), serde_json::json!(["{data}/two"]));
+        assert!(!said.iter().any(|s| s.contains("No \"saves\"")), "{said:?}");
+        assert!(said.contains(&"err: Saves: a * only works in the last part of the path ({data}/one/*/save)".to_string()), "{said:?}");
+        assert!(said.iter().any(|s| s.starts_with("warn: Saves: ") && s.contains("two")), "{said:?}");
+    }
+
+    #[test]
+    fn a_game_without_saves_is_named_when_the_others_have_theirs() {
+        let said = said_about_saves(serde_json::json!(["{data}/one"]), serde_json::json!([]));
+        assert!(said.contains(&"warn: No \"saves\" for Two".to_string()), "{said:?}");
+        let said = said_about_saves(serde_json::json!([]), serde_json::json!([]));
+        assert!(said.contains(&"warn: No \"saves\"".to_string()), "{said:?}");
+    }
+
+    #[test]
+    fn a_pack_says_where_it_saves_once_every_game_does() {
+        let caps = |two: &str| super::summary(&profile(&format!(r#"{{"format":1,"games":[{{"id":"one","name":"One","saves":["{{data}}/one"]}},{{"id":"two","name":"Two","saves":{two}}}]}}"#))).1;
+        assert_eq!(caps(r#"["{data}/two"]"#), ["saves"]);
+        assert!(caps("[]").is_empty());
+    }
+
+    #[test]
+    fn a_games_own_saves_outside_the_game_folder_are_an_error() {
+        let p = profile(r#"{"format":1,"games":[{"id":"one","name":"One","saves":["{documents}/One"]},{"id":"two","name":"Two","saves":["{data}/two"]}]}"#);
+        let item = super::outside_item(&p).unwrap();
+        assert!(item.text.contains("{documents}/One") && !item.text.contains("{data}/two"), "{}", item.text);
     }
 
     #[test]
