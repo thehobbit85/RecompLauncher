@@ -67,7 +67,7 @@ function world({ answers = [], core = {}, library, ui = {}, saves = 'maybe', clo
     savesChanged: () => calls.push(['savesChanged']),
     refreshState: async () => {}, render: () => {}, keepOut: async () => {},
     window: {},
-    subOf: () => false, parentId: (x) => x, gamesOf: () => [], hasGames: () => false,
+    subOf: () => false, parentId: (x) => x, artId: (x) => x, gamesOf: () => [], hasGames: () => false,
     badVersion: () => null, dlArgs: () => {},
   });
   vm.runInContext([line(app, 'recompName'), line(app, 'otherInstalled'), line(account, 'switchFrom'), line(account, 'switchWords'), line(account, 'errText')].join('\n'), c);

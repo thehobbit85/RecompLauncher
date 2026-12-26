@@ -31,7 +31,7 @@ function bigPicture({ ui = {}, ach = null } = {}) {
     fmtB: (n) => `${Math.round(n / 1e6)} MB`,
     agoCap: (ts) => (NOW - ts < DAY ? 'Today' : 'Yesterday'),
     playedFor: (g) => `${Math.round(g.played_secs / 3600)} h`,
-    gamePlaytime: () => null, byId: () => null,
+    gamePlaytime: () => null, byId: () => null, artId: (id) => id,
     libAppOf: (id) => ({ id, name: id }),
     $: (sel) => (sel === '#tv-flowcap' ? cap : null),
     invoke: (cmd, args) => { asked.push([cmd, args]); return Promise.resolve(c.sizeOf(args.id)); },

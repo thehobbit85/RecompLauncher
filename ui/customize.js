@@ -76,6 +76,8 @@
     if (!a) return;
     const names = Object.assign({}, (S.settings.ui || {}).names);
     const abouts = Object.assign({}, (S.settings.ui || {}).abouts);
+    // The name and description are kept as the pictures are: one for all of a game's editions.
+    const kept = artId(id);
     const own = a._name !== undefined ? a._name : a.name;
     // Per picture: { src, img, x, y, zoom, changed, reset }.
     const ed = {};
@@ -123,15 +125,15 @@
       const body = $('#cz-body', box);
       if (k === 'name') {
         body.innerHTML = `<div class="cz-name"><label class="cz-lab" for="cz-n">${esc(t('Name'))}</label>
-          <input class="field" id="cz-n" type="text" value="${esc(names[id] || '')}" placeholder="${esc(own)}" spellcheck="false" autocomplete="off" maxlength="80">
+          <input class="field" id="cz-n" type="text" value="${esc(names[kept] || '')}" placeholder="${esc(own)}" spellcheck="false" autocomplete="off" maxlength="80">
           <p class="muted">${esc(tf('Shown everywhere in the launcher, in Steam and on shortcuts instead of "{name}". Leave it empty for its own name.', { name: own }))}</p>
           <label class="cz-lab" for="cz-d">${esc(t('Your Description'))}</label>
-          <textarea class="field cz-desc" id="cz-d" rows="5" maxlength="2000" spellcheck="true" placeholder="${esc(t('Your own words about the game: what it is, how you play it, anything. Shown on its page.'))}">${esc(abouts[id] || '')}</textarea>
+          <textarea class="field cz-desc" id="cz-d" rows="5" maxlength="2000" spellcheck="true" placeholder="${esc(t('Your own words about the game: what it is, how you play it, anything. Shown on its page.'))}">${esc(abouts[kept] || '')}</textarea>
           ${lbDir() ? `<div class="cz-from"><button type="button" class="btn sm" data-x="lb-about">${esc(t('Description From LaunchBox'))}</button></div>` : ''}</div>`;
         const f = $('#cz-n', body);
-        f.addEventListener('input', () => { const v = f.value.trim(); if (v && v !== own) names[id] = v; else delete names[id]; });
+        f.addEventListener('input', () => { const v = f.value.trim(); if (v && v !== own) names[kept] = v; else delete names[kept]; });
         const d = $('#cz-d', body);
-        d.addEventListener('input', () => { const v = d.value.trim(); if (v) abouts[id] = v; else delete abouts[id]; });
+        d.addEventListener('input', () => { const v = d.value.trim(); if (v) abouts[kept] = v; else delete abouts[kept]; });
         f.focus();
         return;
       }
@@ -198,7 +200,7 @@
       const p = $('#cz-prev', box);
       if (!p) return;
       const pic = (k, cls) => { const c = current(k); return c.ed ? `<canvas class="${cls}" data-k="${k}"></canvas>` : c.url ? `<img class="${cls}" src="${esc(media(c.url))}" alt="">` : `<span class="${cls} ph"></span>`; };
-      const nm = esc(names[id] || own);
+      const nm = esc(names[kept] || own);
       p.innerHTML = spec.k === 'cover' ? `<div class="pv-tile">${pic('cover', 'pv-cover')}<b>${nm}</b></div><div class="pv-row">${pic('cover', 'pv-cover')}<span>${nm}</span></div>`
         : spec.k === 'icon' ? `<div class="pv-icons">${pic('icon', 'pv-i64')}${pic('icon', 'pv-i32')}${pic('icon', 'pv-i16')}</div><div class="pv-bar">${pic('icon', 'pv-i24')}<span>${nm}</span></div>`
           : `<div class="pv-head">${pic('hero', 'pv-hero')}<div class="pv-shade"></div>${pic('logo', 'pv-logo')}</div><div class="pv-wide">${pic('hero', 'pv-hero')}<div class="pv-shade"></div>${pic('logo', 'pv-logo')}</div>`;
@@ -410,8 +412,8 @@
         const others = group ? [gameKey(a), ...group.every.map((v) => v.id).filter((x) => x !== id)] : [];
         if (every.has('name')) {
           for (const x of others) {
-            if (names[id]) names[x] = names[id]; else delete names[x];
-            if (abouts[id]) abouts[x] = abouts[id]; else delete abouts[x];
+            if (names[kept]) names[x] = names[kept]; else delete names[x];
+            if (abouts[kept]) abouts[x] = abouts[kept]; else delete abouts[x];
           }
         }
         if (JSON.stringify(ui.names || {}) !== JSON.stringify(names)) await saveUi({ names });
