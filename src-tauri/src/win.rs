@@ -40,9 +40,10 @@ pub use imp::*;
 mod imp {
     use std::path::{Path, PathBuf};
     use windows::core::{Interface, HSTRING, PCWSTR, PWSTR};
-    use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HANDLE};
+    use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HANDLE, HWND, PROPERTYKEY};
     pub use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER as HKCU, HKEY_LOCAL_MACHINE as HKLM};
     use windows::Win32::System::Registry::*;
+    use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 
     fn text(b: &[u16]) -> String {
         let n = b.iter().position(|&c| c == 0).unwrap_or(b.len());
@@ -202,13 +203,12 @@ mod imp {
         ok.then(|| PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
     }
 
-    // ---------- a game's window icon ----------
+    // ---------- a game's windows ----------
 
-    /// Puts the player's icon (PNG bytes) on the windows of the programs running from `dir` (the
-    /// game's folder, or the folder its program is in): their title bar and taskbar button. Some
-    /// games set their own icon again afterwards. Returns how many windows got it.
-    pub fn set_window_icon(dir: &Path, png: &[u8]) -> usize {
-        use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    /// The windows of the programs running from `dir` (the game's folder, or the folder its program
+    /// is in): shown, and not owned by another window (a dialog).
+    fn windows_from(dir: &Path) -> Vec<HWND> {
+        use windows::Win32::Foundation::LPARAM;
         use windows::Win32::UI::WindowsAndMessaging::*;
         let d = dir.to_string_lossy().trim_end_matches('\\').to_lowercase() + "\\";
         let mine = std::process::id();
@@ -218,11 +218,8 @@ mod imp {
             .filter(|&p| p != mine && p != 0 && process_file(p).map(|f| f.to_string_lossy().to_lowercase().starts_with(&d)).unwrap_or(false))
             .collect();
         if pids.is_empty() {
-            return 0;
+            return vec![];
         }
-        let big = unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 256, 256, LR_DEFAULTCOLOR) };
-        let small = unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 32, 32, LR_DEFAULTCOLOR) };
-        let (Ok(big), Ok(small)) = (big, small) else { return 0 };
         struct Want {
             pids: Vec<u32>,
             found: Vec<HWND>,
@@ -231,7 +228,6 @@ mod imp {
             let w = unsafe { &mut *(l.0 as *mut Want) };
             let mut pid = 0u32;
             unsafe { GetWindowThreadProcessId(h, Some(&mut pid as *mut u32)) };
-            // The program's own windows: shown, and not owned by another window (a dialog).
             if w.pids.contains(&pid) && unsafe { IsWindowVisible(h) }.as_bool() && unsafe { GetWindow(h, GW_OWNER) }.is_err() {
                 w.found.push(h);
             }
@@ -239,12 +235,79 @@ mod imp {
         }
         let mut want = Want { pids, found: vec![] };
         let _ = unsafe { EnumWindows(Some(each), LPARAM(&mut want as *mut Want as isize)) };
-        for h in &want.found {
+        want.found
+    }
+
+    /// Puts the player's icon (PNG bytes) on the game's windows (`windows_from`): their title bar
+    /// and taskbar button. Some games set their own icon again afterwards. Returns how many windows
+    /// got it.
+    pub fn set_window_icon(dir: &Path, png: &[u8]) -> usize {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::*;
+        let found = windows_from(dir);
+        if found.is_empty() {
+            return 0;
+        }
+        let big = unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 256, 256, LR_DEFAULTCOLOR) };
+        let small = unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, 32, 32, LR_DEFAULTCOLOR) };
+        let (Ok(big), Ok(small)) = (big, small) else { return 0 };
+        for h in &found {
             for (which, icon) in [(ICON_BIG, big), (ICON_SMALL, small)] {
                 unsafe { SendMessageTimeoutW(*h, WM_SETICON, WPARAM(which as usize), LPARAM(icon.0 as isize), SMTO_ABORTIFHUNG, 500, None) };
             }
         }
-        want.found.len()
+        found.len()
+    }
+
+    /// Has the taskbar pin `pin` when the player pins one of the game's windows (`windows_from`).
+    /// Windows would pin the program the window belongs to, and that one then starts without the
+    /// folder, the arguments and the copy the launcher gives it. Returns how many windows got it.
+    pub fn set_window_pin(dir: &Path, pin: &crate::shortcuts::Pin) -> usize {
+        let (dir, pin) = (dir.to_path_buf(), pin.clone());
+        with_com(move || windows_from(&dir).into_iter().filter(|h| pin_window(*h, &pin).unwrap_or(false)).count()).unwrap_or(0)
+    }
+
+    /// False: the window already says how it's pinned, from an earlier look or by the game itself.
+    fn pin_window(h: HWND, pin: &crate::shortcuts::Pin) -> windows::core::Result<bool> {
+        use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand, PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource};
+        use windows::Win32::UI::Shell::PropertiesSystem::SHGetPropertyStoreForWindow;
+        let store: IPropertyStore = unsafe { SHGetPropertyStoreForWindow(h)? };
+        if !unsafe { store.GetValue(&PKEY_AppUserModel_ID)? }.is_empty() {
+            return Ok(false);
+        }
+        set_text(&store, &PKEY_AppUserModel_RelaunchCommand, &pin.command)?;
+        set_text(&store, &PKEY_AppUserModel_RelaunchDisplayNameResource, &pin.name)?;
+        if let Some(icon) = &pin.icon {
+            set_text(&store, &PKEY_AppUserModel_RelaunchIconResource, &format!("{},0", icon.display()))?;
+        }
+        // The id goes last: Windows reads the others when it changes.
+        set_text(&store, &PKEY_AppUserModel_ID, &pin.app)?;
+        Ok(true)
+    }
+
+    /// What the taskbar would pin for each of the game's windows: its place, command, name and icon.
+    #[cfg(test)]
+    pub fn window_pins(dir: &Path) -> Vec<[String; 4]> {
+        use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand, PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource};
+        use windows::Win32::UI::Shell::PropertiesSystem::SHGetPropertyStoreForWindow;
+        const KEYS: [PROPERTYKEY; 4] = [PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand, PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource];
+        let dir = dir.to_path_buf();
+        let read = |h: HWND| {
+            let store: IPropertyStore = unsafe { SHGetPropertyStoreForWindow(h) }.unwrap();
+            KEYS.map(|key| unsafe { store.GetValue(&key) }.unwrap().to_string())
+        };
+        with_com(move || windows_from(&dir).into_iter().map(read).collect()).unwrap()
+    }
+
+    fn set_text(store: &IPropertyStore, key: &PROPERTYKEY, text: &str) -> windows::core::Result<()> {
+        use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
+        use windows::Win32::UI::Shell::PropertiesSystem::PSCoerceToCanonicalValue;
+        let mut value = PROPVARIANT::from(text);
+        unsafe {
+            // Into the kind of text Windows keeps for this property.
+            PSCoerceToCanonicalValue(key, &mut value)?;
+            store.SetValue(key, &value)
+        }
     }
 
     // ---------- shortcuts ----------
@@ -670,5 +733,50 @@ mod tests {
         assert_eq!(u16::from_le_bytes([d[14], d[15]]), print);
         let words: Vec<u16> = d[16..].chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
         assert_eq!(String::from_utf16_lossy(&words[..subst as usize / 2]), r"\??\C:\Games\Copy");
+    }
+
+    /// On another program's window, as in the launcher: the game here is this test program, started
+    /// again to open one.
+    #[cfg(windows)]
+    #[test]
+    fn a_running_game_is_pinned_as_the_launcher() {
+        use std::os::windows::process::CommandExt;
+        use std::time::{Duration, Instant};
+        const GAME: &str = "RL_TEST_GAME_WINDOW";
+        if std::env::var_os(GAME).is_some() {
+            use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, WINDOW_EX_STYLE, WS_OVERLAPPEDWINDOW, WS_VISIBLE};
+            let style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+            unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), windows::core::w!("STATIC"), windows::core::w!("Hopper"), style, 0, 0, 640, 480, None, None, None, None) }.unwrap();
+            std::thread::sleep(Duration::from_secs(600));
+            return;
+        }
+        // Next to the test program, so it can be linked there instead of copied (one drive).
+        let me = std::env::current_exe().unwrap();
+        let dir = me.parent().unwrap().join(format!("rl-pinned-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("hopper.exe");
+        std::fs::hard_link(&me, &program).or_else(|_| std::fs::copy(&me, &program).map(|_| ())).unwrap();
+        let mut game = std::process::Command::new(&program)
+            .args(["--exact", "win::tests::a_running_game_is_pinned_as_the_launcher", "--nocapture"])
+            .env(GAME, "1")
+            .creation_flags(0x0800_0000)
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let pin = crate::shortcuts::taskbar_pin("hopper", "Hopper", Some(r"C:\Icons\hopper.ico".into()));
+        let started = Instant::now();
+        let mut pinned = 0;
+        while pinned == 0 && started.elapsed() < Duration::from_secs(20) {
+            std::thread::sleep(Duration::from_millis(50));
+            pinned = set_window_pin(&dir, &pin);
+        }
+        let again = set_window_pin(&dir, &pin);
+        let kept = window_pins(&dir);
+        let _ = game.kill();
+        let _ = game.wait();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(pinned, 1);
+        assert_eq!(kept, [[pin.app, pin.command, pin.name, r"C:\Icons\hopper.ico,0".to_string()]]);
+        assert_eq!(again, 0, "a window that has it is left alone");
     }
 }

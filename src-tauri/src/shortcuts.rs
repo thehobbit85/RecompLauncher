@@ -120,6 +120,31 @@ pub fn desktop_shortcut(id: &str, name: &str, icon: Option<&Path>, direct: Optio
     }
 }
 
+/// What Windows pins on the taskbar when the player pins a running game (win::set_window_pin).
+#[cfg(any(windows, test))]
+#[derive(Clone)]
+pub struct Pin {
+    /// The game's own place on the taskbar, so its window and its pin share one button.
+    pub app: String,
+    pub command: String,
+    pub name: String,
+    pub icon: Option<PathBuf>,
+}
+
+/// The launcher with that game, like its shortcuts. Never the game's program by itself, not even
+/// with direct shortcuts on: a pin has no folder to start it in.
+#[cfg(any(windows, test))]
+pub fn taskbar_pin(id: &str, name: &str, icon: Option<PathBuf>) -> Pin {
+    let (launcher, pre) = start_command();
+    let args = with_start_args(&pre, &format!("--play {id}"));
+    Pin {
+        app: format!("RecompLauncher.{}", crate::library::folder_name(id)),
+        command: format!("\"{}\" {args}", launcher.display()),
+        name: safe_name(name),
+        icon,
+    }
+}
+
 /// Takes away shortcuts the launcher made. Only those: one it finds that it didn't make (a game's
 /// own installer makes some too) is never touched, nor one on a drive that isn't there right now
 /// being mistaken for a broken one. A file at a recorded place that no longer starts what the
@@ -1503,6 +1528,15 @@ mod tests {
         let name = steam_scope_name();
         let random = name.strip_prefix("app-steam-").and_then(|r| r.strip_suffix(".scope")).unwrap();
         assert!(!random.is_empty() && random.chars().all(|c| c.is_ascii_hexdigit()));
+    }
+
+    #[test]
+    fn a_pinned_game_starts_through_the_launcher() {
+        let pin = taskbar_pin("some-pack--second game", "Hopper: The Game", Some("hopper.ico".into()));
+        assert_eq!(pin.command, format!("\"{}\" --play some-pack--second game", start_command().0.display()));
+        assert_eq!(pin.app, "RecompLauncher.some-pack--second-game");
+        assert_eq!(pin.name, "Hopper  The Game");
+        assert_eq!(pin.icon, Some(PathBuf::from("hopper.ico")));
     }
 
     #[test]

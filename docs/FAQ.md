@@ -85,7 +85,7 @@ To start the game through another program, write that program before `%command%`
 
 The program has to be installed on your PC. In the Flatpak version of RecompLauncher, games start inside its sandbox, so the program has to be available in there: one installed on the PC itself isn't enough.
 
-A game's desktop or Start menu shortcut starts it through RecompLauncher, so its launch options apply there too. With **Shortcuts Start the Game Directly** on (**Settings → Games and folders**), new shortcuts start the game's own program instead, for front ends like RetroBat. Those can't carry variables or a program to start it through, so a game with either in its launch options still starts through RecompLauncher, and so do some others, like Windows games on Linux.
+A game's desktop or Start menu shortcut starts it through RecompLauncher, so its launch options apply there too. With **Shortcuts Start the Game Directly** on (**Settings → Games and folders**), new shortcuts start the game's own program instead, for front ends like RetroBat. Those can't carry variables or a program to start it through, so a game with either in its launch options still starts through RecompLauncher, and so do some others, like Windows games on Linux. On Windows, a game you pin to the taskbar while it runs starts through RecompLauncher too.
 
 ## How should I organise my ROMs?
 
