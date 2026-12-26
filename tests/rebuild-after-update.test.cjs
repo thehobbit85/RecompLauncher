@@ -90,6 +90,20 @@ test('the next update that builds waits, download and all, for the build before 
   assert.deepEqual(log.downloads, ['a', 'b']);
 });
 
+test('cancelling a paused update lets the one waiting behind it go', async () => {
+  const lib = { a: { rebuild_after_update: true }, b: { rebuild_after_update: true } };
+  const { api, log, S } = harness(lib, { a: copy('/g/a'), b: copy('/g/b') }, new Set(['a', 'b']));
+  api.updateGame('a');
+  api.updateGame('b');
+  await settle();
+  // Pause: the core's event moves it from the downloads to the paused ones.
+  S.paused = { a: S.jobs.a };
+  delete S.jobs.a;
+  api.cancelDownload('a');
+  await settle();
+  assert.deepEqual(log.downloads, ['a', 'b']);
+});
+
 test('a game that builds on Play downloads its update at once', async () => {
   const lib = { a: { rebuild_after_update: true }, c: {} };
   const { api, log } = harness(lib, { a: copy('/g/a'), c: copy('/g/c') }, new Set(['a', 'c']));

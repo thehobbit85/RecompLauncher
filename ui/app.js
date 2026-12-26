@@ -5065,7 +5065,12 @@ function cancelDownload(id) {
     if (window.tvRedraw) window.tvRedraw();
     return Promise.resolve();
   }
-  if ((S.paused || {})[id]) { delete S.paused[id]; render(true); }
+  if ((S.paused || {})[id]) {
+    delete S.paused[id];
+    render(true);
+    // The core says nothing about one that wasn't moving, so the update behind it goes from here.
+    setTimeout(pumpUpdates, 0);
+  }
   return invoke('cancel', { id });
 }
 // Built in the background as it is: nothing to ask the player first.
