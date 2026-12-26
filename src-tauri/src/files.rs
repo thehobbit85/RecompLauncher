@@ -62,16 +62,17 @@ pub fn drives() -> Vec<Place> {
         add(PathBuf::from("/"), "/".into());
         let user = std::env::var("USER").unwrap_or_default();
         let roots = [PathBuf::from("/Volumes"), PathBuf::from("/media").join(&user), PathBuf::from("/run/media").join(&user), PathBuf::from("/mnt")];
-        for r in roots {
-            for e in std::fs::read_dir(&r).into_iter().flatten().flatten() {
-                let p = e.path();
-                if p.is_dir() && p != Path::new("/Volumes/Macintosh HD") {
-                    add(p.clone(), e.file_name().to_string_lossy().into());
-                }
-            }
+        for (p, name) in roots.iter().flat_map(|r| mounted(r)) {
+            add(p, name);
         }
     }
     out
+}
+
+/// The disks mounted in `root`, without hidden ones: a Mac's Time Machine keeps its own in /Volumes/.timemachine.
+fn mounted(root: &Path) -> Vec<(PathBuf, String)> {
+    let all = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| (e.path(), e.file_name().to_string_lossy().to_string()));
+    all.filter(|(p, name)| !name.starts_with('.') && p.is_dir() && p != Path::new("/Volumes/Macintosh HD")).collect()
 }
 
 /// The folders people keep things in.
@@ -339,6 +340,17 @@ mod tests {
         std::fs::write(d.join(".bashrc"), b"x").unwrap();
         let names: Vec<String> = list(&d).entries.into_iter().map(|e| e.name).collect();
         assert_eq!(names, vec![".config", ".local", ".steam", ".var", "Games"]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_hidden_disk_isnt_among_the_drives() {
+        let d = std::env::temp_dir().join(format!("rl-files-mounted-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        for f in [".timemachine", "Games Drive"] {
+            std::fs::create_dir_all(d.join(f)).unwrap();
+        }
+        assert_eq!(mounted(&d), vec![(d.join("Games Drive"), "Games Drive".to_string())]);
         let _ = std::fs::remove_dir_all(&d);
     }
 
