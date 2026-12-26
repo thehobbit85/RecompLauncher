@@ -2725,6 +2725,7 @@
  "Thanks. Installing now.": "Благодаря! Инсталирането започва.",
  "Thanks. Your report is in.": "Благодарим. Получихме сигнала ти.",
  "That CHD needs another CHD it was made from. Use a complete one.": "Този CHD изисква оригиналния CHD, от който е създаден. Използвай пълен образ.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Това е NKit образ: в него липсват части от диска и стартерът не може да ги върне. Избери пълно копие на диска си.",
  "That CSO's block list is cut short.": "Списъкът с блокове на CSO файла е непълен.",
  "That CSO's header doesn't make sense.": "Невалидна заглавна част на CSO файла.",
  "That Didn't Load": "Неуспешно зареждане",

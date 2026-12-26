@@ -3218,6 +3218,7 @@
  "Stop": "Остановить",
  "Switch to {name}": "Перейти на {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "Этому CHD нужен другой CHD, из которого он сделан. Используйте полный.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Это образ NKit: в нём не хватает частей диска, и лаунчер не может их восстановить. Выберите полную копию вашего диска.",
  "That CSO's block list is cut short.": "Список блоков в этом CSO обрывается.",
  "That CSO's header doesn't make sense.": "Заголовок этого CSO некорректен.",
  "That file is too short to be a CSO.": "Этот файл слишком короткий для CSO.",

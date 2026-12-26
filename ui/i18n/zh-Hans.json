@@ -3218,6 +3218,7 @@
  "Stop": "停止",
  "Switch to {name}": "切换到 {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "这个 CHD 需要制作它所用的另一个 CHD。请使用完整的文件。",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "这是 NKit 映像：它省去了光盘的部分内容，启动器无法还原。请选择你光盘的完整副本。",
  "That CSO's block list is cut short.": "这个 CSO 的块列表不完整。",
  "That CSO's header doesn't make sense.": "这个 CSO 的文件头不合理。",
  "That file is too short to be a CSO.": "这个文件太短，不可能是 CSO。",

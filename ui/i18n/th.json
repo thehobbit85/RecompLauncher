@@ -3218,6 +3218,7 @@
  "Stop": "หยุด",
  "Switch to {name}": "เปลี่ยนเป็น {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "CHD นี้ต้องใช้ CHD อีกไฟล์ที่เป็นต้นทาง ให้ใช้ไฟล์ที่สมบูรณ์",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "นี่คืออิมเมจ NKit ซึ่งตัดบางส่วนของดิสก์ออกไป และตัวเปิดเกมกู้คืนส่วนนั้นไม่ได้ ให้เลือกสำเนาที่ครบของดิสก์คุณ",
  "That CSO's block list is cut short.": "รายการบล็อกของ CSO นี้ขาดหาย",
  "That CSO's header doesn't make sense.": "ส่วนหัวของ CSO นี้ไม่ถูกต้อง",
  "That file is too short to be a CSO.": "ไฟล์นี้สั้นเกินกว่าจะเป็น CSO",

@@ -3218,6 +3218,7 @@
  "Stop": "إيقاف",
  "Switch to {name}": "التبديل إلى {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "ملف CHD هذا يحتاج إلى ملف CHD آخر صُنع منه. استخدم ملفًا كاملًا.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "هذه صورة NKit: أجزاء من القرص غير موجودة فيها، ولا يستطيع المشغّل استعادتها. اختر نسخة كاملة من قرصك.",
  "That CSO's block list is cut short.": "قائمة الكتل في ملف CSO هذا مقطوعة.",
  "That CSO's header doesn't make sense.": "ترويسة ملف CSO هذا غير منطقية.",
  "That file is too short to be a CSO.": "هذا الملف أقصر من أن يكون ملف CSO.",

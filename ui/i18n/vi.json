@@ -3218,6 +3218,7 @@
  "Stop": "Dừng",
  "Switch to {name}": "Chuyển sang {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "Tệp CHD đó cần một tệp CHD khác đã dùng để tạo ra nó. Hãy dùng tệp đầy đủ.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Đó là ảnh đĩa NKit: nó thiếu một số phần của đĩa và launcher không thể khôi phục chúng. Hãy chọn một bản sao đầy đủ của đĩa.",
  "That CSO's block list is cut short.": "Danh sách khối của tệp CSO đó bị cắt ngắn.",
  "That CSO's header doesn't make sense.": "Phần đầu của tệp CSO đó không hợp lệ.",
  "That file is too short to be a CSO.": "Tệp đó quá ngắn để là tệp CSO.",

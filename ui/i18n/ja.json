@@ -3218,6 +3218,7 @@
  "Stop": "停止",
  "Switch to {name}": "{name} に切り替える",
  "That CHD needs another CHD it was made from. Use a complete one.": "この CHD には、元になった別の CHD が必要です。完全なものを使ってください。",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "これは NKit イメージです。ディスクの一部が省かれていて、ランチャーでは元に戻せません。ディスクの完全なコピーを選んでください。",
  "That CSO's block list is cut short.": "この CSO のブロック一覧が途中で切れています。",
  "That CSO's header doesn't make sense.": "この CSO のヘッダーが正しくありません。",
  "That file is too short to be a CSO.": "このファイルは CSO としては短すぎます。",
