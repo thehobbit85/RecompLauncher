@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Steam'e ekleniyor…",
  "Adding…": "Ekleniyor…",
  "Adventure": "Macera",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Her oturumdan sonra başlatıcı her oyunun kayıtlarının bir kopyasını saklar, en yeni on tanesini. Bunlar her oyunun Kayıtlar sekmesindedir.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Her oturumdan sonra başlatıcı her oyunun kayıtlarının bir kopyasını saklar, en yeni {count} tanesini. Bunlar her oyunun Kayıtlar sekmesindedir.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Her oturumdan sonra başlatıcı her oyunun kayıtlarının bir kopyasını saklar. Eski bir kaydı geri yüklemek için bir oyun seç.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Başlatıcı her oturumdan sonra bir kopya tutar. Eskisini A ile geri yükle.",
  "All": "Tümü",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Her kapağın altındaki ad ya da yalnızca kapaklar",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Yeni sürüm düzgün indirilmedi (sağlama toplamı eşleşmiyor). Tekrar deneyin.",
  "The newest five copies of each game's saves": "Her oyunun kayıtlarının en yeni beş kopyası",
- "The newest ten of each game": "Her oyunun en yeni on kopyası",
+ "The newest {count} of each game": "Her oyunun en yeni {count} kopyası",
  "The notes for this version are on recomplauncher.com.": "Bu sürümün notları recomplauncher.com'da.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Diğeri Kayıtlar sekmesinde kopya olarak saklanır, böylece hiçbir şey kaybolmaz.",
  "The page you see when the launcher opens.": "Launcher açıldığında gördüğün sayfa.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Başka birini oynamak için \"…\" → Baskıyı değiştir…",
  "Update Plugins Automatically": "Eklentileri Otomatik Güncelle",
  "New versions install on their own. One that asks to do more waits for you.": "Yeni sürümler kendiliğinden yüklenir. Daha fazlasını yapmak isteyen bir sürüm seni bekler.",
- "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin."
+ "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+ "Save Copies to Keep": "Saklanacak kayıt kopyası sayısı",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Her oyunun en yeni kayıt kopyalarından kaç tanesinin bu bilgisayarda kalacağı. Sayıyı düşürürsen en eskileri bir sonraki kopya alınırken silinir."
 }

@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Wird zu Steam hinzugefügt…",
  "Adding…": "Wird hinzugefügt…",
  "Adventure": "Adventure",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Nach jeder Sitzung behält der Launcher eine Kopie der Spielstände jedes Spiels, die neuesten zehn. Du findest sie im Tab „Spielstände“ des jeweiligen Spiels.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Nach jeder Sitzung behält der Launcher eine Kopie der Spielstände jedes Spiels, die neuesten {count}. Du findest sie im Tab „Spielstände“ des jeweiligen Spiels.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Nach jeder Sitzung behält der Launcher eine Kopie der Spielstände jedes Spiels. Wähl ein Spiel, um eine ältere zurückzuholen.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Nach jeder Sitzung behält der Launcher eine Kopie. Mit A holst du eine ältere zurück.",
  "All": "Alle",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Der Name unter jedem Cover oder nur die Cover",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Die neue Version wurde nicht richtig heruntergeladen (die Prüfsumme stimmt nicht). Versuch es noch mal.",
  "The newest five copies of each game's saves": "Die neuesten fünf Kopien der Spielstände jedes Spiels",
- "The newest ten of each game": "Die neuesten zehn jedes Spiels",
+ "The newest {count} of each game": "Die neuesten {count} jedes Spiels",
  "The notes for this version are on recomplauncher.com.": "Die Notizen zu dieser Version findest du auf recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Der andere wird als Kopie im Tab „Spielstände“ behalten, damit nichts verloren geht.",
  "The page you see when the launcher opens.": "Die Seite, die du siehst, wenn der Launcher startet.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Um eine andere zu spielen: „…“ → Edition wechseln…",
  "Update Plugins Automatically": "Plugins automatisch aktualisieren",
  "New versions install on their own. One that asks to do more waits for you.": "Neue Versionen werden von selbst installiert. Eine, die mehr darf als bisher, wartet auf dich.",
- "This version isn't available right now. Try again later.": "Diese Version ist gerade nicht verfügbar. Versuch es später noch mal."
+ "This version isn't available right now. Try again later.": "Diese Version ist gerade nicht verfügbar. Versuch es später noch mal.",
+ "Save Copies to Keep": "Behaltene Spielstand-Kopien",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Wie viele der neuesten Spielstand-Kopien jedes Spiels auf diesem PC bleiben. Wenn du die Zahl senkst, werden die ältesten bei der nächsten Kopie gelöscht."
 }

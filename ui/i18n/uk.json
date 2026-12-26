@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Додаємо в Steam…",
  "Adding…": "Додаємо…",
  "Adventure": "Пригоди",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Після кожного сеансу лаунчер зберігає копії збережень кожної гри — десять останніх. Вони на вкладці «Збереження» кожної гри.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Після кожного сеансу лаунчер зберігає копії збережень кожної гри — {count} останніх. Вони на вкладці «Збереження» кожної гри.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Після кожної сесії лаунчер зберігає копію збережень кожної гри. Виберіть гру, щоб повернути старіше.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Після кожної сесії лаунчер зберігає копію. Повернути старішу можна кнопкою A.",
  "All": "Усі",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Назва під кожною обкладинкою або лише обкладинки",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Нова версія завантажилася з помилкою (контрольна сума не збігається). Спробуй ще раз.",
  "The newest five copies of each game's saves": "П'ять останніх копій збережень кожної гри",
- "The newest ten of each game": "Десять найновіших для кожної гри",
+ "The newest {count} of each game": "{count} найновіших для кожної гри",
  "The notes for this version are on recomplauncher.com.": "Список змін цієї версії є на recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Інше зберігається як копія на вкладці «Збереження», тож нічого не втратиться.",
  "The page you see when the launcher opens.": "Сторінка, яку ви бачите під час запуску лаунчера.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Щоб грати в інше, відкрийте «…» → Змінити видання…",
  "Update Plugins Automatically": "Оновлювати плагіни автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Нові версії встановлюються самі. Версія, яка хоче робити більше, чекає на вас.",
- "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше."
+ "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше.",
+ "Save Copies to Keep": "Скільки копій збережень зберігати",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Скільки останніх копій збережень кожної гри залишається на цьому комп'ютері. Якщо зменшити число, найстаріші видаляться під час створення наступної копії."
 }

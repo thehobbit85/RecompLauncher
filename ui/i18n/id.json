@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Menambahkan ke Steam…",
  "Adding…": "Menambahkan…",
  "Adventure": "Petualangan",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Setelah setiap sesi, launcher menyimpan salinan save tiap game, sepuluh yang terbaru. Salinannya ada di tab Save tiap game.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Setelah setiap sesi, launcher menyimpan salinan save tiap game, {count} yang terbaru. Salinannya ada di tab Save tiap game.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Setelah setiap sesi, launcher menyimpan salinan save setiap game. Pilih game untuk mengembalikan yang lebih lama.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Setelah setiap sesi, launcher menyimpan salinan. Kembalikan yang lebih lama dengan A.",
  "All": "Semua",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Nama di bawah setiap sampul, atau sampulnya saja",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Versi baru tidak terunduh dengan benar (checksum-nya tidak cocok). Coba lagi.",
  "The newest five copies of each game's saves": "Lima salinan terbaru save tiap game",
- "The newest ten of each game": "Sepuluh terbaru dari setiap game",
+ "The newest {count} of each game": "{count} terbaru dari setiap game",
  "The notes for this version are on recomplauncher.com.": "Catatan untuk versi ini ada di recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Yang satunya disimpan sebagai salinan di tab Save, jadi tidak ada yang hilang.",
  "The page you see when the launcher opens.": "Halaman yang terlihat saat launcher dibuka.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Untuk memainkan yang lain, buka \"…\" → Ganti edisi…",
  "Update Plugins Automatically": "Perbarui Plugin Otomatis",
  "New versions install on their own. One that asks to do more waits for you.": "Versi baru terpasang sendiri. Versi yang meminta melakukan lebih banyak menunggu Anda.",
- "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti."
+ "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti.",
+ "Save Copies to Keep": "Jumlah salinan save yang disimpan",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Berapa banyak salinan save terbaru tiap game yang tetap ada di PC ini. Kalau dikurangi, yang paling lama dihapus saat salinan berikutnya dibuat."
 }

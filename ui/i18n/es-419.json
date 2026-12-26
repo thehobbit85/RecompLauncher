@@ -104,7 +104,7 @@
  "Adding it to Steam…": "Agregándolo a Steam…",
  "Adding…": "Agregando…",
  "Adventure": "Aventura",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Después de cada sesión, el lanzador guarda una copia de las partidas de cada juego, las diez más recientes. Están en la pestaña Partidas de cada juego.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Después de cada sesión, el lanzador guarda una copia de las partidas de cada juego, las {count} más recientes. Están en la pestaña Partidas de cada juego.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Después de cada sesión, el launcher guarda una copia de las partidas de cada juego. Elige un juego para recuperar una anterior.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Después de cada sesión, el lanzador guarda una copia. Recupera una más antigua con A.",
  "All": "Todo",
@@ -1338,7 +1338,7 @@
  "The name under each cover, or just the covers": "El nombre bajo cada portada, o solo las portadas",
  "The new version didn't download right (its checksum doesn't match). Try again.": "La nueva versión no se descargó bien (su suma de verificación no coincide). Inténtalo de nuevo.",
  "The newest five copies of each game's saves": "Las cinco copias más recientes de las partidas de cada juego",
- "The newest ten of each game": "Las diez más recientes de cada juego",
+ "The newest {count} of each game": "Las {count} más recientes de cada juego",
  "The notes for this version are on recomplauncher.com.": "Las notas de esta versión están en recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "La otra se guarda como copia en su pestaña Partidas, así no se pierde nada.",
  "The page you see when the launcher opens.": "La página que ves al abrir el launcher.",
@@ -4242,5 +4242,7 @@
  "That plugin doesn't add that mod store.": "Ese plugin no agrega esa tienda de mods.",
  "Update Plugins Automatically": "Actualizar los plugins automáticamente",
  "New versions install on their own. One that asks to do more waits for you.": "Las nuevas versiones se instalan solas. Una que pide hacer más te espera.",
- "This version isn't available right now. Try again later.": "Esta versión no está disponible en este momento. Vuelve a intentarlo más tarde."
+ "This version isn't available right now. Try again later.": "Esta versión no está disponible en este momento. Vuelve a intentarlo más tarde.",
+ "Save Copies to Keep": "Copias de partidas que se guardan",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Cuántas de las copias de partidas más recientes de cada juego se quedan en esta PC. Si bajas el número, las más antiguas se borran al hacer la siguiente copia."
 }

@@ -207,7 +207,7 @@
  "Address (hex)": "Διεύθυνση (hex)",
  "Adds recomps and other games on this phone to your Library": "Προσθέτει στη Βιβλιοθήκη σου recomp και άλλα παιχνίδια από αυτό το τηλέφωνο",
  "Adventure": "Περιπέτεια",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Μετά από κάθε συνεδρία ο launcher κρατά ένα αντίγραφο των αποθηκεύσεων κάθε παιχνιδιού, τα δέκα πιο πρόσφατα. Βρίσκονται στην καρτέλα «Αποθηκεύσεις» κάθε παιχνιδιού.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Μετά από κάθε συνεδρία ο launcher κρατά ένα αντίγραφο των αποθηκεύσεων κάθε παιχνιδιού, τα {count} πιο πρόσφατα. Βρίσκονται στην καρτέλα «Αποθηκεύσεις» κάθε παιχνιδιού.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to restore an older one.": "Μετά από κάθε συνεδρία ο launcher κρατά ένα αντίγραφο των αποθηκεύσεων κάθε παιχνιδιού. Διάλεξε ένα παιχνίδι για να επαναφέρεις ένα παλαιότερο.",
  "After every session the launcher keeps a copy. Restore an older one any time.": "Μετά από κάθε συνεδρία ο launcher κρατά ένα αντίγραφο. Επανάφερε ένα παλαιότερο όποτε θέλεις.",
  "After every session the launcher keeps a copy. Restore an older one with A.": "Μετά από κάθε συνεδρία ο launcher κρατά ένα αντίγραφο. Επανάφερε ένα παλαιότερο με το A.",
@@ -2927,7 +2927,7 @@
  "The newer save was copied.": "Αντιγράφηκε η νεότερη αποθήκευση.",
  "The newest cloud save stays: the next PC you play on brings it in.": "Η νεότερη αποθήκευση στο cloud μένει: ο επόμενος υπολογιστής όπου θα παίξεις τη φέρνει.",
  "The newest five copies of each game's saves": "Τα πέντε νεότερα αντίγραφα των αποθηκεύσεων κάθε παιχνιδιού",
- "The newest ten of each game": "Τα δέκα νεότερα κάθε παιχνιδιού",
+ "The newest {count} of each game": "Τα {count} νεότερα κάθε παιχνιδιού",
  "The newest version of each recomp in the Catalog, and the version you have installed in the Library.": "Η νεότερη έκδοση κάθε recomp στον Κατάλογο και η έκδοση που έχεις εγκατεστημένη στη Βιβλιοθήκη.",
  "The newest {n} are here. The rest are on recomplauncher.com.": "Εδώ είναι τα {n} πιο πρόσφατα. Τα υπόλοιπα είναι στο recomplauncher.com.",
  "The notes for this version are on recomplauncher.com.": "Οι σημειώσεις για αυτή την έκδοση είναι στο recomplauncher.com.",
@@ -4029,5 +4029,7 @@
  "To play another, use \"…\" → Change Edition…": "Για να παίξεις άλλη, πήγαινε «…» → Αλλαγή έκδοσης…",
  "Update Plugins Automatically": "Αυτόματη ενημέρωση πρόσθετων",
  "New versions install on their own. One that asks to do more waits for you.": "Οι νέες εκδόσεις εγκαθίστανται μόνες τους. Όποια ζητά να κάνει περισσότερα σε περιμένει.",
- "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα."
+ "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.",
+ "Save Copies to Keep": "Αντίγραφα αποθηκεύσεων που κρατιούνται",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Πόσα από τα νεότερα αντίγραφα αποθηκεύσεων κάθε παιχνιδιού μένουν σε αυτόν τον υπολογιστή. Αν μειώσεις τον αριθμό, τα παλιότερα διαγράφονται όταν γίνει το επόμενο αντίγραφο."
 }

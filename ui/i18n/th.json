@@ -107,7 +107,7 @@
  "Adding it to Steam…": "กำลังเพิ่มลงใน Steam…",
  "Adding…": "กำลังเพิ่ม…",
  "Adventure": "ผจญภัย",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "หลังเล่นทุกครั้ง ตัวเปิดเกมจะเก็บสำเนาเซฟของแต่ละเกมไว้ 10 ชุดล่าสุด ดูได้ที่แท็บเซฟของแต่ละเกม",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "หลังเล่นทุกครั้ง ตัวเปิดเกมจะเก็บสำเนาเซฟของแต่ละเกมไว้ {count} ชุดล่าสุด ดูได้ที่แท็บเซฟของแต่ละเกม",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "หลังเล่นแต่ละครั้ง ตัวเปิดเกมจะเก็บสำเนาเซฟของแต่ละเกมไว้ เลือกเกมเพื่อนำเซฟที่เก่ากว่ากลับมา",
  "After every session the launcher keeps a copy. Put an older one back with A.": "หลังเล่นแต่ละครั้ง ตัวเปิดเกมจะเก็บสำเนาไว้ กด A เพื่อกู้คืนสำเนาที่เก่ากว่า",
  "All": "ทั้งหมด",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "ชื่อใต้หน้าปกแต่ละเกม หรือแค่หน้าปก",
  "The new version didn't download right (its checksum doesn't match). Try again.": "ดาวน์โหลดเวอร์ชันใหม่ไม่สำเร็จ (checksum ไม่ตรงกัน) ลองอีกครั้ง",
  "The newest five copies of each game's saves": "สำเนาเซฟของแต่ละเกม 5 ชุดล่าสุด",
- "The newest ten of each game": "10 รายการล่าสุดของแต่ละเกม",
+ "The newest {count} of each game": "{count} รายการล่าสุดของแต่ละเกม",
  "The notes for this version are on recomplauncher.com.": "บันทึกของรุ่นนี้อยู่ที่ recomplauncher.com",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "อีกอันจะถูกเก็บเป็นสำเนาในแท็บเซฟ จึงไม่มีอะไรหาย",
  "The page you see when the launcher opens.": "หน้าที่เห็นเมื่อเปิดลันเชอร์",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "หากต้องการเล่นฉบับอื่น ไปที่ \"…\" → เปลี่ยนฉบับ…",
  "Update Plugins Automatically": "อัปเดตปลั๊กอินอัตโนมัติ",
  "New versions install on their own. One that asks to do more waits for you.": "เวอร์ชันใหม่จะติดตั้งเอง เวอร์ชันที่ขอทำมากกว่าเดิมจะรอคุณ",
- "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง"
+ "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง",
+ "Save Copies to Keep": "จำนวนสำเนาเซฟที่เก็บไว้",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "จำนวนสำเนาเซฟล่าสุดของแต่ละเกมที่เก็บไว้ในพีซีนี้ ถ้าลดจำนวนลง สำเนาที่เก่าที่สุดจะถูกลบเมื่อมีการทำสำเนาครั้งถัดไป"
 }

@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Dodawanie do Steam…",
  "Adding…": "Dodawanie…",
  "Adventure": "Przygodowe",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Po każdej sesji launcher zachowuje kopię zapisów każdej gry, dziesięć najnowszych. Znajdziesz je na karcie Zapisy każdej gry.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Po każdej sesji launcher zachowuje kopię zapisów każdej gry, {count} najnowszych. Znajdziesz je na karcie Zapisy każdej gry.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Po każdej sesji launcher zachowuje kopię zapisów każdej gry. Wybierz grę, aby przywrócić starszy zapis.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Po każdej sesji launcher zachowuje kopię. Starszą przywrócisz przyciskiem A.",
  "All": "Wszystkie",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Nazwa pod każdą okładką albo same okładki",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Nowa wersja nie pobrała się poprawnie (jej suma kontrolna się nie zgadza). Spróbuj ponownie.",
  "The newest five copies of each game's saves": "Pięć najnowszych kopii zapisów każdej gry",
- "The newest ten of each game": "Dziesięć najnowszych z każdej gry",
+ "The newest {count} of each game": "{count} najnowszych z każdej gry",
  "The notes for this version are on recomplauncher.com.": "Lista zmian tej wersji jest na recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Drugi zostaje zachowany jako kopia na karcie Zapisy, więc nic nie przepada.",
  "The page you see when the launcher opens.": "Strona widoczna po otwarciu launchera.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Aby zagrać w inną, wybierz „…” → Zmień edycję…",
  "Update Plugins Automatically": "Aktualizuj wtyczki automatycznie",
  "New versions install on their own. One that asks to do more waits for you.": "Nowe wersje instalują się same. Wersja, która chce robić więcej, czeka na ciebie.",
- "This version isn't available right now. Try again later.": "Ta wersja jest teraz niedostępna. Spróbuj ponownie później."
+ "This version isn't available right now. Try again later.": "Ta wersja jest teraz niedostępna. Spróbuj ponownie później.",
+ "Save Copies to Keep": "Liczba zachowywanych kopii zapisów",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Ile najnowszych kopii zapisów każdej gry zostaje na tym komputerze. Jeśli zmniejszysz tę liczbę, najstarsze zostaną usunięte przy tworzeniu następnej kopii."
 }

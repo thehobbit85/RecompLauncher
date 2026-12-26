@@ -107,7 +107,7 @@
  "Adding it to Steam…": "جارٍ الإضافة إلى Steam…",
  "Adding…": "جارٍ الإضافة…",
  "Adventure": "مغامرات",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "بعد كل جلسة يحتفظ المشغل بنسخة من ملفات الحفظ لكل لعبة، وأحدث عشر نسخ منها. ستجدها في علامة التبويب «ملفات الحفظ» لكل لعبة.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "بعد كل جلسة يحتفظ المشغل بنسخة من ملفات الحفظ لكل لعبة، ويُبقي أحدث النسخ (حتى {count}). ستجدها في علامة التبويب «ملفات الحفظ» لكل لعبة.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "بعد كل جلسة يحتفظ المشغّل بنسخة من ملفات حفظ كل لعبة. اختر لعبة لإعادة نسخة أقدم.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "بعد كل جلسة يحتفظ المشغل بنسخة. أعد نسخة أقدم بالزر A.",
  "All": "الكل",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "الاسم أسفل كل غلاف، أو الأغلفة فقط",
  "The new version didn't download right (its checksum doesn't match). Try again.": "لم يتم تنزيل الإصدار الجديد بشكل صحيح (مجموعه الاختباري غير مطابق). حاول مرة أخرى.",
  "The newest five copies of each game's saves": "أحدث خمس نسخ من ملفات الحفظ لكل لعبة",
- "The newest ten of each game": "أحدث عشر نسخ لكل لعبة",
+ "The newest {count} of each game": "أحدث النسخ لكل لعبة (حتى {count})",
  "The notes for this version are on recomplauncher.com.": "ملاحظات هذا الإصدار موجودة على recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "يُحتفظ بالآخر كنسخة في علامة التبويب «ملفات الحفظ»، فلا يضيع شيء.",
  "The page you see when the launcher opens.": "الصفحة التي تراها عند فتح المشغّل.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "لتلعب طبعة أخرى، استخدم \"…\" → تغيير الطبعة…",
  "Update Plugins Automatically": "تحديث الإضافات تلقائيًا",
  "New versions install on their own. One that asks to do more waits for you.": "تُثبَّت الإصدارات الجديدة من تلقاء نفسها. الإصدار الذي يطلب أن يفعل أكثر ينتظرك.",
- "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا."
+ "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا.",
+ "Save Copies to Keep": "عدد نسخ الحفظ المحتفظ بها",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "عدد أحدث نسخ الحفظ التي تبقى لكل لعبة على هذا الكمبيوتر. إذا خفّضته، تُحذف أقدم النسخ عند إنشاء النسخة التالية."
 }

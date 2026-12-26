@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Đang thêm vào Steam…",
  "Adding…": "Đang thêm…",
  "Adventure": "Phiêu lưu",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Sau mỗi phiên chơi, trình khởi chạy giữ một bản sao dữ liệu lưu của từng trò chơi, mười bản mới nhất. Chúng nằm trong thẻ Dữ liệu lưu của từng trò chơi.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Sau mỗi phiên chơi, trình khởi chạy giữ một bản sao dữ liệu lưu của từng trò chơi, {count} bản mới nhất. Chúng nằm trong thẻ Dữ liệu lưu của từng trò chơi.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Sau mỗi lần chơi, trình khởi chạy giữ một bản sao dữ liệu lưu của từng game. Chọn một game để khôi phục bản cũ hơn.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Sau mỗi phiên chơi, trình khởi chạy giữ một bản sao. Khôi phục bản cũ hơn bằng A.",
  "All": "Tất cả",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "Tên dưới mỗi ảnh bìa, hoặc chỉ ảnh bìa",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Phiên bản mới tải về không đúng (mã kiểm tra không khớp). Hãy thử lại.",
  "The newest five copies of each game's saves": "Năm bản sao mới nhất dữ liệu lưu của từng trò chơi",
- "The newest ten of each game": "10 bản mới nhất của mỗi game",
+ "The newest {count} of each game": "{count} bản mới nhất của mỗi game",
  "The notes for this version are on recomplauncher.com.": "Ghi chú của phiên bản này có trên recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Bản còn lại được giữ thành bản sao trong thẻ Dữ liệu lưu, nên không mất gì cả.",
  "The page you see when the launcher opens.": "Trang bạn thấy khi mở launcher.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Để chơi ấn bản khác, vào \"…\" → Đổi ấn bản…",
  "Update Plugins Automatically": "Tự động cập nhật plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Phiên bản mới tự cài đặt. Phiên bản muốn làm nhiều hơn sẽ chờ bạn.",
- "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau."
+ "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau.",
+ "Save Copies to Keep": "Số bản sao dữ liệu lưu cần giữ",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Giữ lại bao nhiêu bản sao dữ liệu lưu mới nhất của từng trò chơi trên PC này. Nếu bạn giảm số này, các bản cũ nhất sẽ bị xóa khi tạo bản sao tiếp theo."
 }

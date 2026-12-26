@@ -1,6 +1,6 @@
 //! Save backups. Where each game keeps its saves (the player picked it, or the developer's
 //! recomplauncher.json says, or the catalog does; nothing is guessed), a copy after every session
-//! (the newest ten on this PC), and putting one back.
+//! (the newest ten on this PC, or as many as the player wants), and putting one back.
 //!
 //! A copy is a zip: the files under `<n>/<path>` for the n-th save place, and `rlsave.json` saying
 //! what the places were (as `{local}/Game/saves`, not this PC's own path, so a copy made on one PC
@@ -16,8 +16,11 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-/// The newest copies kept on this PC, per game.
+/// The newest copies kept on this PC, per game, when the player hasn't asked for more.
 pub const KEEP: usize = 10;
+/// How many the player asked for (the Saves page), kept here so nothing that makes a copy needs the
+/// settings.
+static KEPT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(KEEP);
 /// Nothing bigger than this is a save (it's a disc image, a video, a mod pack).
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 /// No save place is bigger than this.
@@ -588,6 +591,31 @@ pub fn use_chosen_device(ui: &serde_json::Value) {
     let said = ui.get("device_name").and_then(|v| v.as_str()).unwrap_or("");
     let name: String = said.trim().chars().take(DEVICE_NAME_MAX).collect();
     *CHOSEN_DEVICE.lock().unwrap_or_else(|e| e.into_inner()) = name;
+}
+
+/// Reads how many copies to keep out of the settings' `ui` (called where `use_chosen_device` is).
+pub fn use_kept_copies(ui: &serde_json::Value) {
+    KEPT.store(copies_asked(ui), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Never fewer than KEEP, so nothing written there costs a player the copies they always had.
+fn copies_asked(ui: &serde_json::Value) -> usize {
+    let asked = ui.get("save_copies").and_then(|v| v.as_u64()).unwrap_or(0);
+    (asked as usize).max(KEEP)
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests run side by side: one that keeps more copies says so for itself only.
+    static KEPT_HERE: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+fn kept_copies() -> usize {
+    #[cfg(test)]
+    if let Some(copies) = KEPT_HERE.with(|c| c.get()) {
+        return copies;
+    }
+    KEPT.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// Android: the phone's own name ("samsung SM-S921B"), told by Android once the window starts.
@@ -1223,9 +1251,9 @@ fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use
     Ok(Some(copy))
 }
 
-/// Writes these saves (as `current` gave them) into a new copy. The oldest copies past KEEP go, but
-/// never one in `in_use`: the copy being put back may be the oldest of all. The game's note is left
-/// alone, as what's copied doesn't have to be the save the game reads now.
+/// Writes these saves (as `current` gave them) into a new copy. The oldest copies past
+/// `kept_copies` go, but never one in `in_use`: the copy being put back may be the oldest of all. The
+/// game's note is left alone, as what's copied doesn't have to be the save the game reads now.
 #[allow(clippy::too_many_arguments)]
 fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: &[Entry], infos: &[FileInfo], hash: &str, in_use: &[PathBuf]) -> Result<Copy, Error> {
     let all = list(app_dir, id, g);
@@ -1264,7 +1292,7 @@ fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: 
     }
     fs::rename(&part, &file)?;
     let all: Vec<PathBuf> = list(app_dir, id, g).into_iter().map(|c| d.join(c.name)).collect();
-    let too_many = all.len().saturating_sub(KEEP);
+    let too_many = all.len().saturating_sub(kept_copies());
     for old in all.iter().rev().filter(|p| !in_use.contains(p)).take(too_many) {
         let _ = fs::remove_file(old);
     }
@@ -3511,6 +3539,35 @@ mod tests {
         assert_eq!(restore(&d.join("app"), "g", &archive, &now, &g).unwrap(), 2);
         assert_eq!(fs::read_to_string(g.path.join("one/progress.sav")).unwrap(), "one");
         assert_eq!(fs::read_to_string(g.path.join("two/progress.sav")).unwrap(), "two");
+    }
+
+    #[test]
+    fn keeps_as_many_copies_as_the_player_asked_for() {
+        let d = tmp("asked-for");
+        let app = d.join("app");
+        let g = game(&d.join("inst"));
+        fs::create_dir_all(&g.path).unwrap();
+        let s = vec![Spot { template: "{install}/s.sav".into(), from: "developer" }];
+        let copies_after = |played: std::ops::Range<u32>| {
+            for i in played {
+                fs::write(g.path.join("s.sav"), format!("v{i}")).unwrap();
+                backup(&app, "g", &s, &g).unwrap();
+            }
+            list(&app, "g", &g).len()
+        };
+        KEPT_HERE.with(|c| c.set(Some(copies_asked(&serde_json::json!({ "save_copies": 25 })))));
+        let with_25 = copies_after(0..12);
+        KEPT_HERE.with(|c| c.set(None));
+        let with_ten_again = copies_after(12..13);
+        let _ = fs::remove_dir_all(&d);
+        assert_eq!((with_25, with_ten_again), (12, KEEP));
+    }
+
+    #[test]
+    fn never_keeps_fewer_copies_than_ten() {
+        for ui in [serde_json::json!({}), serde_json::json!({ "save_copies": 3 }), serde_json::json!({ "save_copies": "25" })] {
+            assert_eq!(copies_asked(&ui), KEEP, "{ui}");
+        }
     }
 
     #[test]

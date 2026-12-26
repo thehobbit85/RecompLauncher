@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Steam に追加しています…",
  "Adding…": "追加しています…",
  "Adventure": "アドベンチャー",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "セッションのたびに、ランチャーが各ゲームのセーブデータのコピーを新しいほうから 10 個残します。各ゲームの「セーブデータ」タブにあります。",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "セッションのたびに、ランチャーが各ゲームのセーブデータのコピーを新しいほうから {count} 個残します。各ゲームの「セーブデータ」タブにあります。",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "プレイのたびに、各ゲームのセーブデータのコピーを保管します。ゲームを選ぶと前のセーブに戻せます。",
  "After every session the launcher keeps a copy. Put an older one back with A.": "プレイするたびにランチャーがコピーを残します。A で古いものに戻せます。",
  "All": "すべて",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "各カバーの下に名前を表示するか、カバーだけにするか",
  "The new version didn't download right (its checksum doesn't match). Try again.": "新しいバージョンが正しくダウンロードされませんでした（チェックサムが一致しません）。もう一度お試しください。",
  "The newest five copies of each game's saves": "各ゲームのセーブデータの最新 5 件のコピー",
- "The newest ten of each game": "各ゲームの最新10件",
+ "The newest {count} of each game": "各ゲームの最新{count}件",
  "The notes for this version are on recomplauncher.com.": "このバージョンのノートは recomplauncher.com にあります。",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "もう一方は「セーブデータ」タブにコピーとして残るので、何も失われません。",
  "The page you see when the launcher opens.": "ランチャーを開いたときに表示するページ。",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "別のエディションで遊ぶには、「…」→ エディションを変更…",
  "Update Plugins Automatically": "プラグインを自動でアップデート",
  "New versions install on their own. One that asks to do more waits for you.": "新しいバージョンは自動でインストールされます。より多くのことを求めるバージョンは、あなたの確認を待ちます。",
- "This version isn't available right now. Try again later.": "このバージョンは現在利用できません。しばらくしてからもう一度お試しください。"
+ "This version isn't available right now. Try again later.": "このバージョンは現在利用できません。しばらくしてからもう一度お試しください。",
+ "Save Copies to Keep": "残すセーブデータのコピー数",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "各ゲームのセーブデータの新しいコピーをこの PC に何個残すか。減らすと、次にコピーを作るときに古いものから削除されます。"
 }

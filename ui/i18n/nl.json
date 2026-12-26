@@ -107,7 +107,7 @@
  "Adding it to Steam…": "Wordt toegevoegd aan Steam…",
  "Adding…": "Toevoegen…",
  "Adventure": "Avontuur",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Na elke sessie bewaart de launcher een kopie van de opgeslagen games van elke game, de nieuwste tien. Je vindt ze op het tabblad Opgeslagen games van elke game.",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Na elke sessie bewaart de launcher een kopie van de opgeslagen games van elke game, de nieuwste {count}. Je vindt ze op het tabblad Opgeslagen games van elke game.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Na elke sessie bewaart de launcher een kopie van de opgeslagen games van elk spel. Kies een game om een oudere terug te zetten.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Na elke sessie bewaart de launcher een kopie. Zet een oudere terug met A.",
  "All": "Alles",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "De naam onder elke cover, of alleen de covers",
  "The new version didn't download right (its checksum doesn't match). Try again.": "De nieuwe versie is niet goed gedownload (de checksum klopt niet). Probeer het opnieuw.",
  "The newest five copies of each game's saves": "De nieuwste vijf kopieën van de opgeslagen games van elke game",
- "The newest ten of each game": "De nieuwste tien van elke game",
+ "The newest {count} of each game": "De nieuwste {count} van elke game",
  "The notes for this version are on recomplauncher.com.": "De notities voor deze versie staan op recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "De andere wordt als kopie bewaard op het tabblad Opgeslagen games, dus er gaat niets verloren.",
  "The page you see when the launcher opens.": "De pagina die je ziet als de launcher opent.",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Om een andere te spelen: \"…\" → Editie wisselen…",
  "Update Plugins Automatically": "Plug-ins automatisch bijwerken",
  "New versions install on their own. One that asks to do more waits for you.": "Nieuwe versies worden vanzelf geïnstalleerd. Een versie die meer wil doen, wacht op jou.",
- "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw."
+ "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw.",
+ "Save Copies to Keep": "Kopieën van opgeslagen games om te bewaren",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Hoeveel van de nieuwste kopieën van de opgeslagen games van elke game op deze pc blijven. Als je het aantal verlaagt, worden de oudste verwijderd zodra de volgende kopie wordt gemaakt."
 }

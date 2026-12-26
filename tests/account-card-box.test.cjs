@@ -27,6 +27,7 @@ function accountGroup(account, card) {
     pfSettings: () => '',
     fmtB: (n) => `${n} B`,
     deviceNameRow: () => '',
+    saveCopies: () => 10,
   };
   const names = Object.keys(stubs);
   const accountSection = new Function(...names, `${body} return accountSection;`)(...names.map((k) => stubs[k]));

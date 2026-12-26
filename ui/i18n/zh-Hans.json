@@ -107,7 +107,7 @@
  "Adding it to Steam…": "正在添加到 Steam…",
  "Adding…": "正在添加…",
  "Adventure": "冒险",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "每次游玩结束后，启动器会为每款游戏保留一份存档副本，最多保留最新的十份。可在每款游戏的“存档”选项卡中找到。",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "每次游玩结束后，启动器会为每款游戏保留一份存档副本，最多保留最新的 {count} 份。可在每款游戏的“存档”选项卡中找到。",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "每次游玩后，启动器都会保留每款游戏存档的副本。选择一款游戏即可恢复较早的存档。",
  "After every session the launcher keeps a copy. Put an older one back with A.": "每次游戏结束后，启动器都会保留一份副本。按 A 可恢复较早的副本。",
  "All": "全部",
@@ -1349,7 +1349,7 @@
  "The name under each cover, or just the covers": "在每个封面下显示名称，或只显示封面",
  "The new version didn't download right (its checksum doesn't match). Try again.": "新版本未正确下载（校验和不匹配）。请重试。",
  "The newest five copies of each game's saves": "每款游戏存档的最新五份副本",
- "The newest ten of each game": "每款游戏最新的 10 份",
+ "The newest {count} of each game": "每款游戏最新的 {count} 份",
  "The notes for this version are on recomplauncher.com.": "此版本的说明在 recomplauncher.com 上。",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "另一份会作为副本保留在“存档”选项卡中，不会丢失任何内容。",
  "The page you see when the launcher opens.": "启动器打开时显示的页面。",
@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，请用“…”→ 更换版本…",
  "Update Plugins Automatically": "自动更新插件",
  "New versions install on their own. One that asks to do more waits for you.": "新版本会自行安装。要求做更多事的版本会等你确认。",
- "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。"
+ "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。",
+ "Save Copies to Keep": "保留的存档副本数",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "每款游戏在这台电脑上保留多少份最新的存档副本。如果调低，下次创建副本时会删除最旧的副本。"
 }

@@ -39,6 +39,8 @@ function savesPage(games, dpr = 1) {
     loadSavesAll: () => {},
     // The page's title block, when account.js has one of its own (Saves page look): not what's tested here.
     savesHead: () => '',
+    saveCopies: () => 10,
+    saveCopiesRow: () => '',
     CARD_ICON: '<svg width="20" height="20"></svg>',
     CLOUD_ICON: '<svg></svg>',
   };

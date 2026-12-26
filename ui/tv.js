@@ -1917,6 +1917,12 @@
     const choices = HIDE_NAME.map(([k, n]) => `<span class="${k === now[0] ? 'on' : ''}">${esc(t(n))}</span>`).join('');
     return `<button type="button" class="tv-item" data-f data-key="s:hidename" data-tvact="hidename" data-seg="1" data-val="${esc(t(now[1]))}"><span class="k">${esc(t('Hide the Site\'s Name'))}<small>${esc(t(HIDE_NAME_NOTE))}</small></span><span class="tv-seg">${choices}</span></button>`;
   }
+  // Save Copies to Keep, with the choices of the desktop's Saves page (SAVE_COPIES in account.js).
+  function saveCopiesItem() {
+    const now = saveCopies();
+    const choices = SAVE_COPIES.map((n) => `<span class="${n === now ? 'on' : ''}">${n}</span>`).join('');
+    return `<button type="button" class="tv-item" data-f data-key="s:savecopies" data-tvact="savecopies" data-seg="1" data-val="${now}"><span class="k">${esc(t('Save Copies to Keep'))}<small>${esc(t(SAVE_COPIES_NOTE))}</small></span><span class="tv-seg">${choices}</span></button>`;
+  }
   // This PC's Name, as Settings > Account has it on the desktop, typed with the controller. Empty:
   // the computer's own name.
   async function tvDevName() {
@@ -1979,6 +1985,7 @@
           ${S.steam ? `<button type="button" class="tv-item" data-f data-key="s:steamremove" data-tvact="steamremove"><span class="k">${esc(t('Remove from Steam'))}<small>${esc(S.settings.steam_sync ? t('Takes out the games RecompLauncher put in Steam. Keep Steam in Sync turns off too.') : t('Takes out the games RecompLauncher put in Steam. Games you added yourself stay.'))}</small></span><span class="tv-pill">${esc(t('Remove All'))}</span></button>` : ''}
           <button type="button" class="tv-item" data-f data-key="s:storage" data-tvact="storage"><span class="k">${esc(t('Storage'))}<small>${esc(t('How much room each game takes, and uninstalling'))}</small></span>${svg('chevR', 30)}</button>
           <button type="button" class="tv-item" data-f data-key="s:saves" data-tvact="saves"><span class="k">${esc(t('Saves'))}<small>${esc(t('Every game\'s save copies, to restore an older one'))}</small></span>${svg('chevR', 30)}</button>
+          ${window.saveCopies ? saveCopiesItem() : ''}
           ${S.os !== 'windows' ? '' : (() => { const dir = S.pictures || S.settings.screenshots_dir || ''; return `<button type="button" class="tv-item" data-f data-key="s:shotsdir" data-tvact="shotsdir" data-val="${esc(dir)}"><span class="k">${esc(t('Screenshots Folder'))}<small>${esc(dir)}</small></span><span class="tv-pill on">${esc(t('Change'))}</span></button>`; })()}
           ${head(t('Networking'))}
           ${hideNameItem()}
@@ -4622,6 +4629,7 @@
     else if (act === 'glyphs') await saveUi({ tv_glyphs: roll(['', 'xbox', 'ps', 'nintendo', 'steam'], ui.tv_glyphs || '') });
     // A handheld's second screen (second.js): on unless turned off.
     else if (act === 'second') await saveUi({ second_screen: roll(['', 'off'], ui.second_screen || '') });
+    else if (act === 'savecopies') await saveUi({ save_copies: roll(SAVE_COPIES, saveCopies()) });
     else if (act === 'hidename') await saveSettings({ hide_name: roll(HIDE_NAME.map(([k]) => k), S.settings.hide_name || '') }, true);
     else if (act === 'theme') {
       const now = ui.theme === 'light' ? 2 : ui.oled ? 1 : 0, next = (now + dir + 3) % 3;
