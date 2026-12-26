@@ -254,7 +254,7 @@
  "Theme": "Thème",
  "This PC is a handheld, so the launcher keeps out of the way while you play. Change it here.": "Ce PC est une console portable, alors le lanceur se fait discret pendant que vous jouez. Vous pouvez changer ça ici.",
  "This game's setup changed since you built it. Pick your copy and it's built again.": "La configuration de ce jeu a changé depuis que vous l'avez compilé. Choisissez votre copie et il sera recompilé.",
-  "Your copy isn't needed: it's built again from what it kept last time.": "Votre copie n'est pas nécessaire : il est recompilé à partir de ce qu'il a gardé la dernière fois.",
+ "Your copy isn't needed: it's built again from what it kept last time.": "Votre copie n'est pas nécessaire : il est recompilé à partir de ce qu'il a gardé la dernière fois.",
  "This is how it will look while you play.": "Voici à quoi ça ressemblera pendant que vous jouez.",
  "This looks like {name}, which is already in the Catalog.": "On dirait {name}, qui est déjà dans le Catalogue.",
  "This plugin is off.": "Cette extension est désactivée.",
@@ -1744,5 +1744,14 @@
  "Update Plugins Automatically": "Mettre à jour les extensions automatiquement",
  "New versions install on their own. One that asks to do more waits for you.": "Les nouvelles versions s'installent d'elles-mêmes. Celle qui demande à faire plus vous attend.",
  "This version isn't available right now. Try again later.": "Cette version n'est pas disponible pour le moment. Réessayez plus tard.",
- "This version's saves can't be shared: they aren't in one file or folder of their own.": "Les sauvegardes de cette version ne peuvent pas être partagées : elles ne sont pas dans un fichier ou un dossier à elles."
+ "This version's saves can't be shared: they aren't in one file or folder of their own.": "Les sauvegardes de cette version ne peuvent pas être partagées : elles ne sont pas dans un fichier ou un dossier à elles.",
+ "Collections": "Collections",
+ "Collections…": "Collections…",
+ "Collections for {name}": "Collections de {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Regroupez vos jeux à votre façon. Chaque collection est un filtre de votre bibliothèque.",
+ "New Collection": "Nouvelle collection",
+ "Edit Collection": "Modifier la collection",
+ "Deleting it leaves its games in your Library.": "Si vous la supprimez, ses jeux restent dans votre bibliothèque.",
+ "Collection: {name}": "Collection : {name}",
+ "Right-click to rename or delete it": "Clic droit pour la renommer ou la supprimer"
 }

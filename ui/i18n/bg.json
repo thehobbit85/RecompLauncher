@@ -4021,5 +4021,14 @@
  "Update Plugins Automatically": "Обновявай приставките автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Новите версии се инсталират сами. Версия, която иска допълнителни разрешения, те изчаква.",
  "This version isn't available right now. Try again later.": "Тази версия не е достъпна в момента. Опитай отново по-късно.",
- "This version's saves can't be shared: they aren't in one file or folder of their own.": "Записите на тази версия не могат да се споделят: не са в един собствен файл или папка."
+ "This version's saves can't be shared: they aren't in one file or folder of their own.": "Записите на тази версия не могат да се споделят: не са в един собствен файл или папка.",
+ "Collections": "Колекции",
+ "Collections…": "Колекции…",
+ "Collections for {name}": "Колекции за {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Групирай игрите си, както искаш. Всяка колекция е филтър в библиотеката ти.",
+ "New Collection": "Нова колекция",
+ "Edit Collection": "Редактиране на колекцията",
+ "Deleting it leaves its games in your Library.": "Ако я изтриеш, игрите ѝ остават в библиотеката ти.",
+ "Collection: {name}": "Колекция: {name}",
+ "Right-click to rename or delete it": "Щракни с десен бутон, за да я преименуваш или изтриеш"
 }

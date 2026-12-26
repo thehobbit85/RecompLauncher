@@ -192,6 +192,21 @@ const favMark = (id, cls) => (favs().includes(id) ? `<span class="${cls}" title=
 // its key carries the context after a bar, and English shows only the word.
 const tc = (k) => { const v = t(k); return v === k ? k.split('|')[0] : v; };
 const saveUi = (patch, quiet) => saveSettings({ ui: Object.assign({}, S.settings.ui || {}, patch) }, quiet);
+// The player's own collections of games ({ name, ids }), by name. As with favorites, a game keeps
+// its place in one while it's uninstalled.
+const collections = () => [...((S.settings.ui || {}).collections || [])].sort((x, y) => x.name.localeCompare(y.name));
+// The names of the ones a game is in.
+const collectionsOf = (id) => collections().filter((c) => c.ids.includes(id)).map((c) => c.name);
+// Puts a game in exactly the collections named: a new name makes one, and one left empty goes.
+function collect(id, names) {
+  const was = collections();
+  const made = names.filter((n) => !was.some((c) => c.name === n)).map((name) => ({ name, ids: [] }));
+  const list = [...was, ...made].map((c) => ({ name: c.name, ids: c.ids.filter((x) => x !== id).concat(names.includes(c.name) ? id : []) }));
+  return saveUi({ collections: list.filter((c) => c.ids.length) });
+}
+// What can go in one: a game of the Library. A recomp of several games has a tile for each of
+// them once it's installed, so they go in, not the recomp.
+const canCollect = (id) => !!(S.library[id] || isSaved(id)) && !hasGames(id) && !isPackPage(byId(id));
 // Settings > Game Art: the player's own LaunchBox folder, where Customize finds the pictures and
 // descriptions LaunchBox already saved (launchbox.rs). Shown on Windows, or anywhere once it's set.
 function launchboxRow(ui) {
@@ -3116,7 +3131,7 @@ function libFilterOk() {
   const any = f === 'update' ? Object.keys(S.updates).some((id) => S.library[id])
     : f === 'setup' ? libRecs().some(needsCopySetup)
       : f === 'ready' ? readyGames().length > 0
-      : f === 'fav' ? favs().length > 0 : f === 'saved' || f === 'inst' ? savedItems().length > 0 : true;
+      : f === 'fav' ? favs().length > 0 : f.startsWith('c:') ? libCollections().some((c) => c.key === f) : f === 'saved' || f === 'inst' ? savedItems().length > 0 : true;
   if (!any) S.lib.filter = 'all';
   if (S.lib.origin && !libConsoles().includes(S.lib.origin)) S.lib.origin = '';
 }
@@ -3125,6 +3140,11 @@ const libConsoles = () => [...new Set(libRecs().flatMap((g) => filterConsoles(li
 // Added but not installed yet: in the Library like the rest, with Install on their page.
 function savedItems() {
   return Object.entries(saved()).filter(([id]) => !S.library[id] && byId(id)).map(([id, when]) => ({ g: { id, name: byId(id).name, installed_at: when }, a: byId(id), saved: true }));
+}
+// The collections with a game in the Library, each a filter (`key`) with its games.
+function libCollections() {
+  const all = libRecs().map((g) => ({ g, a: libApp(g) })).concat(savedItems());
+  return collections().map((c) => ({ name: c.name, key: 'c:' + c.name, items: all.filter((x) => c.ids.includes(x.g.id)) })).filter((c) => c.items.length);
 }
 // By the console each tile names (a game with none known goes last), then by name.
 function sortByConsole(list) {
@@ -3142,6 +3162,7 @@ function libList() {
   if (S.lib.filter === 'setup') list = list.filter((x) => !x.saved && needsCopySetup(x.g));
   if (S.lib.filter === 'ready') list = list.filter((x) => !x.saved && readyToPlay(x.g));
   if (S.lib.filter === 'fav') list = list.filter((x) => favs().includes(x.g.id));
+  if (S.lib.filter.startsWith('c:')) list = libCollections().find((c) => c.key === S.lib.filter).items;
   if (S.lib.origin) list = list.filter((x) => onConsole(x.a, S.lib.origin));
   if (q) list = list.filter((x) => sMatch([x.a.name, x.a.game].join(' '), q));
   if (S.lib.sort === 'az') list.sort((x, y) => x.a.name.localeCompare(y.a.name));
@@ -3183,6 +3204,7 @@ function pageLibrary() {
   // Consoles the player's games are from: a filter once there's more than one.
   const origins = libConsoles().sort((x, y) => originName(x).localeCompare(originName(y)));
   const consoleSel = origins.length > 1 ? `<label class="pill-sel">${esc(t('Console'))}<select class="sel" data-act="liborigin">${[['', t('Any')], ...origins.map((o) => [o, originName(o)])].map(([k, nm]) => `<option value="${esc(k)}"${k ? ` data-ico="c:${esc(k)}"` : ''}${(S.lib.origin || '') === k ? ' selected' : ''}>${esc(nm)}</option>`).join('')}</select></label>` : '';
+  const cols = libCollections().map((c) => `<button type="button" class="chip${S.lib.filter === c.key ? ' on' : ''}" data-act="libf" data-f="${esc(c.key)}" data-id="${esc(c.key)}" title="${esc(t('Right-click to rename or delete it'))}"><span data-raw>${esc(c.name)}</span> <b>${fmtNum(gameCount(c.items.map((x) => x.a)))}</b></button>`).join('');
   // The chip row is always there, even with only All in it, so the games don't jump up and down
   // as a filter such as Update ready comes and goes.
   return `<div class="page"><div class="head"><div><h1>${esc(t('Library'))}</h1><p>${esc(tn(total, '1 game. Right-click one to pin it, add a shortcut and more.', '{n} games. Right-click one to pin it, add a shortcut and more.'))}</p></div>
@@ -3190,7 +3212,7 @@ function pageLibrary() {
       <button type="button" class="btn" data-act="gh-add">${BRANCH_S}${esc(t('Add a Recomp'))}</button>
       ${devOn() ? `<button type="button" class="btn" data-act="dev-add">${esc(t('Add a local build'))}</button>` : ''}
       ${consoleSel}<label class="pill-sel">${esc(t('Sort'))}<select class="sel" data-act="libsort"><option value="played"${S.lib.sort === 'played' ? ' selected' : ''}>${esc(t('Recently played'))}</option><option value="time"${S.lib.sort === 'time' ? ' selected' : ''}>${esc(t('Most played'))}</option><option value="az"${S.lib.sort === 'az' ? ' selected' : ''}>${esc(t('A to Z'))}</option><option value="game"${S.lib.sort === 'game' ? ' selected' : ''}>${esc(t('Game A to Z'))}</option><option value="console"${S.lib.sort === 'console' ? ' selected' : ''}>${esc(t('Console'))}</option></select></label></div></div>
-    <div class="chips"><button type="button" class="chip${S.lib.filter === 'all' ? ' on' : ''}" data-act="libf" data-f="all">${esc(t('All'))} <b>${fmtNum(total)}</b></button>${nsaved ? `<button type="button" class="chip${S.lib.filter === 'inst' ? ' on' : ''}" data-act="libf" data-f="inst">${esc(t('Installed'))} <b>${fmtNum(libRecs().length)}</b></button>` : ''}${n ? `<button type="button" class="chip${S.lib.filter === 'update' ? ' on' : ''}" data-act="libf" data-f="update">${esc(t('Update ready'))} <b>${fmtNum(n)}</b></button>` : ''}${ready ? `<button type="button" class="chip${S.lib.filter === 'ready' ? ' on' : ''}" data-act="libf" data-f="ready">${esc(t('Ready to play'))} <b>${fmtNum(ready)}</b></button>` : ''}${setup ? `<button type="button" class="chip${S.lib.filter === 'setup' ? ' on' : ''}" data-act="libf" data-f="setup">${esc(t('Needs your copy'))} <b>${fmtNum(setup)}</b></button>` : ''}${nf ? `<button type="button" class="chip${S.lib.filter === 'fav' ? ' on' : ''}" data-act="libf" data-f="fav">${STAR}${esc(t('Favorites'))} <b>${fmtNum(nf)}</b></button>` : ''}${nsaved ? `<button type="button" class="chip${S.lib.filter === 'saved' ? ' on' : ''}" data-act="libf" data-f="saved">${esc(t('Not Installed'))} <b>${fmtNum(nsaved)}</b></button>` : ''}${n > 1 ? `<button type="button" class="chip main" data-act="update-all">${esc(tf('Update All ({n})', { n }))}</button>` : ''}</div>
+    <div class="chips"><button type="button" class="chip${S.lib.filter === 'all' ? ' on' : ''}" data-act="libf" data-f="all">${esc(t('All'))} <b>${fmtNum(total)}</b></button>${nsaved ? `<button type="button" class="chip${S.lib.filter === 'inst' ? ' on' : ''}" data-act="libf" data-f="inst">${esc(t('Installed'))} <b>${fmtNum(libRecs().length)}</b></button>` : ''}${n ? `<button type="button" class="chip${S.lib.filter === 'update' ? ' on' : ''}" data-act="libf" data-f="update">${esc(t('Update ready'))} <b>${fmtNum(n)}</b></button>` : ''}${ready ? `<button type="button" class="chip${S.lib.filter === 'ready' ? ' on' : ''}" data-act="libf" data-f="ready">${esc(t('Ready to play'))} <b>${fmtNum(ready)}</b></button>` : ''}${setup ? `<button type="button" class="chip${S.lib.filter === 'setup' ? ' on' : ''}" data-act="libf" data-f="setup">${esc(t('Needs your copy'))} <b>${fmtNum(setup)}</b></button>` : ''}${nf ? `<button type="button" class="chip${S.lib.filter === 'fav' ? ' on' : ''}" data-act="libf" data-f="fav">${STAR}${esc(t('Favorites'))} <b>${fmtNum(nf)}</b></button>` : ''}${cols}${nsaved ? `<button type="button" class="chip${S.lib.filter === 'saved' ? ' on' : ''}" data-act="libf" data-f="saved">${esc(t('Not Installed'))} <b>${fmtNum(nsaved)}</b></button>` : ''}${n > 1 ? `<button type="button" class="chip main" data-act="update-all">${esc(tf('Update All ({n})', { n }))}</button>` : ''}</div>
     <div id="llist" class="${libWide() ? 'wide' : ''}" style="--tile:${libTile()}">${libraryGrid()}</div>
   </div>`;
 }
@@ -8839,6 +8861,7 @@ const MI = {
   page: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   desk: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
   steam: '<path d="M12 5v14M5 12h14"/>',
+  books: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   shot: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.5-2h4l1.5 2"/><circle cx="12" cy="13" r="3.5"/>',
   save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
@@ -9122,6 +9145,7 @@ function gameMenu(id) {
   // Before it's installed: its project page, under the rest. Reporting a problem waits until it's
   // installed (Troubleshoot): there's nothing to report about a game the player hasn't run.
   const links = projectItem(x);
+  const cols = canCollect(id) ? [{ act: 'collections', id, label: t('Collections…'), icon: 'books' }] : [];
   // New options its project added since: a dot on Setup Options (and on the "…" button).
   const fresh = newPrepOpts(S.setup[id]).length;
   const newOpts = fresh ? tn(fresh, '1 new option', '{n} new options') : '';
@@ -9136,6 +9160,7 @@ function gameMenu(id) {
     ...(x && !x.custom ? [isHidden(id) ? { act: 'unhide', id, label: t('Show in Catalog'), icon: 'hide' } : { act: 'hide', id, label: t('Hide from Catalog'), icon: 'hide' }] : []),
     // Its own pictures and words before it's installed too (they stay when it is).
     ...(!g && x ? [{ act: 'customize', id, label: t('Edit Name and Artwork…'), icon: 'shot' }] : []),
+    ...(!g ? cols : []),
     ...(g ? ['-',
       { act: 'customize', id, label: t('Edit Name and Artwork…'), icon: 'shot' },
       ...(x && x.custom ? [{ act: 'edit-info', id, label: t('Edit Game Info…'), icon: 'page' }] : []),
@@ -9147,6 +9172,7 @@ function gameMenu(id) {
         ...(S.os === 'windows' || S.os === 'linux' ? [{ act: 'app-menu', id, label: S.os === 'windows' ? t('Add to Start Menu') : t('Add to App Menu'), icon: 'apps' }] : []),
         ...(S.steam ? [{ act: 'steam', id, label: t('Add to Steam'), icon: 'steam' }] : []),
         { act: 'fav', id, label: favs().includes(id) ? t('Remove from Favorites') : t('Add to Favorites'), icon: 'star' },
+        ...cols,
       ] },
       ...projectItem(x),
       ...(window.pluginMenu ? window.pluginMenu(id) : []),
@@ -12030,6 +12056,39 @@ function renameModal(id) {
   const f = $('#rn', m); f.focus(); f.select();
   f.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-x="yes"]', m).click(); });
 }
+// Collections… in a game's menu: a switch for each one, and a name for a new one.
+function collectionsModal(id) {
+  const name = libApp(S.library[id] || { id, name: id }).name;
+  const rows = collections().map((c) => `<label class="sw-row"><span data-raw>${esc(c.name)}</span><input type="checkbox" class="sw" role="switch" value="${esc(c.name)}"${c.ids.includes(id) ? ' checked' : ''}></label>`).join('');
+  const m = modal(`<h2>${esc(tf('Collections for {name}', { name }))}</h2><p>${esc(t('Group your games your own way. Each collection is a filter in your Library.'))}</p>${rows}
+    <input class="field" id="cn" type="text" placeholder="${esc(t('New Collection'))}" spellcheck="false" autocomplete="off" maxlength="40" aria-label="${esc(t('New Collection'))}">
+    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Save'))}</button></div>`, async (x, close) => {
+    if (x.dataset.x !== 'yes') return;
+    await collect(id, uniq([...$$('input:checked', m).map((i) => i.value), $('#cn', m).value.trim()]));
+    close();
+    render(true);
+  }, t('Collections'));
+  const f = $('#cn', m); f.focus();
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-x="yes"]', m).click(); });
+}
+// A collection's name, or taking it away (right-click its filter). A name another one has puts
+// the two together.
+function editCollection(name) {
+  const m = modal(`<h2>${esc(t('Edit Collection'))}</h2><p>${esc(t('Deleting it leaves its games in your Library.'))}</p>
+    <input class="field" id="cn" type="text" value="${esc(name)}" spellcheck="false" autocomplete="off" maxlength="40" aria-label="${esc(t('Name'))}">
+    <div class="acts"><button type="button" class="btn danger" data-x="del">${esc(t('Delete'))}</button><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Save'))}</button></div>`, async (x, close) => {
+    const to = x.dataset.x === 'del' ? '' : $('#cn', m).value.trim() || name;
+    const same = (c) => c.name === name || c.name === to;
+    const ids = uniq(collections().filter(same).flatMap((c) => c.ids));
+    // Before saving, which draws the Library again: a filter whose collection is gone goes back to All.
+    if (S.lib.filter === 'c:' + name) S.lib.filter = 'c:' + to;
+    await saveUi({ collections: collections().filter((c) => !same(c)).concat(to ? { name: to, ids } : []) });
+    close();
+    render(true);
+  }, t('Edit Collection'));
+  const f = $('#cn', m); f.focus(); f.select();
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-x="yes"]', m).click(); });
+}
 function launchOptions(id) {
   const g = S.library[id];
   const m = modal(`<h2>${esc(tf('Launch options for {name}', { name: g.name }))}</h2><p>${esc(t('Added after everything else when the game starts. Put a setting with spaces in quotes.'))}</p><p>${esc(t('To set variables for the game or start it through another program, write them before %command%, like Steam: NAME=value %command% --option, or gamemoderun %command%.'))}</p>
@@ -12076,6 +12135,7 @@ async function act(el, e) {
     case 'ds-more': return stickPanel();
     case 'pin': { const p = (S.settings.ui || {}).pins || []; const on = p.includes(id); await saveUi({ pins: on ? p.filter((x) => x !== id) : [...p, id] }); return toast(on ? t('Unpinned.') : t('Pinned to the sidebar.')); }
     case 'fav': { const f = (S.settings.ui || {}).favs || []; const on = f.includes(id); await saveUi({ favs: on ? f.filter((x) => x !== id) : [...f, id] }); toast(on ? t('Removed from Favorites.') : t('Added to Favorites.')); return render(true); }
+    case 'collections': return collectionsModal(id);
     case 'update-all': {
       const ids = updateAllGames();
       if (ids.length) toast(updatingLine(ids));
@@ -12657,6 +12717,7 @@ document.addEventListener('contextmenu', (e) => {
   const g = e.target.closest('[data-id]');
   const id = g && g.dataset.id;
   if (id && (byId(id) || S.library[id])) return openGameMenu(at, id);
+  if (id && id.startsWith('c:')) return editCollection(id.slice(2));
   menu(at, [{ act: 'refresh', label: t('Refresh'), icon: 'refresh' }, { act: 'go-settings', label: t('Settings'), icon: 'gear' }, { act: 'about', label: t('About RecompLauncher'), icon: 'info' }]);
 });
 $('#brand').addEventListener('click', () => aboutModal());
