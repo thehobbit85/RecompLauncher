@@ -1824,15 +1824,30 @@ function supportIssue(ask) {
   if (!ask.verified) lines.push('Also: a free developer account puts the verified tick next to your name on your game\'s page, and lets you manage your listing:', 'https://recomplauncher.com/developers?signup=1');
   return lines.join('\n').trim();
 }
+// That issue's title. A request that's already there is found by it, so it stays as it is.
+function askTitle(ask) {
+  const titles = { verify: 'RecompLauncher: verify as the developer', broken: `RecompLauncher can't read recomplauncher.json in ${ask.version}` };
+  return titles[ask.kind] || 'RecompLauncher support';
+}
 // A new issue on the recomp's own page, asking for what Launcher Support says is missing. Opened for
 // the player to send themselves; nothing is sent from here.
 function askSupportUrl(a, ask) {
-  const titles = { verify: 'RecompLauncher: verify as the developer', broken: `RecompLauncher can't read recomplauncher.json in ${ask.version}` };
-  const title = titles[ask.kind] || 'RecompLauncher support';
+  const title = askTitle(ask);
   const body = supportIssue(ask);
   if (isSF(a.repo)) return repoIssues(a.repo);
   if (isLab(a.repo)) return `${repoHome(a.repo)}/-/issues/new?issue[title]=${encodeURIComponent(title)}&issue[description]=${encodeURIComponent(body)}`;
   return `${repoIssues(a.repo)}/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+}
+const askButton = (a, ask, cls, label) => `<button type="button" class="${cls}" data-act="ask-dev" data-repo="${esc(a.repo)}" data-title="${esc(askTitle(ask))}" data-url="${esc(askSupportUrl(a, ask))}">${esc(label)}</button>`;
+// Its press: the request somebody already sent, or a new one. Without this look first, every player
+// who asks sends the same project the same issue again.
+async function askDeveloper(el) {
+  if (el.disabled) return;
+  el.disabled = true;
+  const { repo, title, url } = el.dataset;
+  const there = await invoke('asked_already', { repo, title }).catch(() => null);
+  el.disabled = false;
+  return invoke('open_url', { url: there || url }).catch(fail);
 }
 // Where a game's setup comes from, for the box's chip and its Ask. 'own': the project's own file
 // (the core's answer: the installed folder's, or the catalog's copy of the release's). 'unchecked':
@@ -1911,7 +1926,7 @@ function supportProblemCard(a, problem) {
   const g = S.library[a.id];
   const version = (g && g.tag) || storeTag(a, g) || a.version || '';
   const ask = { kind: 'broken', verified: !!(d && d.verified), todo: [], game: a.name || a.id, version, error: problem };
-  const tell = a.repo && !a.no_ask ? `<button type="button" class="btn main" data-act="url" data-url="${esc(askSupportUrl(a, ask))}">${esc(t('Tell the Developer'))}</button>` : '';
+  const tell = a.repo && !a.no_ask ? askButton(a, ask, 'btn main', t('Tell the Developer')) : '';
   return `<div class="card sup-card"><div class="card-h sup-h"><h3>${esc(t('Launcher Support'))}</h3><span class="tag paused">${esc(t('File Problem'))}</span></div>
     <div class="sup-src">${byDev(a)}</div>
     <div class="sup-ask sup-problem"><p>${esc(t('This game\'s recomplauncher.json has a problem, so the launcher can\'t use it and sets nothing up from it. It still installs and plays; set it up the way its project explains.'))}</p><p class="sup-err">${esc(problem)}</p>${tell}</div></div>`;
@@ -1955,7 +1970,7 @@ function supportCard(a) {
   const ourSetup = ['easy_setup', 'settings'].some((k) => st[k] === 'l');
   const chip = source === 'own' ? ['own', svg(SUP_GIT, 'sup-ci'), t('From the project')] : source === 'repo' ? ['repo', svg(SUP_GIT, 'sup-ci'), t('In the repo, not in a release yet')] : source === 'unchecked' ? ['repo', svg(SUP_GIT, 'sup-ci'), t('In the release, read once it\'s installed')] : source === 'ours' || ourSetup ? ['ours', '<img class="sup-ci" src="img/mark.svg" alt="">', t('From RecompLauncher')] : ['none', svg('<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', 'sup-ci'), t('No support yet')];
   const badge = full ? `<span class="tag sup-full" role="img" tabindex="0" aria-label="${esc(`${t('Full Support')}: ${t(SUP_FULL_TIP)}`)}" data-tip="${esc(t(SUP_FULL_TIP))}">${svg('<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="none"/>', 'sup-star')}${esc(t('Full Support'))}</span>` : `<span class="tag ${n >= 3 ? 'complete' : 'paused'}" data-raw>${esc(tf('{n} of {total}', { n, total: rows.length }))}</span>`;
-  const askBox = ask ? `<div class="sup-ask sup-want"><p>${esc(ask.text)}</p><button type="button" class="btn" data-act="url" data-url="${esc(askSupportUrl(a, ask))}">${esc(ask.kind === 'verify' ? t('Ask to Verify') : t('Ask the Developer'))}</button></div>` : '';
+  const askBox = ask ? `<div class="sup-ask sup-want"><p>${esc(ask.text)}</p>${askButton(a, ask, 'btn', ask.kind === 'verify' ? t('Ask to Verify') : t('Ask the Developer'))}</div>` : '';
   return `<div class="card sup-card"><div class="card-h sup-h"><h3>${esc(t('Launcher Support'))}</h3>${badge}</div>
     <div class="sup-src"><span class="sup-chip sup-${chip[0]}">${chip[1]}${esc(chip[2])}</span>${byDev(a)}</div>
     <div class="sup-list" role="list">${rows.map(row).join('')}</div>
@@ -12424,6 +12439,7 @@ async function act(el, e) {
     case 'play-reset': return resetPlaytime(id);
     case 'start-with': return playGame(id, (START_WITH[id] || [])[Number(el.dataset.k)]);
     case 'url': e.preventDefault(); return invoke('open_url', { url: el.dataset.url }).catch(fail);
+    case 'ask-dev': return askDeveloper(el);
     case 'copy-ids': {
       const ids = S.ids || await invoke('data_ids');
       try { await navigator.clipboard.writeText(`Diagnostics ID: ${ids.usage}\nStats ID: ${ids.stats}`); toast(t('Copied.')); } catch (e) { toast(t('Couldn\'t copy.'), true); }

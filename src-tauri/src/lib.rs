@@ -3818,6 +3818,30 @@ async fn repo_readme(st: State<'_, App>, repo: String) -> Res<Option<String>> {
     }
 }
 
+/// The request with this title that's already on a GitHub project's issues, so Ask the Developer
+/// shows it instead of sending the same again. None: nobody asked yet, or GitHub doesn't say.
+#[tauri::command]
+async fn asked_already(st: State<'_, App>, repo: String, title: String) -> Res<Option<String>> {
+    if catalog::site_only(&repo) {
+        return Ok(None);
+    }
+    let q = format!("repo:{repo} is:issue in:title \"{title}\"");
+    let asked = st.http.get("https://api.github.com/search/issues").query(&[("q", &q)]).timeout(std::time::Duration::from_secs(5)).send().await;
+    let found: Value = match asked {
+        Ok(r) if r.status().is_success() => r.json().await.unwrap_or(Value::Null),
+        _ => Value::Null,
+    };
+    Ok(request_there(&found))
+}
+
+/// The issue to show from GitHub's answer to that search: one that's open, else one the developer
+/// closed, which is an answer too.
+fn request_there(found: &Value) -> Option<String> {
+    let issues = found["items"].as_array()?;
+    let open = issues.iter().find(|i| str_of(i, "state") == "open");
+    open.or(issues.first()).map(|i| str_of(i, "html_url").to_string()).filter(|u| u.starts_with("https://github.com/"))
+}
+
 /// Microsoft's Visual C++ runtime (x64), which almost every Windows recomp needs: its official
 /// installer downloaded from Microsoft and run with its own small progress window. "installed",
 /// "restart" (Windows wants a restart to finish) or an error.
@@ -14596,7 +14620,7 @@ pub fn run() {
             remove_github,
             take_options_asked,
             get_state, get_catalog, pc_list, get_releases, net_state, check_updates, launcher_update, install, cancel, uninstall, play, stop, set_exe, forget_program, set_setup_mode, open_folder, open_setup_log,
-            save_settings, set_start_at_login, list_monitors, prepare_tv_mode, leave_tv_mode, open_url, libraries, move_game, game_sizes, game_size, backups, backup_now, restore_backup, pc_check, set_ui_scale, update_retry, install_jobs, ge_proton_install, proton_now, repo_readme, install_vcredist, scan_roms, rom_matches, copy_files,
+            save_settings, set_start_at_login, list_monitors, prepare_tv_mode, leave_tv_mode, open_url, libraries, move_game, game_sizes, game_size, backups, backup_now, restore_backup, pc_check, set_ui_scale, update_retry, install_jobs, ge_proton_install, proton_now, repo_readme, asked_already, install_vcredist, scan_roms, rom_matches, copy_files,
             desktop_shortcut, move_shortcuts, take_play_time, refresh_shortcut_art, open_app_control, fs_paste, portable_info, make_portable, add_to_steam, launcher_to_steam, steam_sync::steam_sync_now, steam_sync::steam_sync_state, steam_sync::steam_remove_all, recent_log, screenshots, open_shots, overlay_action, overlay_state, is_handheld, skip_backup, set_cover, art::art_source, art::backdrop_pick, art::art_open, art::art_save, art::art_search, art::art_for, launchbox::launchbox_find, launchbox::launchbox_search, launchbox::launchbox_pictures, all_screenshots, delete_screenshot,
             copy_screenshot, show_screenshot, screenshots_set_root, controllers, pads_window_off, pad_right_stick, prefetch_images, versions, build_check, news, game_info, mods_state,
             mod_install, mod_remove, open_mods, send_report, beta_feedback, logs_zip::export_logs, game_programs, start_with_programs, game_root, update_launcher, resume_game, game_setup, set_game_copy, free_up_space, set_update_copy, set_game_setting, set_game_slider, set_game_binding, reset_game_bindings, usage::report_preview, usage::my_reports, usage::report_reply, usage::review_delete,
@@ -14747,6 +14771,24 @@ mod stop_tests {
 
 #[cfg(test)]
 mod tests {
+    /// The request Ask the Developer shows when GitHub finds these issues (their number and state).
+    fn request_among(issues: &[(u32, &str)]) -> Option<String> {
+        let items: Vec<Value> = issues.iter().map(|(n, state)| json!({"html_url": format!("https://github.com/studio/game/issues/{n}"), "state": state})).collect();
+        super::request_there(&json!({"total_count": items.len(), "items": items}))
+    }
+
+    #[test]
+    fn ask_the_developer_shows_the_open_request_then_a_closed_one() {
+        assert_eq!(request_among(&[(3, "closed"), (7, "open")]).as_deref(), Some("https://github.com/studio/game/issues/7"));
+        assert_eq!(request_among(&[(3, "closed")]).as_deref(), Some("https://github.com/studio/game/issues/3"));
+    }
+
+    #[test]
+    fn ask_the_developer_finds_no_request_where_nobody_asked_or_github_didnt_answer() {
+        assert_eq!(request_among(&[]), None);
+        assert_eq!(super::request_there(&Value::Null), None);
+    }
+
     /// A home folder of its own, with ~/.local/share/Steam and a Games folder in it.
     fn paste_home(tag: &str) -> (std::path::PathBuf, crate::files::Guard) {
         let home = std::env::temp_dir().join(format!("rl-paste-{tag}-{}", std::process::id()));
