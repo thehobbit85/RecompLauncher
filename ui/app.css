@@ -286,6 +286,8 @@ body.light .con-row.con-hint{border-top-color:rgba(14,22,38,.1)}
 .badge.tr{top:9px;right:9px;color:var(--bg);background:var(--cyan)}
 .badge.tl{top:9px;left:9px;color:var(--ink);background:rgba(6,11,21,.72);backdrop-filter:blur(8px);border:1px solid rgba(244,248,252,.14)}
 .badge.soon{background:var(--warn);color:var(--bg)}
+.badge.tr.ach{color:var(--ink);background:rgba(6,11,21,.9);border:1px solid rgba(244,248,252,.14)}
+.badge.ach svg,.tv-badge.ach svg{width:1.2em;height:1.2em;fill:none;stroke:#ffc94d;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .badge.tl.state{color:var(--bg);border:0;backdrop-filter:none}.badge.tl.state.low{top:39px}
 .badge.state.ended{background:var(--bad)}.badge.state.paused{background:var(--warn)}.badge.state.complete{background:#3ee08f}
 .badge.easy{top:auto;bottom:9px;left:9px;color:var(--ink);background:rgba(6,11,21,.72);backdrop-filter:blur(8px);border:1px solid rgba(52,242,232,.35)}

@@ -408,7 +408,7 @@ Your account's Terms and Privacy still apply.`;
     // The players' leaderboard from their gamer profiles: where it's for, each answer by its key
     // (pkey), the website's regions and countries, and how many rows are showing.
     region: '', country: '', pboards: {}, places: null, prows: 50 });
-  const redraw = () => { if (S.view === 'achievements') render(true); if (window.tvRefresh) window.tvRefresh(); if (window.phoneRefresh) window.phoneRefresh(); };
+  const redraw = () => { if (S.view === 'achievements' || S.view === 'library') render(true); if (window.tvRefresh) window.tvRefresh(); if (window.phoneRefresh) window.phoneRefresh(); };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   async function loadStatus(fresh) {
@@ -544,6 +544,19 @@ Your account's Terms and Privacy still apply.`;
     for (const g of mine.values()) if (!out.some((x) => x.id === g.id)) out.push(g);
     return out;
   }
+  // One of them. Every cover in the Library asks, so they're kept until the list or the profile is a new one.
+  let kept = {};
+  function progressOf(id) {
+    if (!kept.by || kept.list !== A.list || kept.profile !== A.profile) kept = { list: A.list, profile: A.profile, by: new Map(games().map((g) => [g.id, g])) };
+    return kept.by.get(id);
+  }
+  // On an installed game's cover in the Library: how many of its achievements the player has.
+  window.achMark = (id, cls) => {
+    const n = window.achTV.count(id);
+    if (!n) return '';
+    const [got, total] = [fmtN(n.got), fmtN(n.total)];
+    return `<span class="${cls}" title="${esc(`${t('Achievements')}: ${tf('{n} of {total}', { n: got, total })}`)}">${TROPHY}${got}/${total}</span>`;
+  };
   const beatenIds = () => new Set(((A.profile && A.profile.beaten) || []).map((b) => b.id));
   const isBeaten = (g, set) => !g.mastered && !!(g.beaten || (set || beatenIds()).has(g.id));
   const isPlaying = (g) => { const pl = A.profile && A.profile.playing; return Array.isArray(pl) ? pl.some((x) => (x && x.id ? x.id : x) === g.id) : g.unlocked > 0 && !g.mastered; };
@@ -1235,8 +1248,8 @@ Your account's Terms and Privacy still apply.`;
     isBonus,
     topOf,
     nameIn,
-    // One game's count for the line under its cover in Cover Flow, from what's here already (asks for nothing).
-    count(id) { if (!A.allowed) return null; const g = games().find((x) => x.id === id); return g && g.achievements ? { got: g.unlocked || 0, total: g.achievements } : null; },
+    // One game's count for its cover in the Library, from what's here already (asks for nothing).
+    count(id) { if (!A.allowed) return null; const g = progressOf(id); return g && g.achievements ? { got: g.unlocked || 0, total: g.achievements } : null; },
     game(id) { if (!A.allowed) return null; if (A.games[id] === undefined) { A.games[id] = null; load(id, true); } const d = A.games[id]; if (d) { d.id = id; const b = d.list && Array.isArray(d.list.leaderboards) ? d.list.leaderboards : []; if (b.length && A.web[id] === undefined) { A.web[id] = null; loadWeb(id); } } return d; },
     page() { if (!A.tvAsked) { A.tvAsked = true; loadStatus(true); if (A.allowed) loadBoard('', 'points'); } return { status: A.status, tester: !!(A.status && A.status.tester && A.allowed), profile: A.profile, board: A.boards['|points'] || null, games: games() }; },
     left() { A.tvAsked = false; },
