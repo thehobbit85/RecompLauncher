@@ -187,6 +187,11 @@ test('every download is one Downloading list, with no Up Next', () => {
   assert.doesNotMatch(html, /Up Next|dl-hero/);
 });
 
+test('the bar of a paused download stands still, also when it was paused before it began', () => {
+  const html = desktopPage([], {}, { paused: { mine: { id: 'mine', phase: 'paused', done: 0, total: 0 } } });
+  assert.match(html, /data-prog="mine"><div class="track"><i style="width:0%">.*?<span>Paused<\/span>/);
+});
+
 test('the download that is moving comes first, with its line and progress', () => {
   const html = desktopPage([], {}, { jobs: MOVING });
   assert.match(html, /<div class="dl-list"><div class="dl-row dl-moving">.*?<div class="dl-name"><b>Lost Odyssey<\/b><\/div><span class="dl-phase" data-dl-phase="lostodyssey">line of lostodyssey<\/span><div class="prog" data-prog="lostodyssey">/);

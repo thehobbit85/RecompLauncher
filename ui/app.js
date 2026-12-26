@@ -1641,7 +1641,8 @@ function progLabel(j) {
 function progress(id) {
   const j = S.jobs[id] || (S.paused || {})[id];
   const [l, r] = progLabel(j);
-  const busy = !j || (j.phase !== 'download' && j.phase !== 'paused') || !j.total;
+  // The moving bar: how far it is isn't known. A paused one stands still, also before its first byte.
+  const busy = !j || (j.phase !== 'paused' && (j.phase !== 'download' || !j.total));
   // A backup that takes too long can be skipped: the update goes on without it.
   const right = j && j.phase === 'backup' ? `<button type="button" class="link-btn" data-act="skip-backup">${esc(t('Skip'))}</button>` : esc(r);
   return `<div class="prog" data-prog="${esc(id)}"><div class="track${busy ? ' busy' : ''}"><i style="width:${pct(j)}%"></i></div><div class="lbl"><span>${esc(l)}</span><span>${right}</span></div></div>`;
