@@ -1455,13 +1455,16 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
     // an old copy). Those aren't looked at with today's folders below, so what's in them now, and not
     // in the copy, is kept as well. First, so the newest copy stays the one of today's folders.
     let mut in_use = vec![zip_file.to_path_buf()];
+    let (found, here, _, _) = current(spots_now, g);
     if same.iter().any(|s| s.from == "copy" && !today.contains(s.template.as_str())) {
         in_use.extend(keep_whats_in_its_folders(app_dir, id, zip_file, &man, &same, &skip, g)?);
+    } else if let Some(file) = lost_for_good(&man, &same, &skip, &here, g) {
+        return Err(Error::Msg(format!("{CURRENT_NOT_KEPT}\n{}", file.display())));
     }
     // What's there now, kept first.
     // Kept means a copy of it exists: a new one now, or the newest one already matches (backup
     // makes no new copy then). Nothing found (or too much to copy) is not kept.
-    let found_now = !current(spots_now, g).0.is_empty();
+    let found_now = !found.is_empty();
     let kept = match backup_beside(app_dir, id, spots_now, g, &in_use) {
         Ok(Some(_)) => true,
         Ok(None) => found_now,
@@ -3262,6 +3265,47 @@ mod tests {
         assert_eq!(result.unwrap_err().to_string().lines().next(), Some(CURRENT_NOT_KEPT));
         fs::write(&save, "progress").unwrap();
         assert_eq!(restore(&app, "g", &archive, &now, &g).unwrap(), 1);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The same in the folder the game uses today.
+    #[test]
+    fn restore_leaves_a_file_in_todays_folder_thats_too_big_to_copy() {
+        let d = tmp("restore-today-big-file");
+        let app = d.join("app");
+        let g = game(&d.join("game"));
+        let today = spots(&["{install}/saves".into()], &[], &g);
+        let save = g.path.join("saves/slot.bin");
+        fs::create_dir_all(save.parent().unwrap()).unwrap();
+        fs::write(&save, "small").unwrap();
+        let copy = backup(&app, "g", &today, &g).unwrap().unwrap();
+        let archive = dir_of(&app, "g", &g).join(copy.name);
+        fs::OpenOptions::new().write(true).open(&save).unwrap().set_len(BIN_SAVE_MAX + 1).unwrap();
+
+        let result = restore(&app, "g", &archive, &today, &g);
+
+        assert_eq!(fs::metadata(&save).unwrap().len(), BIN_SAVE_MAX + 1);
+        assert_eq!(result.unwrap_err().to_string().lines().next(), Some(CURRENT_NOT_KEPT));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn restore_leaves_a_save_in_todays_folder_when_its_too_big_to_copy() {
+        let d = tmp("restore-today-big-folder");
+        let app = d.join("app");
+        let (g, archive) = copy_from_old_folder(&d);
+        let today = spots(&["{install}/old".into()], &[], &g);
+        let save = g.path.join("old/progress.sav");
+        fs::create_dir_all(save.parent().unwrap()).unwrap();
+        fs::write(&save, "newer").unwrap();
+        for n in 0..=SPOT_MAX / MAX_FILE {
+            fs::File::create(g.path.join(format!("old/part-{n}.dat"))).unwrap().set_len(MAX_FILE).unwrap();
+        }
+
+        let result = restore(&app, "g", &archive, &today, &g);
+
+        assert_eq!(fs::read_to_string(&save).unwrap(), "newer");
+        assert_eq!(result.unwrap_err().to_string().lines().next(), Some(CURRENT_NOT_KEPT));
         let _ = fs::remove_dir_all(&d);
     }
 
