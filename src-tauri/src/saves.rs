@@ -3159,7 +3159,7 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
-    /// The old folder and today's hold the same save. The newest copy is what Upload Now sends, so it
+    /// The old folder and today's hold the same save. The newest copy is what goes to the cloud, so it
     /// has to be the one of today's folders.
     #[test]
     fn todays_saves_are_copied_also_when_the_old_folder_has_the_same() {

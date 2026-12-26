@@ -301,9 +301,6 @@ pub struct Report {
     has_file: bool,
     /// The file can't be read as JSON, or doesn't fit the format: what's wrong and where.
     error: String,
-    /// What the file gives players: 0 nothing yet, 1 plays from the launcher, 2 settings, 3 full setup.
-    /// Kept for older pages; the page shows `flow` and `caps` instead.
-    level: u8,
     /// How the game gets the player's copy: "launch" (passed to it when it starts), "prepare" (a
     /// step that runs once before Play), or "" when it asks for nothing.
     flow: &'static str,
@@ -428,14 +425,13 @@ pub fn dev_check(st: State<'_, App>, id: String) -> Res<Report> {
         Some(profile::Origin::Ours) => "ours",
         Some(profile::Origin::None) | None => "none",
     };
-    let mut level = 0u8;
     if let Some(p) = prof.as_ref() {
         if p.format != 1 {
             items.push(err("\"format\" has to be 1", "Without it the launcher skips the whole file."));
         } else {
             items.push(ok("Format 1"));
         }
-        level = check_profile(p, &dir, &g, &mut items);
+        check_profile(p, &dir, &g, &mut items);
     } else if !has_file && source == "none" {
         items.push(warn(
             "No recomplauncher.json in this folder",
@@ -446,11 +442,11 @@ pub fn dev_check(st: State<'_, App>, id: String) -> Res<Report> {
             if source == "release" { "Using your release's file, as recomplauncher.com read it" } else { "Using RecompLauncher's profile for this game" },
             "A recomplauncher.json in your release takes its place.",
         ));
-        level = check_profile(p, &dir, &g, &mut items);
+        check_profile(p, &dir, &g, &mut items);
     }
     let location = embedded.map(|p| p.location).unwrap_or_else(|| file.display().to_string());
     let (flow, caps) = prof.as_ref().filter(|p| p.format == 1).or(used.as_ref()).map(summary).unwrap_or(("", vec![]));
-    Ok(Report { source, file: location, has_file, error, level, flow, caps, items, converted: conv })
+    Ok(Report { source, file: location, has_file, error, flow, caps, items, converted: conv })
 }
 
 /// What "game.check" lets the launcher do with the player's copy.
@@ -502,10 +498,9 @@ fn inside_appimage_item(field: &str, program: &Path, dir: &Path) -> Option<Item>
     ))
 }
 
-/// The checks, top to bottom in the order of the developer guide. Gives back the level reached.
-fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Vec<Item>) -> u8 {
-    let mut level = 0u8;
-    // Level 1: start and game
+/// The checks, top to bottom in the order of the developer guide.
+fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Vec<Item>) {
+    // Start and game
     if !p.inputs.is_empty() {
         match crate::inputs::validate(p) {
             Ok(()) => items.push(ok(format!("{} named setup inputs; multidisc hashing deferred", p.inputs.len()))),
@@ -521,7 +516,6 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
                 let x = &s.program[i];
                 items.push(ok(format!("Play starts {x}{}", if s.args.is_empty() { String::new() } else { format!(" {}", s.args.join(" ")) })));
                 items.extend(inside_appimage_item("start.program", &path, dir));
-                level = 1;
             }
             None => items.push(err(format!("None of \"start.program\" is in this folder: {}", s.program.join(", ")), "The paths start from the top of your release, next to recomplauncher.json.")),
         },
@@ -578,7 +572,7 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
             items.push(warn(format!("Saves: {} isn't there yet", f.display()), "Play once so the game makes it. Check the path if it still isn't there after."));
         }
     }
-    // Level 2: config and settings
+    // Config and settings
     let mut ids = BTreeSet::new();
     for c in &p.config {
         if !["toml", "ini", "json"].contains(&c.format.as_str()) {
@@ -665,18 +659,12 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
             }
         }
     }
-    if level >= 1 && !p.settings.is_empty() {
-        level = 2;
-    }
-    // Level 3: prepare and dumps
+    // Prepare and dumps
     if let Some(pr) = p.prepare.as_ref() {
         match pr.program_in(dir) {
             Some(x) => {
                 items.push(ok(format!("Setup step: {}", x.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default())));
                 items.extend(inside_appimage_item("prepare.program", &x, dir));
-                if level >= 2 {
-                    level = 3;
-                }
             }
             None => items.push(err("None of \"prepare.program\" is in this folder", pr.program.join(", "))),
         }
@@ -695,7 +683,6 @@ fn check_profile(p: &profile::Profile, dir: &Path, g: &Installed, items: &mut Ve
     items.extend(starts_with_item(p));
     items.extend(saves_folder_items(p));
     items.extend(outside_item(p));
-    level
 }
 
 /// `system`: values the launcher can't read as a version, or a graphics API it doesn't know. Those

@@ -2607,14 +2607,6 @@ pub fn ach_toast_done(app: AppHandle) {
 
 // ---------- the game page ----------
 
-#[tauri::command]
-pub async fn ach_access(app: AppHandle, fresh: Option<bool>) -> Res<Value> {
-    if fresh.unwrap_or(false) || ACCESS.load(Ordering::Relaxed) == 0 {
-        check_status(&app).await;
-    }
-    Ok(json!({"allowed": allowed()}))
-}
-
 /// Where this account stands, for the Achievements page: signed in or not, tester, applied,
 /// whether sign-ups are open, the tester terms, and this PC's system for the form.
 #[tauri::command]

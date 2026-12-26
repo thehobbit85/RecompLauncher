@@ -541,7 +541,7 @@ pub async fn apps() -> Res<Value> {
 }
 
 /// Adds an app on the phone to the Library as a game: its own name, and a cover and icon drawn
-/// from its icon (the player can change them like any other game's). Gives its id.
+/// from its icon. Gives its id.
 pub async fn add_app(st: &App, pkg: &str) -> Res<String> {
     let v: Value = call_async("appArt", json!({ "pkg": pkg })).await?;
     let id = format!("{OWN}{pkg}");

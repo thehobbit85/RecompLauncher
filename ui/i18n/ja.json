@@ -2850,7 +2850,6 @@
  "Choose the files this game needs.": "このゲームに必要なファイルを選んでください。",
  "Close running games and stop setup before removing shared keys.": "共有キーを削除する前に、実行中のゲームを閉じてセットアップを停止してください。",
  "Close running games and stop setup before replacing shared keys.": "共有キーを置き換える前に、実行中のゲームを閉じてセットアップを停止してください。",
- "Close the game first to back up and upload its restored save.": "復元したセーブデータをバックアップしてアップロードするには、先にゲームを閉じてください。",
  "Connect your save backup drive before changing the project.": "プロジェクトを変更する前に、セーブデータのバックアップ用ドライブを接続してください。",
  "Copy only if both versions support the same save format.": "両方のバージョンが同じセーブ形式に対応している場合のみコピーしてください。",
  "Copy the newer save": "新しいセーブデータをコピー",

@@ -2850,7 +2850,6 @@
  "Choose the files this game needs.": "이 게임에 필요한 파일을 고르세요.",
  "Close running games and stop setup before removing shared keys.": "공유 키를 제거하기 전에 실행 중인 게임을 닫고 설정을 중지하세요.",
  "Close running games and stop setup before replacing shared keys.": "공유 키를 교체하기 전에 실행 중인 게임을 닫고 설정을 중지하세요.",
- "Close the game first to back up and upload its restored save.": "복원한 저장 데이터를 백업하고 업로드하려면 먼저 게임을 닫으세요.",
  "Connect your save backup drive before changing the project.": "프로젝트를 바꾸기 전에 저장 데이터 백업 드라이브를 연결하세요.",
  "Copy only if both versions support the same save format.": "두 버전이 같은 저장 형식을 지원할 때만 복사하세요.",
  "Copy the newer save": "더 최근 저장 데이터 복사",

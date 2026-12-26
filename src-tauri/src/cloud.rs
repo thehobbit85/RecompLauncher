@@ -2261,17 +2261,6 @@ pub async fn saves_peek(app: AppHandle, id: String) -> Res<Value> {
     Ok(incoming(&state, &list).map(|c| json!(c)).unwrap_or(Value::Null))
 }
 
-fn upload_candidate(dir: &Path, id: &str, g: &Installed, running: bool) -> Res<Option<saves::Copy>> {
-    let s = saves::state(dir, id);
-    let latest = saves::list(dir, id, g).into_iter().next();
-    // The newest local archive can still hold the save from before a restore. During play we
-    // cannot replace it with a current backup, so ask the player to close the game first.
-    if running && latest.as_ref().map(|l| l.hash != s.last_hash).unwrap_or(false) {
-        return Err(Error::Msg("Close the game first to back up and upload its restored save.".into()));
-    }
-    Ok(newest_unsent(dir, id, g))
-}
-
 /// The newest copy, if it's the current save and the cloud doesn't have it. After a restore the
 /// newest archive can be the save the player replaced: sending it would make it the cloud's newest.
 /// It can also be what a restore found in a folder the game doesn't use anymore. While the note names
@@ -2286,56 +2275,6 @@ fn newest_unsent(dir: &Path, id: &str, g: &Installed) -> Option<saves::Copy> {
         return None;
     }
     Some(latest)
-}
-
-/// Upload Now, from a game's Saves tab: the current save copied (when the game isn't running)
-/// and sent up straight away, and any copies still waiting with it. Asked now, even while the
-/// launcher is leaving the website alone after trouble. Then what the tab shows.
-#[tauri::command]
-pub async fn saves_upload_now(app: AppHandle, id: String) -> Res<Value> {
-    let st = app.state::<App>();
-    folder_free(&st, &id)?;
-    let g = game(&st, &id)?;
-    if g.cloud != Some(true) || !signed_in(&st.dir) {
-        return Err(Error::Msg("Turn on cloud saves for this game first.".into()));
-    }
-    let running = st.running.lock().unwrap().contains_key(&id);
-    let r: Res<()> = crate::net::now(async {
-        {
-            let _busy = busy().await?;
-            // A fresh copy of what's there now (a running game's saves wait until it closes).
-            if !running {
-                let spots = spots_of(&st, &id, &g);
-                reach(&spots, &g).await?;
-                let (dir, id2, g2) = (st.dir.clone(), id.clone(), g.clone());
-                blocking(move || saves::backup(&dir, &id2, &spots, &g2)).await??;
-            }
-            if let Some(l) = upload_candidate(&st.dir, &id, &g, running)? {
-                if let Err(e) = upload(&app, &id, &l.name).await {
-                    // It waits, and goes when the site answers again (once: no more tries now).
-                    if !e.to_string().starts_with("This save is too big") {
-                        let mut s = saves::state(&st.dir, &id);
-                        s.pending = Some(l.name.clone());
-                        saves::set_state(&st.dir, &id, &s);
-                    }
-                    return Err(e);
-                }
-            }
-        }
-        // It went up: the other games' waiting copies go too.
-        upload_pending(&app).await;
-        Ok(())
-    })
-    .await;
-    crate::trail::note(format!("Cloud saves: Upload Now for {id}: {}", match &r { Ok(()) => "done".to_string(), Err(e) => e.to_string() }));
-    if matches!(r, Err(Error::Net(_))) && !paused() {
-        retry_pending_later(&app);
-    }
-    match r {
-        Ok(()) => crate::net::now(saves_info(app.clone(), id)).await,
-        Err(Error::Net(_)) => Err(Error::Msg(format!("The website still can't be reached. Your saves are safe on this PC and go up when it's back. See {STATUS_PAGE} for whether it's on our side."))),
-        Err(e) => Err(e),
-    }
 }
 
 /// Check Again (a game's Saves tab, or Retry on the Account screen): the website asked straight
@@ -3641,12 +3580,12 @@ mod sync_tests {
         let chosen = saves::backup(&app, "g", &spots, &game).unwrap().unwrap();
         std::fs::write(&path, "superseded save").unwrap();
         let previous = saves::backup(&app, "g", &spots, &game).unwrap().unwrap();
-        assert_eq!(upload_candidate(&app, "g", &game, true).unwrap().unwrap().hash, previous.hash);
+        assert_eq!(newest_unsent(&app, "g", &game).unwrap().hash, previous.hash);
         saves::restore(&app, "g", &saves::dir_of(&app, "g", &game).join(&chosen.name), &spots, &game).unwrap();
-        assert!(matches!(upload_candidate(&app, "g", &game, true), Err(Error::Msg(_))), "ask the player to close the game rather than upload the superseded save");
-        // Closing the game makes a current backup; Upload Now can then send the chosen save.
+        assert!(newest_unsent(&app, "g", &game).is_none(), "the superseded save must not be uploaded");
+        // Closing the game makes a current backup, which can be sent.
         saves::backup(&app, "g", &spots, &game).unwrap().unwrap();
-        assert_eq!(upload_candidate(&app, "g", &game, false).unwrap().unwrap().hash, chosen.hash);
+        assert_eq!(newest_unsent(&app, "g", &game).unwrap().hash, chosen.hash);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -3670,7 +3609,7 @@ mod sync_tests {
         saves::set_state(&app, "g", &state);
         std::fs::remove_file(&path).unwrap();
         assert!(saves::backup(&app, "g", &spots, &game).unwrap().is_none());
-        assert!(upload_candidate(&app, "g", &game, false).unwrap().is_none());
+        assert!(newest_unsent(&app, "g", &game).is_none());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
