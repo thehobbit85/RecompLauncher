@@ -470,6 +470,8 @@ const STEAM_VARS: [&str; 8] = [
     "RL_STEAM_OVERLAY", "SteamAppId", "SteamGameId", "SteamOverlayGameId", "SteamClientLaunch",
     "SteamEnv", "STEAM_COMPAT_CLIENT_INSTALL_PATH", "ENABLE_VK_LAYER_VALVE_steam_overlay_1",
 ];
+/// Where the names that say which game Steam started end in `STEAM_VARS`.
+const STEAM_IDENTITY_END: usize = 6;
 const STEAM_ARG: &str = "--steam-launch=";
 
 fn steam_launch_from(get: &dyn Fn(&str) -> Option<String>) -> Option<SteamLaunch> {
@@ -477,7 +479,7 @@ fn steam_launch_from(get: &dyn Fn(&str) -> Option<String>) -> Option<SteamLaunch
         get(k).filter(|v| !v.is_empty() && !v.contains('\0')).map(|v| (k.to_string(), v))
     }).collect();
     // A graphics override alone doesn't make this a Steam shortcut.
-    STEAM_VARS[..6].iter().any(|k| launch.contains_key(*k)).then_some(launch)
+    STEAM_VARS[..STEAM_IDENTITY_END].iter().any(|k| launch.contains_key(*k)).then_some(launch)
 }
 
 /// Started by Steam (a Steam shortcut), going by Steam's launch variables.
@@ -509,16 +511,21 @@ pub fn play_handoff_args(args: &[String], get: &dyn Fn(&str) -> Option<String>) 
 }
 
 /// A game started from a Steam shortcut gets Steam's identity and overlay back (the launcher
-/// itself runs without the overlay). A handed-off context applies to this child only.
+/// itself runs without the overlay). A handed-off context applies to this child only. A Windows
+/// game gets the identity alone: Proton keeps the Steam folder it was given, and no overlay.
 #[cfg(any(target_os = "linux", all(test, unix)))]
-pub fn steam_overlay_for_game(c: &mut tokio::process::Command, launch: Option<&SteamLaunch>) {
+pub fn steam_overlay_for_game(c: &mut tokio::process::Command, launch: Option<&SteamLaunch>, through_proton: bool) {
+    let handed_over = if through_proton { &STEAM_VARS[1..STEAM_IDENTITY_END] } else { &STEAM_VARS[1..] };
     if let Some(launch) = launch {
-        for k in &STEAM_VARS[1..] {
+        for k in handed_over {
             match launch.get(*k) {
                 Some(v) => c.env(k, v),
                 None => c.env_remove(k),
             };
         }
+    }
+    if through_proton {
+        return;
     }
     let inherited = || std::env::var("RL_STEAM_OVERLAY").ok();
     let Some(overlay) = launch.map(|s| s.get("RL_STEAM_OVERLAY").cloned()).unwrap_or_else(inherited).filter(|o| !o.trim().is_empty()) else { return };
@@ -611,7 +618,7 @@ mod tests {
         let launch = steam_launch_from_args(&args).expect("Steam context must survive a single-instance handoff");
         let mut game = tokio::process::Command::new("game");
         game.env("LD_PRELOAD", "/user/libextra.so").env("SteamAppId", "old").env("SteamOverlayGameId", "old");
-        steam_overlay_for_game(&mut game, Some(&launch));
+        steam_overlay_for_game(&mut game, Some(&launch), false);
         let env: HashMap<_, _> = game.as_std().get_envs().map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|s| s.to_string_lossy().into_owned()))).collect();
         assert_eq!(env["LD_PRELOAD"], Some(format!("/user/libextra.so {}", overlay.display())));
         assert_eq!(env["SteamAppId"].as_deref(), Some("123"));
@@ -627,8 +634,8 @@ mod tests {
         default_layer.remove("ENABLE_VK_LAYER_VALVE_steam_overlay_1");
         let mut clean = tokio::process::Command::new("game");
         clean.env_remove("LD_PRELOAD");
-        steam_overlay_for_game(&mut clean, Some(&default_layer));
-        steam_overlay_for_game(&mut clean, Some(&default_layer));
+        steam_overlay_for_game(&mut clean, Some(&default_layer), false);
+        steam_overlay_for_game(&mut clean, Some(&default_layer), false);
         let env: HashMap<_, _> = clean.as_std().get_envs().map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|s| s.to_string_lossy().into_owned()))).collect();
         assert_eq!(env["LD_PRELOAD"].as_deref(), overlay.to_str());
         assert_eq!(env["ENABLE_VK_LAYER_VALVE_steam_overlay_1"].as_deref(), Some("1"));
@@ -636,6 +643,24 @@ mod tests {
         let desktop = play_handoff_args(&["launcher".into(), "--play".into(), "another".into()], &|_| None);
         assert!(steam_launch_from_args(&desktop).is_none());
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_windows_game_gets_the_steam_identity_of_its_shortcut() {
+        let launch = SteamLaunch::from([
+            ("SteamGameId".to_string(), "456".to_string()),
+            ("STEAM_COMPAT_CLIENT_INSTALL_PATH".to_string(), "/shortcut/Steam".to_string()),
+            ("RL_STEAM_OVERLAY".to_string(), "/steam/ubuntu12_64/gameoverlayrenderer.so".to_string()),
+        ]);
+        let mut proton = tokio::process::Command::new("proton");
+        proton.env("STEAM_COMPAT_CLIENT_INSTALL_PATH", "/protons/Steam").env("SteamAppId", "the launcher's own");
+        steam_overlay_for_game(&mut proton, Some(&launch), true);
+        let env: HashMap<_, _> = proton.as_std().get_envs().map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|s| s.to_string_lossy().into_owned()))).collect();
+        assert_eq!(env["SteamGameId"].as_deref(), Some("456"));
+        assert_eq!(env["SteamAppId"], None);
+        assert_eq!(env["STEAM_COMPAT_CLIENT_INSTALL_PATH"].as_deref(), Some("/protons/Steam"));
+        assert!(!env.contains_key("LD_PRELOAD"));
     }
 
     #[test]

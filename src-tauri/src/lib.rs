@@ -4799,9 +4799,7 @@ fn start_game_with_monitor_context(
     // Started from a Steam shortcut: Steam's overlay goes back for the game, so Steam Link and
     // Remote Play can stream its window.
     #[cfg(target_os = "linux")]
-    if !proton::needed_for(&exe) {
-        sysenv::steam_overlay_for_game(&mut cmd, from.steam.as_ref());
-    }
+    sysenv::steam_overlay_for_game(&mut cmd, from.steam.as_ref(), proton::needed_for(&exe));
     cmd.args(&args).current_dir(&cwd).kill_on_drop(false);
     // What the game prints, kept for this start: a game that closes right away usually says why
     // there, and the crash report takes it along.
