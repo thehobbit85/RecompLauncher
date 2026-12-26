@@ -4108,6 +4108,7 @@
  "That isn't something you can change.": "ส่วนนี้เปลี่ยนไม่ได้",
  "That picture isn't there any more.": "รูปนั้นไม่อยู่แล้ว",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "ตอนนี้เชื่อมต่อคลาวด์ไม่ได้ จึงแสดงเฉพาะสำเนาในพีซีเครื่องนี้",
+ "Too big, so not in these copies: {what}": "ใหญ่เกินไป จึงไม่อยู่ในสำเนาเหล่านี้: {what}",
  "The last upload didn't go through": "การอัปโหลดล่าสุดไม่สำเร็จ",
  "The launcher can't read it.": "ตัวเปิดเกมอ่านไม่ได้",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "ตัวเปิดเกมเข้าถึงเซฟของเกมนี้ไม่ได้ ลองอีกครั้งในอีกสักครู่",

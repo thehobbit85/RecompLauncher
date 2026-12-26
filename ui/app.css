@@ -3350,6 +3350,7 @@ body.light .set-row .k .svm-other{color:#6a4bc9}
 body.light .svh-row{--ok:#127a45}
 .svh-row.cur{margin:0 -14px;padding-left:14px;padding-right:14px;border-radius:12px;border-bottom-color:transparent;background:color-mix(in srgb,var(--ok) 9%,transparent);box-shadow:inset 3px 0 0 var(--ok)}
 .card-h+.svh-row.cur{padding-top:16px}
+.set-note+.svh-row.cur{margin-top:12px}
 .svh-cur{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--ok)}
 /* The cloud save Play brings in by itself: said where Restore would be, in the cyan of a sync. */
 .svh-next{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--cyan)}

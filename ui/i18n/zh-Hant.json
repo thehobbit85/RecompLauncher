@@ -4108,6 +4108,7 @@
  "That isn't something you can change.": "這項無法變更。",
  "That picture isn't there any more.": "那張圖片已經不在了。",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "目前無法連上雲端，所以只列出這台電腦上的副本。",
+ "Too big, so not in these copies: {what}": "太大，所以不在這些副本中：{what}",
  "The last upload didn't go through": "上次上傳沒有成功",
  "The launcher can't read it.": "啟動器無法讀取它。",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "啟動器無法存取這款遊戲的存檔。請稍後再試。",

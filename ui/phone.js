@@ -856,9 +856,11 @@
     const local = info.local || [], cloud = (info.cloud || []).filter(() => (S.account || {}).signedIn);
     // Without a word, a cloud that couldn't be asked looks like one without copies.
     const away = info.offline ? `<p class="ph-mut" style="margin-top:14px">${esc(t('Cloud saves can\'t be reached right now.'))}</p>` : '';
+    const missing = leftOutText(info);
+    const leftOut = missing ? `<p class="ph-mut" style="margin-top:14px;overflow-wrap:anywhere">${esc(missing)}</p>` : '';
     const body = (local.length ? `<p class="ph-eyebrow">${esc(t('On This Phone'))}</p>${local.map((c) => line(c, false)).join('')}` : '')
       + (cloud.length ? `<p class="ph-eyebrow" style="margin-top:14px">${esc(t('Cloud Saves'))}</p>${cloud.map((c) => line(c, true)).join('')}` : '')
-      + away + (!local.length && !cloud.length && !away ? `<p class="ph-mut">${esc(t('No copies yet. One is made after you play.'))}</p>` : '');
+      + away + leftOut + (!local.length && !cloud.length && !away ? `<p class="ph-mut">${esc(t('No copies yet. One is made after you play.'))}</p>` : '');
     paint(el.sheet, '<div class="ph-grab"></div>' + sheetHead(a) + body);
   }
   function restoreAsk(b) {

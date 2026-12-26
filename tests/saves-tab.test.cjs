@@ -50,6 +50,8 @@ function tab(S) {
     ${block(account, 'function historyRow(')}
     ${block(account, 'function historyShown(')}
     ${block(account, 'function historyToggle(')}
+    ${line(account, 'const LEFT_OUT_NAMED = ')}
+    ${block(account, 'function leftOutText(')}
     ${block(account, 'function historyCard(')}
     ${block(account, 'function whereCard(')}
     ${block(account, 'function spotRow(')}
@@ -379,4 +381,14 @@ test('the newer save can be synced now with Sync Now, on the desktop and in Big 
 
 test('Big Picture gives the save coming in no Restore either', () => {
   assert.match(tv, /const act = r\.current \|\| r\.incoming \? '' :/);
+});
+
+// A file too big to be copied is missing from every copy: said beside them, before one is put back.
+test('what was too big for the copies is named beside them', () => {
+  assert.match(history({ local: [local(100, 'a')], leftOut: ['world.dat'] }), /Too big, so not in these copies: world\.dat</);
+  assert.doesNotMatch(history({ local: [local(100, 'a')], leftOut: [] }), /Too big/);
+});
+
+test('only the first few of many are named', () => {
+  assert.match(history({ leftOut: ['1.dat', '2.dat', '3.dat', '4.dat'] }), /copies: 1\.dat, 2\.dat, 3\.dat, …</);
 });

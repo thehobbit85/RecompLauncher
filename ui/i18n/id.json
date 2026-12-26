@@ -4108,6 +4108,7 @@
  "That isn't something you can change.": "Itu bukan sesuatu yang bisa kamu ubah.",
  "That picture isn't there any more.": "Gambar itu sudah tidak ada.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "Cloud tidak bisa dijangkau sekarang, jadi hanya salinan di PC ini yang ditampilkan.",
+ "Too big, so not in these copies: {what}": "Terlalu besar, jadi tidak ada di salinan ini: {what}",
  "The last upload didn't go through": "Unggahan terakhir tidak berhasil",
  "The launcher can't read it.": "Launcher tidak bisa membacanya.",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "Launcher tidak bisa menjangkau save game ini. Coba lagi sebentar lagi.",

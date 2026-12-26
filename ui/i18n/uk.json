@@ -4108,6 +4108,7 @@
  "That isn't something you can change.": "Це не можна змінити.",
  "That picture isn't there any more.": "Цього зображення більше немає.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "Хмара зараз недоступна, тому показано лише копії на цьому комп'ютері.",
+ "Too big, so not in these copies: {what}": "Завеликий розмір, тому цього немає в копіях: {what}",
  "The last upload didn't go through": "Останнє завантаження не вдалося",
  "The launcher can't read it.": "Лаунчер не може це прочитати.",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "Лаунчеру не вдалося дістатися до збережень цієї гри. Спробуй ще раз за хвилину.",

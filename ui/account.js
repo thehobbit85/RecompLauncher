@@ -557,6 +557,15 @@ function historyToggle(id, rows, more) {
   return null;
 }
 
+// What the copies don't have because it's too big for them, so it isn't first missed when one is
+// put back. Named, up to a few. Shared with Big Picture and the phone.
+const LEFT_OUT_NAMED = 3;
+function leftOutText(s) {
+  const all = s.leftOut || [];
+  if (!all.length) return '';
+  const more = all.length > LEFT_OUT_NAMED ? ', …' : '';
+  return tf('Too big, so not in these copies: {what}', { what: all.slice(0, LEFT_OUT_NAMED).join(', ') + more });
+}
 function historyCard(id, s, g, unknown) {
   const rows = saveHistory(s);
   const shown = historyShown(id, rows);
@@ -571,9 +580,11 @@ function historyCard(id, s, g, unknown) {
   const emptyText = unknown ? t('No backups yet.') : g.last_played ? t('No saves found yet. If it saves somewhere unusual, its developer can say where in recomplauncher.json.') : t('Play it once and its saves are copied here after.');
   const list = rows.length ? shown.map((r) => historyRow(id, r, s)).join('') : `<p class="set-empty">${esc(emptyText)}</p>`;
   const offline = s.cloudOn === true && s.offline ? `<p class="set-note">${esc(t('The cloud can\'t be reached right now, so only the copies on this PC are listed.'))}</p>` : '';
+  const missing = leftOutText(s);
+  const leftOut = missing ? `<p class="set-note" style="overflow-wrap:anywhere">${esc(missing)}</p>` : '';
   const toggle = historyToggle(id, rows, more);
   const toggleBtn = toggle ? `<button type="button" class="btn sm svh-more" data-act="${toggle.more ? 'saves-more' : 'saves-less'}" data-id="${esc(id)}">${esc(toggle.label)}</button>` : '';
-  return `<div class="card"><div class="card-h"><h3>${esc(t('Save History'))}</h3><span class="acts">${acts}</span></div>${offline}${list}${toggleBtn}</div>`;
+  return `<div class="card"><div class="card-h"><h3>${esc(t('Save History'))}</h3><span class="acts">${acts}</span></div>${offline}${leftOut}${list}${toggleBtn}</div>`;
 }
 
 // Sharing saves between its versions, for a game with more than one. Cloud saves on or off is in

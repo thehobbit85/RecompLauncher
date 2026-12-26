@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const phone = fs.readFileSync(path.join(__dirname, '..', 'ui/phone.js'), 'utf8');
+const account = fs.readFileSync(path.join(__dirname, '..', 'ui/account.js'), 'utf8');
+const leftOut = account.match(/^const LEFT_OUT_NAMED[\s\S]*?^\}$/m)[0];
 const source = phone.match(/^ {2}async function copiesSheet\(id, pick\) \{[\s\S]*?^ {2}\}$/m)[0];
 
 const NOT_REACHED = 'Cloud saves can\'t be reached right now.';
@@ -18,9 +20,9 @@ async function sheetFor(info) {
     P, S: { account: { signedIn: true } }, el: { sheet: {} },
     appOf: (id) => ({ id, name: 'Example' }), sheet: () => {}, sheetHead: () => '', closeSheet: () => {},
     fail: (e) => { throw e; }, invoke: async () => info, paint: (_, html) => { drawn = html; },
-    esc: String, t: (s) => s, ic: () => '', agoCap: String, fmtB: String,
+    esc: String, t: (s) => s, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]), ic: () => '', agoCap: String, fmtB: String,
   };
-  const copiesSheet = new Function(...Object.keys(with_), `${source} return copiesSheet;`)(...Object.values(with_));
+  const copiesSheet = new Function(...Object.keys(with_), `${leftOut} ${source} return copiesSheet;`)(...Object.values(with_));
   await copiesSheet('example');
   return drawn;
 }
@@ -41,4 +43,9 @@ test('a game with no copies anywhere still says so', async () => {
   const html = await sheetFor({ local: [], cloud: [], offline: false });
   assert.ok(html.includes(NONE));
   assert.ok(!html.includes(NOT_REACHED));
+});
+
+test('what was too big for the copies is named', async () => {
+  const html = await sheetFor({ local: [{ name: '1.zip', when: 1, size: 1 }], cloud: null, leftOut: ['world.dat'] });
+  assert.ok(html.includes('Too big, so not in these copies: world.dat'));
 });
