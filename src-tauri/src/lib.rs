@@ -11036,8 +11036,9 @@ fn net_state() -> Value {
     json!({ "offline": net::offline(), "busy": net::busy() })
 }
 
-/// The site answered again after being Offline: the list asked for again (Discover and game
-/// links see what's new) and saves waiting to go up are sent.
+/// The site answered again after being Offline, or after a request that couldn't connect: the list
+/// asked for again (Discover and game links see what's new, the window asks who's signed in) and
+/// saves waiting to go up are sent.
 fn back_online(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -14844,18 +14845,16 @@ pub fn run() {
             net::init(app.handle());
             let _ = ON_UNSAVED.set(on_unsaved);
             net::on_back(back_online);
-            // While Offline, the site is asked again once its rest is over (five minutes at most,
-            // 15 to 20 seconds when it couldn't connect at all), so the mark clears by itself
-            // within seconds of the site, or the connection, being back.
+            // While Offline, or after a request that couldn't connect at all, the site is asked again
+            // once its rest is over (five minutes at most, 15 to 20 seconds when it couldn't connect),
+            // so the mark clears by itself within seconds of the site, or the connection, being back.
             {
                 let app = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     loop {
                         tokio::time::sleep(std::time::Duration::from_secs(10)).await;
-                        if net::offline() {
-                            let http = app.state::<App>().http.clone();
-                            net::probe(&http).await;
-                        }
+                        let http = app.state::<App>().http.clone();
+                        net::probe(&http).await;
                     }
                 });
             }

@@ -1459,6 +1459,9 @@ window.accountAct = async (act, el) => {
 };
 
 T.event.listen('account', ({ payload }) => { if (payload && payload.signedIn === false) { S.account = { signedIn: false }; S.saves = {}; forgetSaveStatus(); renderAccountBits(); } else loadAccount(true); });
+// A new list came in, so the website can be reached: an account still marked offline (asked about
+// before the network was up, say) is asked about again, and its saved list and play time follow.
+T.event.listen('catalog-fresh', () => { if (S.account && S.account.signedIn && S.account.offline) loadAccount(true); });
 T.event.listen('saves', ({ payload }) => {
   if (S.view === 'saves') loadSavesAll();
   const sid = payload && idOnPage(payload.id);

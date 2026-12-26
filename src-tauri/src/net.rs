@@ -98,6 +98,8 @@ impl Failed {
 
 static GATES: Mutex<Option<HashMap<String, Gate>>> = Mutex::new(None);
 static OFFLINE: AtomicBool = AtomicBool::new(false);
+/// A request to the site couldn't connect, and nothing has come from it since.
+static NO_LINK: AtomicBool = AtomicBool::new(false);
 /// The server answered, but with trouble (a 5xx or 429): it's busy, not this PC offline.
 static BUSY: AtomicBool = AtomicBool::new(false);
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -115,6 +117,13 @@ pub fn app() -> Option<&'static AppHandle> {
 /// Is the server resting (it had trouble and isn't being asked right now)?
 pub fn offline() -> bool {
     OFFLINE.load(Ordering::Relaxed)
+}
+
+/// Whether the site is asked again by itself once its rest is over (see probe): while Offline, and
+/// after a single request that couldn't connect, which is no reason to say Offline yet: a launcher
+/// started with the PC, before its Wi-Fi was up, had asked for everything just that once.
+fn asked_again() -> bool {
+    offline() || NO_LINK.load(Ordering::Relaxed)
 }
 
 /// While resting: was it the server saying it's busy (it answered 5xx or 429), rather than no
@@ -213,7 +222,8 @@ pub fn trouble_status(code: u16) -> bool {
     matches!(code, 403 | 408 | 429) || (500..600).contains(&code)
 }
 
-/// Called once each time the site comes back after being Offline (lib.rs asks for the list again).
+/// Called once each time the site comes back after it had to be asked again by itself (see
+/// asked_again): lib.rs asks for the list again.
 static ON_BACK: OnceLock<fn(&AppHandle)> = OnceLock::new();
 
 pub fn on_back(f: fn(&AppHandle)) {
@@ -230,21 +240,16 @@ fn set_offline(v: bool, answered: bool, because: &str) {
         }
         if let Some(app) = APP.get() {
             let _ = app.emit("net", serde_json::json!({ "offline": v, "busy": v && answered }));
-            if was && !v {
-                if let Some(f) = ON_BACK.get() {
-                    f(app);
-                }
-            }
         }
     }
 }
 
-/// While Offline: once the site's rest is over, one quick question to it (the list's headers,
-/// nothing downloaded). An answer clears Offline by itself, with nothing for the player to do;
+/// While the site is asked again by itself: once its rest is over, one quick question to it (the
+/// list's headers, nothing downloaded). An answer clears Offline, with nothing for the player to do;
 /// no answer rests it again (five minutes at most, 15 to 20 seconds when it couldn't connect).
 pub async fn probe(http: &reqwest::Client) -> bool {
     let url = format!("{}/pc-catalog.json", base());
-    if !offline() || wait_left(&url) > 0 {
+    if !asked_again() || wait_left(&url) > 0 {
         return false;
     }
     matches!(send(http.head(&url).timeout(QUICK), &url, false).await, Ok(r) if !trouble_status(r.status().as_u16()))
@@ -287,7 +292,12 @@ fn went_well(url: &str) {
         }
         // Keep the indicator and its event ordered with the gate transition on other threads.
         if is_api(&h) {
+            let back = asked_again();
+            NO_LINK.store(false, Ordering::Relaxed);
             set_offline(false, false, "");
+            if let (true, Some(app), Some(f)) = (back, APP.get(), ON_BACK.get()) {
+                f(app);
+            }
         }
     }
 }
@@ -390,6 +400,9 @@ fn went_badly_as(url: &str, after: Option<u64>, started: Mark, kind: Failed, why
             secs = gate.until.map(|u| u.saturating_duration_since(Mark::now()).as_secs()).unwrap_or(secs);
         } else {
             gate.until = Some(until);
+        }
+        if is_api(&k) && kind == Failed::NoLink {
+            NO_LINK.store(true, Ordering::Relaxed);
         }
         // One hiccup does not mean Offline. Publish this while the gate is still locked so a
         // successful recovery cannot be followed by an older failure's delayed indicator update.
@@ -800,6 +813,29 @@ mod tests {
         went_well(&list);
         assert!(!offline());
         assert!(!resting(&list, false));
+    }
+
+    #[test]
+    fn a_single_request_that_could_not_connect_is_followed_up() {
+        let _one = SITE.lock().unwrap_or_else(|e| e.into_inner());
+        let list = format!("{}/pc-catalog.json", base());
+        went_well(&list);
+        assert!(!asked_again());
+        went_badly_as(&list, None, Mark::now(), Failed::NoLink, "couldn't connect");
+        assert!(!offline(), "one hiccup isn't Offline");
+        assert!(asked_again(), "what it left undone is made up for once the connection is there");
+        went_well(&list);
+        assert!(!asked_again());
+    }
+
+    #[test]
+    fn a_single_answer_that_was_no_use_is_not_followed_up() {
+        let _one = SITE.lock().unwrap_or_else(|e| e.into_inner());
+        let list = format!("{}/pc-catalog.json", base());
+        went_well(&list);
+        went_badly_as(&list, None, Mark::now(), Failed::NoAnswer, NOT_ASKED);
+        assert!(!asked_again(), "the site did get this one: it isn't asked more than before");
+        went_well(&list);
     }
 
     #[test]
