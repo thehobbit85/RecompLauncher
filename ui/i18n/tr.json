@@ -4366,5 +4366,7 @@
  "Downloaded": "İndirildi",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Oyunu kapatmak için kumandanda View + B'ye 2 saniye basılı tut. Kaydetmediğin her şey kaybolur.",
  "Install Straight into a Folder…": "Doğrudan Bir Klasöre Yükle…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Yalnızca bu oyun için olan boş bir klasör seç. Zaten bir klasörde bulunan recomp'u Kurulu olanı bul ile ekleyebilirsin."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Yalnızca bu oyun için olan boş bir klasör seç. Zaten bir klasörde bulunan recomp'u Kurulu olanı bul ile ekleyebilirsin.",
+ "Closing the game": "Oyunu kapatma",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "Kontrolcüde View + B'yi (PlayStation'da Create + Daire) 2 saniye basılı tutun."
 }

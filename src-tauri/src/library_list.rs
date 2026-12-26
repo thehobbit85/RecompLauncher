@@ -78,7 +78,7 @@ fn choices(entry: &Value, rels: &[Release], tag: &str, os: &str) -> Value {
     let fits = |r: &Release| crate::can_install(Some(entry), r, os);
     let wanted = at(tag).filter(|i| fits(&rels[*i]));
     let store = crate::catalog_tag_for(entry, os).and_then(|t| at(&t));
-    let usual = catalog::latest(rels).and_then(|n| crate::release_to_install(None, &crate::store_pick(entry, os, rels), rels, n, fits).ok());
+    let usual = catalog::latest(rels).and_then(|n| crate::release_to_install(None, false, &crate::store_pick(entry, os, rels), rels, n, fits).ok());
     json!({
         "there": wanted.is_some(),
         "checking": wanted.zip(store).is_some_and(|(w, s)| w < s),

@@ -4366,5 +4366,7 @@
  "Downloaded": "已下载",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "在手柄上按住 View + B 2 秒即可关闭游戏。未保存的内容将会丢失。",
  "Install Straight into a Folder…": "直接安装到文件夹…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "请选择一个只给这款游戏用的空文件夹。已经放在文件夹里的重编译游戏，可以用“查找已安装的”添加。"
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "请选择一个只给这款游戏用的空文件夹。已经放在文件夹里的重编译游戏，可以用“查找已安装的”添加。",
+ "Closing the game": "关闭游戏",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "按住手柄上的 View + B（PlayStation 上为 Create + 圆圈键）2 秒。"
 }

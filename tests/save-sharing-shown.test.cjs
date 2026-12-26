@@ -18,7 +18,7 @@ const context = (info) => vm.createContext({
   S: { library: {}, running: new Set() }, TV: { saves: { g: info } },
   libAppOf: () => ({ name: 'Hopper' }), tf: (x) => x, svg: () => '', backdrop: () => '', gameBar: () => '',
   pageHead: () => '', region: (x) => x, hints: () => '', saveHistory: () => [], historyShown: () => [],
-  historyToggle: () => null, savesStatusItem: () => '', savesUnknownItem: () => '', savesSpotItem: () => '',
+  historyToggle: () => null, savesStatusItem: () => '', savesUnknownItem: () => '', savesSpotItem: () => '', leftOutText: () => '',
   overrideOn: () => false, SAVES_UNKNOWN: '',
 });
 const texts = ['SHARE_SAVES', 'SHARE_SAVES_HELP', 'SHARE_SAVES_CANT', 'savesUnknown'].map(line).join('\n');

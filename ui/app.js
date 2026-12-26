@@ -13712,6 +13712,7 @@ const NOTICE_WORDS = [
   N_('New recomp for a game you own'), N_('{name} is out, and you already have {game}.'),
   N_('New recomps for games you own: {n}'), N_('{name} and more are out.'),
   N_('Quick menu'), N_('Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play.'),
+  N_('Closing the game'), N_('Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.'),
   N_('Screenshot saved'), N_('In {name}\'s gallery'), N_('Screenshot didn\'t work'),
   N_('Getting the shader ready'), N_('Once, for the shader you picked. The game starts in a moment.'), N_('The shader is off this time'),
   N_('{name} is still setting up ({pct}%). RecompLauncher keeps going in the tray.'),

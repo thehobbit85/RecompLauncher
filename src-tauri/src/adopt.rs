@@ -1195,7 +1195,7 @@ pub(crate) fn change_project(st: &App, old: &str, project: &str, cat: &Value) ->
         crate::trail::note(format!("{new}: its save copies and backups stayed where they were ({err})"));
     }
     // An update that waited is the old project's.
-    if let Some(home) = g.path.parent() {
+    if let Some(home) = g.home() {
         install::clear_waiting(home, old, None);
     }
     Ok(next)

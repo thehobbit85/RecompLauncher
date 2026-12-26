@@ -4366,5 +4366,7 @@
  "Downloaded": "ดาวน์โหลดแล้ว",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "กด View + B ค้างไว้บนคอนโทรลเลอร์ 2 วินาทีเพื่อปิดเกม สิ่งที่ยังไม่ได้เซฟจะหายไป",
  "Install Straight into a Folder…": "ติดตั้งลงในโฟลเดอร์โดยตรง…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "เลือกโฟลเดอร์ว่างที่ใช้สำหรับเกมนี้เท่านั้น Recomp ที่คุณมีอยู่ในโฟลเดอร์แล้วเพิ่มได้ด้วยค้นหาที่ติดตั้งไว้"
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "เลือกโฟลเดอร์ว่างที่ใช้สำหรับเกมนี้เท่านั้น Recomp ที่คุณมีอยู่ในโฟลเดอร์แล้วเพิ่มได้ด้วยค้นหาที่ติดตั้งไว้",
+ "Closing the game": "การปิดเกม",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "กด View + B บนคอนโทรลเลอร์ค้างไว้ (Create + วงกลม บน PlayStation) 2 วินาที"
 }

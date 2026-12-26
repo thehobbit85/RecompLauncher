@@ -15,7 +15,7 @@ const GAMES = [{ id: 'one', name: 'One' }, { id: 'two', name: 'Two' }, { id: 'th
 function library() {
   const c = vm.createContext({
     S: { os: 'windows', library: { pack: { id: 'pack', name: 'Pack' }, solo: { id: 'solo', name: 'Solo' }, }, gameSets: { pack: { games: GAMES } }, settings: { ui: {} } },
-    window: {}, t: (s) => s, esc: String, toast: () => {}, render: () => {},
+    window: {}, t: (s) => s, esc: String, toast: () => {}, render: () => {}, canCollect: () => false,
   });
   c.saveUi = async (patch) => { Object.assign(c.S.settings.ui, patch); };
   vm.runInContext(`${games}\nexpandLib()`, c);

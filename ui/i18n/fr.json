@@ -4366,5 +4366,7 @@
  "Downloaded": "Téléchargée",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Maintenez View + B sur votre manette pendant 2 secondes pour quitter le jeu. Tout ce qui n'est pas sauvegardé sera perdu.",
  "Install Straight into a Folder…": "Installer directement dans un dossier…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Choisissez un dossier vide réservé à ce jeu. Un recomp que vous avez déjà dans un dossier s'ajoute avec Localiser l’installation."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Choisissez un dossier vide réservé à ce jeu. Un recomp que vous avez déjà dans un dossier s'ajoute avec Localiser l’installation.",
+ "Closing the game": "Quitter le jeu",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "Maintenez View + B sur une manette (Create + rond sur PlayStation) pendant 2 secondes."
 }

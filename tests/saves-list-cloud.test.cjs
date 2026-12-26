@@ -20,7 +20,7 @@ function lists(state, more = {}) {
     S: { savesAll: saves, account: { signedIn: state !== 'signed-out' }, library: { game: { name: 'Game' } }, running: new Set() },
     TV: { savesAll: saves }, window: {}, T: { core: {} }, byId: () => ({ id: 'game', name: 'Game' }),
     N_: (s) => s, t: (s) => s, tf, tn: (n, one, many) => tf(n === 1 ? one : many, { n }), esc: String,
-    fmtB: (n) => `${n} B`, ago: () => 'today', whenText: () => 'today', savesHead: () => '', CARD_ICON: '', CLOUD_ICON: '',
+    fmtB: (n) => `${n} B`, ago: () => 'today', whenText: () => 'today', savesHead: () => '', saveCopies: () => 5, saveCopiesRow: () => '', CARD_ICON: '', CLOUD_ICON: '',
     backdrop: () => '', gameBar: () => '', region: (s) => s, pageHead: () => '', hints: () => '', ic: () => '',
   };
   const code = [words, ...['blocks', 'rootCard', 'noSavesLine', 'pageSaves'].map((n) => fn(account, n)), fn(tv, 'pageSavesAll', '  '), fn(phone, 'svBadge', '  ')].join('\n');

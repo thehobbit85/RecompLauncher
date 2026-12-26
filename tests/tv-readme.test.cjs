@@ -16,7 +16,7 @@ function world(readme = async () => '# Sky') {
   const c = vm.createContext({
     S: { library: { mine: { id: 'mine', name: 'Mine', local: true, path: '/g/mine' } }, setup: {}, mods: {}, running: new Set(), jobs: {}, uninstalling: new Set(), os: 'windows' }, TV: { view: 'home' }, GAMEVIEWS: [], shown: [], asked: [],
     window: { isHidden: () => false, hasOwnPlaytime: () => false }, libAppOf: (id) => apps[id], byId: none, pins: () => [], mainItem: none, canSetUpAgain: none, startWithList: () => [], changeEditionOk: none, homePinned: none, verGroup: none,
-    hasSettings: none, looksHere: none, twoBuilds: none, timeLine: () => '', android: () => false,
+    hasSettings: none, looksHere: none, twoBuilds: none, timeLine: () => '', android: () => false, canCollect: () => false,
     t: (s) => s, tf: (s) => s, esc: String, media: String, thumbOf: String, md: (s) => `<h1>${s.slice(2)}</h1>`, $: () => text, closeSheet() {}, setTimeout: (f) => f(),
     modal: (html, onClick, label) => { c.shown.push(label); return {}; }, invoke: (cmd, args) => { c.asked.push([cmd, args.repo]); return readme(); },
   });

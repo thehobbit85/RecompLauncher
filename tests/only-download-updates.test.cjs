@@ -44,7 +44,7 @@ test('an automatic update only downloads', async () => {
 test('an automatic update installs with the switch off', async () => {
   const l = launcher({});
   await l.c.checkUpdates();
-  assert.deepEqual(plain(l.installs), [{ id: 'example', dir: null, tag: 'v2' }]);
+  assert.deepEqual(plain(l.installs), [{ id: 'example', dir: null, tag: 'v2', update: true }]);
 });
 
 test('an update that is downloaded waits, and is not downloaded again', async () => {
@@ -64,7 +64,7 @@ test('Update installs the one that waits', async () => {
   const l = launcher({ updates_wait: true }, 'v2');
   await l.c.checkUpdates();
   await l.c.updateGame('example');
-  assert.deepEqual(plain(l.installs), [{ id: 'example', dir: null, tag: 'v2' }]);
+  assert.deepEqual(plain(l.installs), [{ id: 'example', dir: null, tag: 'v2', update: true }]);
 });
 
 test('the player is told once the update is downloaded, and it stays on offer', async () => {

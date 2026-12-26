@@ -4366,5 +4366,7 @@
  "Downloaded": "Скачано",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Удерживайте View + B на контроллере 2 секунды, чтобы закрыть игру. Всё несохранённое будет потеряно.",
  "Install Straight into a Folder…": "Установить прямо в папку…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Выберите пустую папку, которая будет только для этой игры. Рекомпиляция, которая уже лежит у вас в папке, добавляется через «Найти установленную»."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Выберите пустую папку, которая будет только для этой игры. Рекомпиляция, которая уже лежит у вас в папке, добавляется через «Найти установленную».",
+ "Closing the game": "Закрытие игры",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "Удерживайте View + B на геймпаде (Create + круг на PlayStation) 2 секунды."
 }

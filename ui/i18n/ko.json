@@ -4366,5 +4366,7 @@
  "Downloaded": "다운로드됨",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "컨트롤러의 View + B를 2초 동안 길게 누르면 게임이 종료됩니다. 저장하지 않은 내용은 사라집니다.",
  "Install Straight into a Folder…": "폴더에 바로 설치…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "이 게임만 쓸 빈 폴더를 고르세요. 이미 폴더에 있는 리컴프는 설치된 게임 찾기로 추가할 수 있습니다."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "이 게임만 쓸 빈 폴더를 고르세요. 이미 폴더에 있는 리컴프는 설치된 게임 찾기로 추가할 수 있습니다.",
+ "Closing the game": "게임 종료",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "컨트롤러의 View + B(PlayStation은 Create + 원 버튼)를 2초 동안 길게 누르세요."
 }

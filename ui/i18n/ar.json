@@ -4366,5 +4366,7 @@
  "Downloaded": "تم تنزيله",
  "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "اضغط مطولًا على View + B في وحدة التحكم لمدة ثانيتين لإغلاق اللعبة. سيضيع كل ما لم تحفظه.",
  "Install Straight into a Folder…": "التثبيت في مجلد مباشرةً…",
- "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "اختر مجلدًا فارغًا مخصصًا لهذه اللعبة وحدها. إن كانت لديك اللعبة المعاد تجميعها في مجلد بالفعل، فأضفها عبر «تحديد موقع التثبيت»."
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "اختر مجلدًا فارغًا مخصصًا لهذه اللعبة وحدها. إن كانت لديك اللعبة المعاد تجميعها في مجلد بالفعل، فأضفها عبر «تحديد موقع التثبيت».",
+ "Closing the game": "إغلاق اللعبة",
+ "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.": "اضغط مطولًا على View + B في وحدة التحكم (أو Create + دائرة في PlayStation) لمدة ثانيتين."
 }

@@ -33,7 +33,7 @@ async function start({ tester = true, updates = {} } = {}) {
     verGroup: () => null, easyTag: no, savedSoon: no, coverLabel: none, coverLabelPush: none, newConId: () => 'c', consoleLine: none, tileBasedOn: none, devOf: () => null, osMarks: none, shownName: (a) => a.name, shortName: String, PLAY: '', FAV_STAR: '', LAYERS: '',
   });
   c.window = c;
-  vm.runInContext([...['esc', 'fmtN', 'libTile', 'libWide', 'tileThumb', 'showVer', 'favMark'].map(line), ...['status', 'poster', 'tile', 'libraryGrid'].map(fn)].join('\n'), c);
+  vm.runInContext([...['esc', 'fmtN', 'libTile', 'libWide', 'libRows', 'tileThumb', 'showVer', 'favMark'].map(line), ...['status', 'poster', 'tile', 'libraryGrid'].map(fn)].join('\n'), c);
   vm.runInContext(`globalThis.tvPoster = (() => {${tv.match(/^ {2}function poster\([^]*?^ {2}}/m)[0]} return poster; })();`, c);
   vm.runInContext(read('achievements.js'), c);
   for (const f of later) f();

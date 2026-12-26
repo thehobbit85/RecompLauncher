@@ -13,7 +13,7 @@ const HOME = '/games', NEW = '/drive/games';
 // The question's window, as the few parts of it that the real function reads and writes.
 function ask() {
   const S = { libs: [{ path: HOME, default: true }], settings: { ui: {}, library_dir: HOME } }, installs = [];
-  const m = {};
+  const m = { addEventListener() {} };
   const tag = (has) => (m.html.match(/<input[^>]*>/g) || []).find(has);
   const input = (has) => tag(has) && {
     get value() { return tag(has).match(/value="([^"]*)"/)[1]; },
@@ -35,7 +35,7 @@ set checked(on) {
   const c = vm.createContext({
     S, $: find, t: (x) => x, tf: (x) => x, tn: (n, one) => one, fmtB: String, esc: String, CSS: { escape: String }, byId: () => null,
     modal: (html, press) => { m.html = html; m.press = (x) => press({ dataset: { x } }, () => {}); return m; },
-    addLibrary: async () => { S.libs.push({ path: NEW }); return NEW; }, loadLibs: async () => {},
+    addLibrary: async () => { S.libs.push({ path: NEW }); return NEW; }, loadLibs: async () => {}, newGamePlace: async () => '',
     saveSettings: async () => {}, saveUi: async (x) => Object.assign(S.settings.ui, x), startInstall: (id, dir) => installs.push(dir),
   });
   vm.runInContext(fn('libChoices') + '\n' + fn('locationModal') + '\nlocationModal("game");', c);

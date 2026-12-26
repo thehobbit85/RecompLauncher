@@ -30,7 +30,7 @@ function launcher({ installed = [], saved = [], packs = [], colls = {}, filter =
     render: () => {}, saveUi: async (patch) => { Object.assign(S.settings.ui, patch); c.libFilterOk(); },
   });
   c.libraryGrid = () => c.libList().map((x) => `<i data-game="${x.a.id}"></i>`).join('');
-  const lines = ['collections', 'collectionsOf', 'canCollect', 'uniq'].map(appLine);
+  const lines = ['collections', 'collectionsOf', 'canCollect', 'uniq', 'libUpdates'].map(appLine);
   const fns = ['collect', 'libCollections', 'gameCount', 'libFilterOk', 'libList', 'pageLibrary', 'collectionsModal', 'editCollection'].map(appFn);
   vm.runInContext([...lines, ...fns].join('\n'), c);
   return c;
