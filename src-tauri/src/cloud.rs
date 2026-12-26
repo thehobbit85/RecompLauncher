@@ -937,8 +937,8 @@ impl Drop for AfterStep {
 }
 
 /// Until every closed game's saves are copied and no save step is running: a cancelled start waits
-/// for them before the hidden launcher closes. However long that takes (busy gives up after a
-/// while): closing earlier would cut them off.
+/// for them before the hidden launcher closes. However long that takes: closing earlier would cut
+/// them off.
 pub(crate) async fn settled() {
     while AFTER_STEPS.load(std::sync::atomic::Ordering::SeqCst) > 0 {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
@@ -1524,10 +1524,21 @@ fn retry_pending_later(app: &AppHandle) {
     });
 }
 
-/// After a session (and from "Back up now"): a new copy if anything changed, sent up when cloud
-/// saves are on. Returns the new copy, if there is one.
+/// The turn of a game that closed, for its save to be copied. It waits however long another game's
+/// save takes to go up: given up, this one wouldn't be copied before the launcher starts again.
+async fn turn_after_play() -> tokio::sync::MutexGuard<'static, ()> {
+    BUSY.lock().await
+}
+
+/// After a session: its save copied and sent (copy_and_send).
 pub async fn after_session(app: &AppHandle, id: &str) -> Res<Option<saves::Copy>> {
-    let _busy = busy().await?;
+    let turn = turn_after_play().await;
+    copy_and_send(app, id, turn).await
+}
+
+/// A new copy if anything changed, sent up when cloud saves are on. Returns the new copy, if there
+/// is one. `_busy`: its turn, kept until it's done.
+async fn copy_and_send(app: &AppHandle, id: &str, _busy: tokio::sync::MutexGuard<'static, ()>) -> Res<Option<saves::Copy>> {
     let st = app.state::<App>();
     folder_free(&st, id)?;
     let g = game(&st, id)?;
@@ -2453,7 +2464,7 @@ pub async fn saves_backup(app: AppHandle, id: String) -> Res<Option<saves::Copy>
         return Err(Error::Msg(SAVES_UNKNOWN.into()));
     }
     reach(&spots, &g).await?;
-    after_session(&app, &id).await
+    copy_and_send(&app, &id, busy().await?).await
 }
 
 /// Nothing is using a version's files: no setup, download, file move or session.
@@ -4125,6 +4136,15 @@ mod settled_tests {
         assert!(tokio::time::timeout(Duration::from_millis(200), settled()).await.is_err());
         drop(step);
         assert!(tokio::time::timeout(Duration::from_secs(10), settled()).await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_closed_games_save_waits_for_a_long_upload_of_another() {
+        let uploading = BUSY.lock().await;
+        let turn = tokio::spawn(async { drop(turn_after_play().await) });
+        tokio::time::sleep(Duration::from_secs(600)).await;
+        drop(uploading);
+        assert!(turn.await.is_ok());
     }
 }
 
