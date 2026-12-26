@@ -1564,8 +1564,16 @@ fn share_path_allowed(g: &Installed, path: &Path) -> bool {
     !crate::inputs::excluded(g, path) && !g.files.iter().any(|f| lower(&g.path.join(f)) == lower(path))
 }
 
-/// Compare a save at one known location. A selected folder is a save set even when it has one slot.
-pub fn share_file(spot: &Spot, g: &Installed, peer: Option<&ShareFile>) -> Option<ShareFile> {
+/// The place a version's saves can be shared from and into: the only one it has, and one file or
+/// folder of its own. The launcher's copy behind a save door isn't the game's saves until it's pulled.
+pub fn share_spot<'a>(spots: &'a [Spot], g: &Installed) -> Option<&'a Spot> {
+    let [spot] = spots else { return None };
+    if crate::door::is_door(&spot.template) { return None; }
+    share_place(spot, g).map(|_| spot)
+}
+
+/// Where a spot's save is. None for a pattern, or the game's whole folder.
+fn share_place(spot: &Spot, g: &Installed) -> Option<PathBuf> {
     if !matches!(spot.from, "developer" | "catalog" | "player") { return None; }
     let place = resolve_for(&spot.template, g);
     let name = place.file_name()?.to_str()?;
@@ -1573,6 +1581,12 @@ pub fn share_file(spot: &Spot, g: &Installed, peer: Option<&ShareFile>) -> Optio
     if let Ok(install) = g.path.canonicalize() {
         if place.canonicalize().is_ok_and(|p| p == install) { return None; }
     }
+    Some(place)
+}
+
+/// Compare a save at one known location. A selected folder is a save set even when it has one slot.
+pub fn share_file(spot: &Spot, g: &Installed, peer: Option<&ShareFile>) -> Option<ShareFile> {
+    let place = share_place(spot, g)?;
     // A version that never ran hasn't made its save folder yet: an empty folder, when the save
     // that would go in it is a folder too.
     let not_made = peer.is_some_and(|p| p.is_dir) && fs::symlink_metadata(&place).is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
@@ -2332,6 +2346,22 @@ mod tests {
         let named = spots(&["{install}/save".into()], &[], &g);
         let s = with_override(named, None, true);
         assert_eq!(s.iter().map(|x| (x.template.as_str(), x.from)).collect::<Vec<_>>(), vec![("{install}/save", "developer")]);
+    }
+
+    #[test]
+    fn only_saves_in_one_place_of_their_own_can_be_shared() {
+        let g = game(&std::env::temp_dir().join("one-place"));
+        let can = |templates: &[&str]| {
+            let spots: Vec<Spot> = templates.iter().map(|t| Spot { template: t.to_string(), from: "developer" }).collect();
+            share_spot(&spots, &g).is_some()
+        };
+        assert!(can(&["{install}/saves"]));
+        assert!(can(&["{install}/slot.sav"]));
+        assert!(!can(&["{install}/saves", "{install}/slot.sav"]));
+        assert!(!can(&["{install}/*.sav"]));
+        assert!(!can(&["{install}"]));
+        assert!(!can(&["{door}/saves"]));
+        assert!(!can(&[]));
     }
 
     #[test]

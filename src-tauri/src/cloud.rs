@@ -2097,7 +2097,9 @@ pub struct SpotInfo {
 pub async fn saves_info(app: AppHandle, id: String) -> Res<Value> {
     let st = app.state::<App>();
     let g = game(&st, &id)?;
-    let spots: Vec<SpotInfo> = spots_of(&st, &id, &g)
+    let places = spots_of(&st, &id, &g);
+    let shareable = saves::share_spot(&places, &g).is_some();
+    let spots: Vec<SpotInfo> = places
         .into_iter()
         .map(|s| {
             let p = saves::resolve_for(&s.template, &g);
@@ -2141,6 +2143,8 @@ pub async fn saves_info(app: AppHandle, id: String) -> Res<Value> {
         // cloud saves are full (no uploads until there's room).
         "retryIn": state.pending.as_deref().and_then(|p| copy_wait_left(&id, p)), "full": full_now(),
         "override": swap,
+        // Whether Share Saves Between Versions can do anything for this version (saves_share).
+        "shareable": shareable,
     }))
 }
 
@@ -2590,19 +2594,11 @@ pub async fn saves_share(app: AppHandle, id: String, selection: Option<Value>) -
                     return None;
                 }
                 let spots = spots_of(&st, &g.id, g);
-                let [spot] = spots.as_slice() else { return None };
-                // The launcher's copy behind a save door isn't the game's saves until it's pulled.
-                if crate::door::is_door(&spot.template) {
-                    return None;
-                }
-                saves::share_file(spot, g, None).map(|file| (g, file))
+                saves::share_file(saves::share_spot(&spots, g)?, g, None).map(|file| (g, file))
             }).collect();
             candidates.sort_unstable_by(|(a, af), (b, bf)| bf.modified.cmp(&af.modified).then_with(|| a.id.cmp(&b.id)));
             let spots = spots_of(&st, &id, &target);
-            let [spot] = spots.as_slice() else { return None };
-            if crate::door::is_door(&spot.template) {
-                return None;
-            }
+            let spot = saves::share_spot(&spots, &target)?;
             let (g, source, destination) = candidates.into_iter().find_map(|(g, source)| {
                 let (source, destination) = saves::share_pair(spot, &target, source)?;
                 Some((g, source, destination))

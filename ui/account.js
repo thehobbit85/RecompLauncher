@@ -346,6 +346,7 @@ const savesUnknown = (s) => !!(s && Array.isArray(s.spots) && !s.spots.length);
 window.savesUnknown = savesUnknown;
 const SHARE_SAVES = N_('Share saves between versions');
 const SHARE_SAVES_HELP = N_('Ask before copying a newer save from another installed version.');
+const SHARE_SAVES_CANT = N_('This version\'s saves can\'t be shared: they aren\'t in one file or folder of their own.');
 const saveShareTitle = (id) => !subOf(id) && verGroup(byId(id))?.id;
 const saveShareOn = (title) => ((S.settings.ui || {}).save_share_titles || []).includes(title);
 async function toggleSaveShare(title) {
@@ -359,8 +360,8 @@ function savesTab(a) {
   const id = a.id, s = S.saves[id], g = S.library[id] || {};
   if (!s || s === 'loading') { if (!s) loadSaves(id); return `<div class="stack"><div class="card"><p class="muted" style="margin:0">${esc(t('Loading…'))}</p></div></div>`; }
   if (s.error) return `<div class="stack"><div class="card"><p style="margin:0">${esc(t(s.error))}</p></div></div>`;
-  if (savesUnknown(s)) return `<div class="stack">${unknownCard(id)}${historyCard(id, s, g, true)}${savesSettingsCard(id)}</div>`;
-  return `<div class="stack">${saveStatusCard(id, s)}${historyCard(id, s, g, false)}${savesSettingsCard(id)}${whereCard(id, s)}</div>`;
+  if (savesUnknown(s)) return `<div class="stack">${unknownCard(id)}${historyCard(id, s, g, true)}</div>`;
+  return `<div class="stack">${saveStatusCard(id, s)}${historyCard(id, s, g, false)}${savesSettingsCard(id, s)}${whereCard(id, s)}</div>`;
 }
 
 // Nobody has said where it saves: nothing is backed up or uploaded, even with cloud saves on, so
@@ -578,10 +579,12 @@ function historyCard(id, s, g, unknown) {
 
 // Sharing saves between its versions, for a game with more than one. Cloud saves on or off is in
 // the game's Manage section; here the status card only offers to turn them on.
-function savesSettingsCard(id) {
+function savesSettingsCard(id, s) {
   const shareTitle = saveShareTitle(id);
   if (!shareTitle) return '';
-  return `<div class="card"><h3 style="margin-bottom:6px">${esc(t('Settings'))}</h3><div class="set-row"><div class="k"><b>${esc(t(SHARE_SAVES))}</b><span>${esc(t(SHARE_SAVES_HELP))}</span></div><button type="button" class="switch" role="switch" aria-checked="${saveShareOn(shareTitle)}" aria-label="${esc(t(SHARE_SAVES))}" data-act="saves-share" data-id="${esc(id)}"></button></div></div>`;
+  const help = s.shareable ? SHARE_SAVES_HELP : SHARE_SAVES_CANT;
+  const sw = s.shareable ? `<button type="button" class="switch" role="switch" aria-checked="${saveShareOn(shareTitle)}" aria-label="${esc(t(SHARE_SAVES))}" data-act="saves-share" data-id="${esc(id)}"></button>` : '';
+  return `<div class="card"><h3 style="margin-bottom:6px">${esc(t('Settings'))}</h3><div class="set-row"><div class="k"><b>${esc(t(SHARE_SAVES))}</b><span>${esc(t(help))}</span></div>${sw}</div></div>`;
 }
 
 // Where the game keeps its saves. A folder its developer (or RecompLauncher) named is only shown,

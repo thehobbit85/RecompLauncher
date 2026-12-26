@@ -2145,7 +2145,7 @@
       // focus), and backing up or syncing waits for it, as on the desktop.
       unknown = window.savesUnknown(sv);
       const on = sv.cloudOn === true;
-      const shareTitle = saveShareTitle(id);
+      const shareTitle = !unknown && saveShareTitle(id);
       const rows = saveHistory(sv);
       const shown = historyShown(id, rows);
       const more = rows.length - shown.length;
@@ -2159,7 +2159,8 @@
         ${rows.length ? shown.map((r) => savesHistoryItem(id, r, sv)).join('') : `<p class="tv-note">${esc(empty)}</p>`}
         ${toggle ? `<button type="button" class="tv-item" data-f data-key="gs:more" data-tvact="${toggle.more ? 'gs-more' : 'gs-less'}" data-id="${esc(id)}">${svg('history')}<span class="k">${esc(toggle.label)}</span></button>` : ''}
         ${shareTitle ? `<h3 class="tv-lh">${esc(t('Settings'))}</h3>` : ''}
-        ${shareTitle ? `<button type="button" class="tv-item" data-f data-key="gs:share" data-tvact="gs-share" data-id="${esc(id)}" role="switch" aria-checked="${saveShareOn(shareTitle)}"><span class="k">${esc(t(SHARE_SAVES))}<small>${esc(t(SHARE_SAVES_HELP))}</small></span><span class="switch" aria-hidden="true" aria-checked="${saveShareOn(shareTitle)}"></span></button>` : ''}
+        ${shareTitle && !sv.shareable ? `<p class="tv-note">${esc(t(SHARE_SAVES_CANT))}</p>` : ''}
+        ${shareTitle && sv.shareable ? `<button type="button" class="tv-item" data-f data-key="gs:share" data-tvact="gs-share" data-id="${esc(id)}" role="switch" aria-checked="${saveShareOn(shareTitle)}"><span class="k">${esc(t(SHARE_SAVES))}<small>${esc(t(SHARE_SAVES_HELP))}</small></span><span class="switch" aria-hidden="true" aria-checked="${saveShareOn(shareTitle)}"></span></button>` : ''}
         ${unknown ? '' : `<h3 class="tv-lh">${esc(t('Where it saves'))}</h3>`}
         ${(sv.spots || []).map((p, i) => savesSpotItem(id, p, i, sv)).join('')}
         ${overrideOn(sv) ? savesNamedItem(id, sv.override) : ''}
