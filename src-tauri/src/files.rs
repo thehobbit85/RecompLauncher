@@ -124,12 +124,11 @@ fn kind_of(p: &Path, dir: bool) -> &'static str {
     }
     let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
     match ext.as_str() {
-        "iso" | "xiso" | "gcm" | "rvz" | "wbfs" | "ciso" | "chd" | "img" | "bin" | "cue" | "gdi" | "m3u" => "disc",
+        "xiso" | "img" | "bin" | "wua" | "wux" | "wud" => "disc",
+        _ if crate::roms::is_disc_file(p) => "disc",
         "z64" | "n64" | "v64" => "rom",
         // Most zips aren't games: only one holding a ROM, or an arcade set, is shown as one.
         "zip" | "7z" if crate::roms::identify(p, 0).is_some() => "rom",
-        "wua" | "wux" | "wud" => "disc",
-        "wia" => "disc",
         "exe" | "appimage" | "app" | "sh" => "program",
         _ => "file",
     }
@@ -320,11 +319,12 @@ mod tests {
         std::fs::create_dir_all(d.join("Halo 3")).unwrap();
         std::fs::write(d.join("Halo 3").join("default.xex"), b"x").unwrap();
         std::fs::write(d.join("a.iso"), b"x").unwrap();
+        std::fs::write(d.join("b.gcz"), b"x").unwrap();
         std::fs::write(d.join("mario.z64"), b"x").unwrap();
         std::fs::write(d.join(".hidden"), b"x").unwrap();
         let l = list(&d);
         let names: Vec<_> = l.entries.iter().map(|e| (e.name.as_str(), e.kind.as_str())).collect();
-        assert_eq!(names, vec![("B folder", "folder"), ("Halo 3", "game"), ("a.iso", "disc"), ("mario.z64", "rom")]);
+        assert_eq!(names, vec![("B folder", "folder"), ("Halo 3", "game"), ("a.iso", "disc"), ("b.gcz", "disc"), ("mario.z64", "rom")]);
         assert!(!l.denied);
         assert!(list(&d.join("nope")).denied);
     }
