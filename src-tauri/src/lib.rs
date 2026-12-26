@@ -14090,6 +14090,9 @@ pub fn run() {
         .plugin(single_instance().callback(|app, argv, _cwd| second_launch(app, argv)).build())
         // F12 screenshots and the quick menu while a game runs (ingame.rs).
         .plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    // Cmd+Q asks first, like every other way to close.
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(closing::mac_menu::make).on_menu_event(|app, ev| closing::mac_menu::picked(app, ev.id().as_ref()));
     builder
         .on_window_event(|w, ev| {
             if w.label() != "main" {
