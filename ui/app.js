@@ -1383,17 +1383,25 @@ function statePill(a) {
   return ps.kind === 'quiet' ? `<span class="tag quiet" title="${esc(t('No new release in a while. It may still get updates.'))}">${esc(ps.label)}</span>`
     : `<span class="tag ${ps.kind}"${ps.kind === 'complete' ? ` title="${esc(ps.note)}"` : ''}>${STATE_ICON[ps.kind] || ''}${esc(t(STATE_PILL[ps.kind]))}</span>`;
 }
-// The site found the installed version (or the update on offer) crashing for a lot of players: say
-// so by Play, with the version to go back to when there is one.
+// The site found an installed game's version (or the update on offer) crashing for a lot of players:
+// what every screen says by Play, and the version to go back to when there is one.
+function badNews(a) {
+  // One game of a recomp has the recomp's updates.
+  const g = S.library[a.id], upd = S.updates[parentId(a.id)];
+  const now = badVersion(a, g.tag), next = upd && badVersion(a, upd);
+  if (now) {
+    const back = now.use || g.prev_tag || '';
+    const said = back ? tf('{version} is crashing for a lot of players. {old} works for most.', { version: g.tag, old: back }) : tf('{version} is crashing for a lot of players. A fix may be on its way.', { version: g.tag });
+    return { title: t('This Version Is Crashing a Lot'), text: now.note || said, back: verKey(back) === verKey(g.tag) ? '' : back };
+  }
+  if (next) return { title: t('The Update Is Crashing a Lot'), text: next.note || tf('{version} is crashing for a lot of players. It\'s fine to wait for the next one.', { version: upd }), back: '' };
+  return null;
+}
 function badNote(a) {
   const g = S.library[a.id];
   if (!g) return '';
-  const now = badVersion(a, g.tag), next = S.updates[a.id] && badVersion(a, S.updates[a.id]);
-  if (now) {
-    const back = now.use || g.prev_tag || '';
-    return `<div class="gp-note bad-ver" role="note"><b>${esc(t('This Version Is Crashing a Lot'))}</b><span dir="auto">${esc(now.note || (back ? tf('{version} is crashing for a lot of players. {old} works for most.', { version: g.tag, old: back }) : tf('{version} is crashing for a lot of players. A fix may be on its way.', { version: g.tag })))}</span>${back && verKey(back) !== verKey(g.tag) ? `<button type="button" class="btn sm" data-act="goback" data-id="${esc(a.id)}" data-tag="${esc(back)}">${esc(tf('Go Back to {version}', { version: back }))}</button>` : ''}</div>`;
-  }
-  if (next) return `<div class="gp-note bad-ver" role="note"><b>${esc(t('The Update Is Crashing a Lot'))}</b><span dir="auto">${esc(next.note || tf('{version} is crashing for a lot of players. It\'s fine to wait for the next one.', { version: S.updates[a.id] }))}</span></div>`;
+  const bad = badNews(a);
+  if (bad) return `<div class="gp-note bad-ver" role="note"><b>${esc(bad.title)}</b><span dir="auto">${esc(bad.text)}</span>${bad.back ? `<button type="button" class="btn sm" data-act="goback" data-id="${esc(a.id)}" data-tag="${esc(bad.back)}">${esc(tf('Go Back to {version}', { version: bad.back }))}</button>` : ''}</div>`;
   if ((S.held || {})[a.id]) return `<div class="gp-note held" role="note"><b>${esc(t('Updates Paused'))}</b><span dir="auto">${esc(tf('{version} is out. This game stays on {old} until you resume updates.', { version: S.held[a.id], old: g.tag || t('the version it has') }))}</span><button type="button" class="btn sm" data-act="hold-up" data-id="${esc(a.id)}">${esc(t('Resume Updates'))}</button></div>`;
   return '';
 }
