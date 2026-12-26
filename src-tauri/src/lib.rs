@@ -10897,24 +10897,53 @@ fn listed_repo(g: &Installed, entry: Option<&Value>) -> String {
     listed.to_string()
 }
 
+/// The releases the store is still checking (`checking`): the ones newer than the one it let out
+/// (`store`), in a list that's newest first. When the project took that one down, only a version
+/// number can say a release is older.
+fn newer_than_store(rels: &[Release], store: &str) -> Vec<String> {
+    let at = rels.iter().position(|r| same_tag(&r.tag_name, store));
+    let above = &rels[..at.unwrap_or(rels.len())];
+    above.iter().filter(|r| at.is_some() || !older_version(&r.tag_name, store)).map(|r| r.tag_name.clone()).collect()
+}
+
+/// `newer_than_store`, with the store's release looked up first when the list lacks it, as an
+/// install does: it can be older than the newest 30. `old`: the list can't say a release is gone.
+/// Empty when the project can't be asked now: nothing is known then.
+async fn still_checking(st: &App, repo: &str, rels: &mut Vec<Release>, store: Option<&str>, old: bool) -> Vec<String> {
+    let Some(store) = store else { return vec![] };
+    match catalog::find_release(&st.http, &st.dir, repo, rels, store, old, false).await {
+        Ok(_) => newer_than_store(rels, store),
+        Err(_) => vec![],
+    }
+}
+
 /// What the Updates tab shows for each release, by the same rule as the badge: the update on offer,
-/// the release the store has checked, which releases have a build for this system, and whether the
-/// store's own has one (`no_build`: Go to the newest has nowhere to go then).
+/// the release the store has checked, the ones it's still checking, which releases have a build for
+/// this system, and whether the store's own has one (`no_build`: Go to the newest has nowhere to go
+/// then).
 #[tauri::command]
 async fn update_info(st: State<'_, App>, id: String) -> Res<Value> {
-    let g = st.lib.lock().unwrap().installed.get(&id).cloned().ok_or_else(|| Error::Msg("It isn't installed.".into()))?;
+    update_info_for(&st, &id).await
+}
+
+/// What update_info answers. Its own function so tests can ask it without a window.
+async fn update_info_for(st: &App, id: &str) -> Res<Value> {
+    let g = st.lib.lock().unwrap().installed.get(id).cloned().ok_or_else(|| Error::Msg("It isn't installed.".into()))?;
     let cat = catalog::catalog(&st.http, &st.dir, false).await.map(|f| f.data).unwrap_or(Value::Null);
-    let entry = catalog::app(&cat, &id);
+    let entry = catalog::app(&cat, id);
     let repo = listed_repo(&g, entry);
     let f = match catalog::releases_on_disk(&st.dir, &repo) {
         Some(f) => f,
         None => catalog::releases(&st.http, &st.dir, &repo, false).await?,
     };
-    let rels: Vec<Release> = serde_json::from_value(f.data).unwrap_or_default();
-    let os = os_for(&st, entry.unwrap_or(&Value::Null), &id);
+    let old = f.offline || f.age >= catalog::RELEASES_FRESH;
+    let mut rels: Vec<Release> = serde_json::from_value(f.data).unwrap_or_default();
+    let checked = checked_tag(&g, entry);
+    let checking = still_checking(st, &repo, &mut rels, checked.as_deref(), old).await;
+    let os = os_for(st, entry.unwrap_or(&Value::Null), id);
     let builds: Vec<&str> = rels.iter().filter(|r| fits_update(&g, entry, r, os)).map(|r| r.tag_name.as_str()).collect();
     let no_build = entry.is_some_and(|e| matches!(store_pick(e, build_os(&g), &rels), StorePick::NoBuild));
-    Ok(json!({ "offered": offered_update(&g, entry, &rels, os), "checked": checked_tag(&g, entry), "builds": builds, "no_build": no_build }))
+    Ok(json!({ "offered": offered_update(&g, entry, &rels, os), "checked": checked, "checking": checking, "builds": builds, "no_build": no_build }))
 }
 
 /// Saves the release a game is on as `tag`, unless it was moved or changed since `g` was read.
@@ -11307,17 +11336,26 @@ struct Version {
     date: String,
     pre: bool,
     newest: bool,
+    /// The store hasn't let it out yet, as the Updates tab says it.
+    checking: bool,
 }
 
 #[tauri::command]
 async fn versions(st: State<'_, App>, id: String) -> Res<Vec<Version>> {
+    versions_for(&st, &id).await
+}
+
+/// What versions answers. Its own function so tests can ask it without a window.
+async fn versions_for(st: &App, id: &str) -> Res<Vec<Version>> {
     let cat = catalog::catalog(&st.http, &st.dir, false).await?.data;
-    let entry = catalog::app(&cat, &id).cloned().unwrap_or(Value::Null);
+    let entry = catalog::app(&cat, id).cloned().unwrap_or(Value::Null);
     let repo = str_of(&entry, "repo").to_string();
-    let repo = if repo.is_empty() { st.lib.lock().unwrap().installed.get(&id).map(|g| g.repo.clone()).unwrap_or_default() } else { repo };
-    let rels: Vec<Release> = serde_json::from_value(catalog::releases(&st.http, &st.dir, &repo, false).await?.data)?;
+    let repo = if repo.is_empty() { st.lib.lock().unwrap().installed.get(id).map(|g| g.repo.clone()).unwrap_or_default() } else { repo };
+    let f = catalog::releases(&st.http, &st.dir, &repo, false).await?;
+    let mut rels: Vec<Release> = serde_json::from_value(f.data)?;
     let newest = catalog::latest(&rels).map(|r| r.tag_name.clone()).unwrap_or_default();
-    let os = os_for(&st, &entry, &id);
+    let os = os_for(st, &entry, id);
+    let checking = still_checking(st, &repo, &mut rels, catalog_tag_for(&entry, os).as_deref(), f.offline).await;
     Ok(rels
         .iter()
         .filter(|r| !r.draft && can_install(Some(&entry), r, os))
@@ -11328,6 +11366,7 @@ async fn versions(st: State<'_, App>, id: String) -> Res<Vec<Version>> {
             date: r.published_at.clone().unwrap_or_default(),
             pre: r.prerelease,
             newest: r.tag_name == newest,
+            checking: checking.contains(&r.tag_name),
         })
         .collect())
 }
@@ -16377,6 +16416,21 @@ mod tests {
     fn a_game_the_store_names_no_release_for_gets_the_newest_with_a_file_here() {
         let rels = [no_file_here("v2.2.0"), tagged_release("v2.1.0", false)];
         assert_eq!(install_takes(&serde_json::json!({ "id": "g" }), &rels, None).unwrap(), "v2.1.0");
+    }
+
+    #[test]
+    fn releases_above_the_let_out_one_are_still_being_checked() {
+        let rels = [tagged_release("v2.2.0", false), tagged_release("v2.1.0", false), tagged_release("v2.0.0", false)];
+        assert_eq!(super::newer_than_store(&rels, "2.1.0"), ["v2.2.0"]);
+        assert!(super::newer_than_store(&rels, "v2.2.0").is_empty());
+    }
+
+    #[test]
+    fn without_the_let_out_release_every_one_not_known_as_older_is_still_being_checked() {
+        let rels = [tagged_release("v2.2.0", false), tagged_release("v2.0.0", false)];
+        assert_eq!(super::newer_than_store(&rels, "v2.1.0"), ["v2.2.0"]);
+        let nightlies = [tagged_release("nightly-681", true), tagged_release("nightly-680", true)];
+        assert_eq!(super::newer_than_store(&nightlies, "v3.0.0"), ["nightly-681", "nightly-680"]);
     }
 
     #[test]

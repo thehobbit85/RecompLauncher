@@ -82,6 +82,19 @@ test('the update on offer is the main Update button', () => {
   assert.match(c.relState(id, installed, three, three[0]), /class="btn sm main"[^>]*>Update</);
 });
 
+// A project with nightlies: the release the store let out is older than the newest 30, so the list
+// doesn't have it, and the core says none of these is let out.
+test('nightlies past the release the store let out are still being checked', () => {
+  const c = updatesTab(() => new Promise(() => {}));
+  const nightlies = [{ tag_name: 'nightly-3' }, { tag_name: 'nightly-2' }, { tag_name: 'nightly-1' }];
+  const tags = nightlies.map((x) => x.tag_name);
+  c.S.updInfo[id] = { offered: null, checked: 'v1', checking: tags, builds: tags };
+  for (const inst of [{ tag: 'v1' }, { tag: 'nightly-1' }]) {
+    assert.match(c.relState(id, inst, nightlies, nightlies[0]), /Still being checked.*Install Anyway/);
+  }
+  assert.doesNotMatch(c.relState(id, { tag: 'nightly-1' }, nightlies, nightlies[2]), /Still being checked/);
+});
+
 // The game page's Latest version comes from the store; the pill goes on the release it names.
 const withPre = [{ tag_name: 'v0.2.0-rc1', prerelease: true }, { tag_name: 'v0.1.12' }, { tag_name: 'v0.1.11' }];
 
