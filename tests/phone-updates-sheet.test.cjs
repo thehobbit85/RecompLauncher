@@ -27,7 +27,7 @@ function updatesSheet(rels) {
     esc: String, t: (x) => x, md: (x) => x, date: (x) => x || '', ic: () => '',
     sheet: (html) => { P.sheet = true; P.sheetN++; drawn.push(html); },
   });
-  vm.runInContext([fn('relsSheet'), constLine('relsShowing'), fn('redrawRelsWhenRead')].join('\n'), c);
+  vm.runInContext([fn('olderRel'), fn('relsSheet'), constLine('relsShowing'), fn('redrawRelsWhenRead')].join('\n'), c);
   return { c, P, drawn };
 }
 
@@ -89,4 +89,26 @@ test('a newer list still being read draws the open sheet again once it is in', a
   done();
   await rels.wait;
   assert.equal(drawn.length, 2);
+});
+
+// The word on each release's button, in the order of the list: `installed`, and the store's version.
+function words(installed, tag) {
+  const list = ['v3', 'v2', 'v1', 'v0'].map((tag_name) => ({ tag_name }));
+  const { c, drawn } = updatesSheet({ list });
+  c.S.library = { [id]: { id, tag: installed } };
+  c.appOf = () => ({ id, repo, name: 'Mario Kart World', tag });
+  c.relsSheet(id);
+  return [...drawn[0].matchAll(/data-tag="(\w+)">([^<]*)</g)].map((m) => `${m[1]}: ${m[2]}`);
+}
+
+test('only a release older than the installed one is one to go back to', () => {
+  assert.deepEqual(words('v1', 'v2'), ['v3: Install This Version', 'v2: Install This Version', 'v0: Go Back to This Version']);
+});
+
+test('the store\'s version is one to go back to as well, from a newer one', () => {
+  assert.deepEqual(words('v3', 'v2'), ['v2: Go Back to This Version', 'v1: Go Back to This Version', 'v0: Go Back to This Version']);
+});
+
+test('no release is called older when the installed one isn\'t in the list', () => {
+  assert.deepEqual(words('v1-own', 'v3'), ['v3', 'v2', 'v1', 'v0'].map((v) => `${v}: Install This Version`));
 });
