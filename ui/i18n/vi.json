@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Tên thư mục người dùng Windows của bạn có chữ cái mà một số trò chơi không đọc được",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Một số recomp lưu dữ liệu chơi và cài đặt trong thư mục người dùng của bạn ({folder}) và không mở được nếu tên có dấu hoặc chữ ngoài tiếng Anh. Nếu nó đóng ngay, có thể là do vậy: hãy báo cho nhà phát triển.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "Đã gỡ {name}, nhưng thư mục của nó vẫn còn: bản sao trò chơi của bạn nằm bên trong và không chuyển ra được. Thư mục ở {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "Đã gỡ {name}, nhưng thư mục của nó vẫn còn: {other} cũng nằm trong đó. Thư mục ở {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Bản sao trò chơi của bạn nằm trong thư mục của nó, nên đã được giữ lại tại {path}.",
  "The manifest inside the AppImage": "Tệp manifest bên trong AppImage",
  "Required files": "Tệp bắt buộc",

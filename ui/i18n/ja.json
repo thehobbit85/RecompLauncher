@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Windows のユーザーフォルダー名に、一部のゲームが読めない文字が含まれています",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "一部のリコンプはセーブや設定をユーザーフォルダー（{folder}）に保存しますが、名前にアクセント記号や英語以外の文字があると開けません。すぐに終了する場合はそれが原因かもしれません。開発者に知らせてください。",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} をアンインストールしましたが、フォルダーは残っています。ゲームのコピーが中にあり、移せませんでした。場所は {path} です。",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} をアンインストールしましたが、フォルダーは残っています。{other} も同じフォルダーにあります。場所は {path} です。",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "ゲームのコピーがそのフォルダーの中にあったので、{path} に残してあります。",
  "The manifest inside the AppImage": "AppImage 内のマニフェスト",
  "Required files": "必要なファイル",

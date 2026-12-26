@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Windows 사용자 폴더 이름에 일부 게임이 읽지 못하는 글자가 있습니다",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "일부 리컴프는 세이브와 설정을 사용자 폴더({folder})에 저장하는데, 이름에 악센트나 영어 외 글자가 있으면 열지 못합니다. 바로 종료된다면 이것이 원인일 수 있으니 개발자에게 알려 주세요.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name}을(를) 제거했지만 폴더는 남아 있습니다. 게임 사본이 안에 있는데 옮기지 못했습니다. 위치: {path}",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name}을(를) 제거했지만 폴더는 남아 있습니다. {other}도 그 안에 있습니다. 위치: {path}",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "게임 사본이 그 폴더 안에 있어서 {path}에 보관했습니다.",
  "The manifest inside the AppImage": "AppImage 안의 매니페스트",
  "Required files": "필수 파일",

@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "У назві твоєї папки користувача Windows є літери, які деякі ігри не можуть прочитати",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Деякі рекомпи зберігають збереження й налаштування у твоїй папці користувача ({folder}) і не можуть її відкрити, якщо в її назві є діакритика чи неанглійські літери. Якщо гра одразу закривається, причина може бути в цьому: повідом її розробника.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} видалено, але її папка лишилася: у ній твоя копія гри, і її не вдалося перенести. Папка в {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} видалено, але її папка лишилася: у ній є й {other}. Папка в {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Твоя копія гри лежала в її папці, тож її збережено в {path}.",
  "The manifest inside the AppImage": "Маніфест усередині AppImage",
  "Required files": "Обов'язкові файли",
