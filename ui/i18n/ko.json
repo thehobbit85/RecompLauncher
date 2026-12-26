@@ -4111,6 +4111,7 @@
  "That isn't something you can change.": "바꿀 수 있는 항목이 아닙니다.",
  "That picture isn't there any more.": "그 그림은 더 이상 없습니다.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "지금은 클라우드에 연결할 수 없어 이 PC의 사본만 표시합니다.",
+ "Too big, so not in these copies: {what}": "너무 커서 이 사본들에 들어 있지 않음: {what}",
  "The last upload didn't go through": "마지막 업로드가 완료되지 않음",
  "The launcher can't read it.": "런처가 읽을 수 없습니다.",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "런처가 이 게임의 저장 데이터에 접근하지 못했습니다. 잠시 후 다시 시도하세요.",

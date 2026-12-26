@@ -2820,6 +2820,7 @@
  "The answer was too big (32 MB at most).": "Η απάντηση ήταν πολύ μεγάλη (32 MB το πολύ).",
  "The archive contains a link outside its installation folder.": "Το αρχείο περιέχει σύνδεσμο έξω από τον φάκελο εγκατάστασής του.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "Το cloud δεν είναι προσβάσιμο αυτή τη στιγμή, οπότε εμφανίζονται μόνο τα αντίγραφα σε αυτόν τον υπολογιστή.",
+ "Too big, so not in these copies: {what}": "Πολύ μεγάλο, γι' αυτό δεν υπάρχει σε αυτά τα αντίγραφα: {what}",
  "The cloud save couldn't be kept on this PC.": "Η αποθήκευση από το cloud δεν μπόρεσε να κρατηθεί σε αυτόν τον υπολογιστή.",
  "The cloud save is in place.": "Η αποθήκευση από το cloud μπήκε στη θέση της.",
  "The color of buttons and highlights. Game Art takes it from the game you're on.": "Το χρώμα των κουμπιών και των επισημάνσεων. Η «Εικόνα παιχνιδιού» το παίρνει από το παιχνίδι όπου βρίσκεσαι.",

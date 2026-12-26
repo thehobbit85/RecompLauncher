@@ -2121,6 +2121,12 @@ fn keep_saves_inside(st: &App, g: &Installed) -> Result<usize, Error> {
 /// Then it's made whole: a restore clears what the copy doesn't have from its folders, so a copy
 /// of just the files left over would take the games' saves away when it's put back.
 fn keep_saves_of(app_dir: &Path, g: &Installed, recomp: &[saves::Spot], own: &[(String, Vec<saves::Spot>)]) -> Result<usize, Error> {
+    // No copy has what's too big for one: it would be gone with the folder.
+    for spots in own.iter().map(|(_, spots)| spots.as_slice()).chain([recomp]) {
+        if let Some((name, _)) = saves::left_out(spots, g).into_iter().find(|(_, file)| file.starts_with(&g.path)) {
+            return Err(Error::Msg(format!("too big to copy: {name}")));
+        }
+    }
     let mut kept = 0;
     let mut covered: HashSet<PathBuf> = HashSet::new();
     for (id, spots) in own {
@@ -5424,13 +5430,11 @@ fn start_game_with_monitor_context(
         }
         // One at a time: each takes the cloud's lock (busy) in turn anyway.
         for s in save_ids.iter().filter(|_| secs >= 5) {
-            match cloud::after_session(&app2, s).await {
-                Ok(Some(_)) => {
-                    let _ = app2.emit("saves", json!({"id": s}));
-                }
-                Ok(None) => {}
-                Err(e) => eprintln!("Save copy for {s}: {e}"),
+            if let Err(e) = cloud::after_session(&app2, s).await {
+                eprintln!("Save copy for {s}: {e}");
             }
+            // Without a new copy too: the Saves tab says when a save was too big for one.
+            let _ = app2.emit("saves", json!({"id": s}));
         }
         drop(after_steps);
         close_after_shortcut(&app2);
@@ -15467,6 +15471,31 @@ mod tests {
         assert_eq!(copies(&app, "r--a", &g), 1);
         assert_eq!(copies(&app, "r--b", &g), 1);
         assert_eq!(copies(&app, "r", &g), 0);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The folder would be deleted with the one save no copy has.
+    #[test]
+    fn uninstall_stops_at_a_save_too_big_to_copy() {
+        let (dir, app, g) = uninstall_saves_case("too-big", &["saves/slot.sav", "saves/world.dat"]);
+        // Sparse, so it takes no room on the disk.
+        std::fs::File::create(g.path.join("saves/world.dat")).unwrap().set_len(65 * 1024 * 1024).unwrap();
+        assert!(super::keep_saves_of(&app, &g, &spot("{install}/saves"), &[]).is_err());
+        let own = vec![("r--a".to_string(), spot("{install}/saves"))];
+        assert!(super::keep_saves_of(&app, &g, &[], &own).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Saves outside the game's folder stay when it's uninstalled, whatever their size.
+    #[test]
+    fn uninstall_goes_on_with_a_big_save_outside_the_folder() {
+        let (dir, app, g) = uninstall_saves_case("big-outside", &["saves/slot.sav"]);
+        let outside = dir.join("elsewhere");
+        std::fs::create_dir_all(&outside).unwrap();
+        std::fs::File::create(outside.join("world.dat")).unwrap().set_len(65 * 1024 * 1024).unwrap();
+        let mut places = spot("{install}/saves");
+        places.extend(spot(&outside.to_string_lossy()));
+        assert_eq!(super::keep_saves_of(&app, &g, &places, &[]).unwrap(), 1);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

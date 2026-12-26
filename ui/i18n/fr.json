@@ -4111,6 +4111,7 @@
  "That isn't something you can change.": "Ce n'est pas quelque chose que vous pouvez modifier.",
  "That picture isn't there any more.": "Cette image n'est plus là.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "Le cloud est inaccessible pour le moment, seules les copies sur ce PC sont donc listées.",
+ "Too big, so not in these copies: {what}": "Trop volumineux, donc absent de ces copies : {what}",
  "The last upload didn't go through": "Le dernier envoi n'a pas abouti",
  "The launcher can't read it.": "Le lanceur ne peut pas le lire.",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "Le lanceur n'a pas pu accéder aux sauvegardes de ce jeu. Réessayez dans un instant.",

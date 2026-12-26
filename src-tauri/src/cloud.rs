@@ -2178,6 +2178,8 @@ pub async fn saves_info(app: AppHandle, id: String) -> Res<Value> {
         "spots": spots, "local": local, "cloud": cloud, "space": space, "offline": offline,
         "cloudOn": g.cloud, "signedIn": signed_in(&st.dir), "synced": state.synced_hash, "pending": state.pending.is_some(),
         "waiting": waiting, "status": STATUS_PAGE,
+        // What was too big for the last copy: the copies listed don't have it.
+        "leftOut": state.left_out,
         // The save in the game's folder now (the last copy made or put back), and this PC's name:
         // the tab marks the copy that's current and the ones another PC made.
         "current": state.last_hash, "here": saves::device_name(),

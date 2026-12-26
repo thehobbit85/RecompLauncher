@@ -3548,6 +3548,7 @@
  "Sync paused": "Đồng bộ đã tạm dừng",
  "Syncs after you play": "Đồng bộ sau khi bạn chơi",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "Hiện không thể kết nối tới đám mây, nên chỉ liệt kê các bản sao trên PC này.",
+ "Too big, so not in these copies: {what}": "Quá lớn nên không có trong các bản sao này: {what}",
  "The last upload didn't go through": "Lần tải lên gần nhất không thành công",
  "The launcher still keeps a copy after every session. Turn cloud saves on in its Saves tab.": "Trình khởi chạy vẫn giữ một bản sao sau mỗi phiên chơi. Hãy bật dữ liệu lưu đám mây trong thẻ Dữ liệu lưu của nó.",
  "The launcher still keeps a copy after every session. Turn cloud saves on to have it on any PC.": "Trình khởi chạy vẫn giữ một bản sao sau mỗi phiên chơi. Hãy bật dữ liệu lưu đám mây để có nó trên mọi PC.",

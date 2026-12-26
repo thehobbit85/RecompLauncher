@@ -838,7 +838,8 @@ for the saves to go too, and its Saves tab puts it back after a reinstall.
 Without it (and without a catalog entry that says), the launcher doesn't guess: the game's Saves tab
 says it doesn't know where the game saves, and nothing is backed up or synced until the player picks
 the folder. So say where. Only list saves and small settings: game files, programs and archives are
-never copied, and nothing over 64 MB.
+never copied, and nothing over 64 MB. A folder with more than 20,000 files or 1 GB in it is left out
+whole. The Saves tab names what was too big.
 
 You can move them in a later release. Keep the same number of entries in the same order, and change
 the path in place: a copy made from the old place goes into the new one when the player restores it,

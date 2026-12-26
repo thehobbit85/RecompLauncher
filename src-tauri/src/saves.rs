@@ -380,10 +380,16 @@ pub struct Entry {
     pub size: u64,
 }
 
-/// Every save file under a folder. Gives up (false) on a folder far too big to be a save place:
-/// more than WALK_MAX entries, or longer than WALK_SECS to look through (a slow or network drive).
+/// Left out only for its size: it may well be a save, so the player is told.
+fn too_big_file(name: &str, size: u64) -> bool {
+    size > MAX_FILE && is_save_file(name, MAX_FILE)
+}
+
+/// Every save file under a folder, and in `big` the ones too big to copy. Gives up (false) on a
+/// folder far too big to be a save place: more than MAX_FILES saves or WALK_MAX entries, or longer
+/// than WALK_SECS to look through (a slow or network drive).
 /// Links aren't followed, so a folder that links back into itself can't loop forever.
-fn walk(root: &Path, out: &mut Vec<(String, PathBuf, u64)>, release: &HashSet<String>, budget: u64, secs: u64, strict: bool) -> bool {
+fn walk(root: &Path, out: &mut Vec<(String, PathBuf, u64)>, big: &mut Vec<(String, PathBuf)>, release: &HashSet<String>, budget: u64, secs: u64, strict: bool) -> bool {
     let start = std::time::Instant::now();
     let mut seen = 0usize;
     let mut total = 0u64;
@@ -397,7 +403,7 @@ fn walk(root: &Path, out: &mut Vec<(String, PathBuf, u64)>, release: &HashSet<St
                 continue;
             };
             if out.len() >= MAX_FILES {
-                return !strict;
+                return false;
             }
             seen += 1;
             if seen > WALK_MAX || total > budget || (seen % 256 == 0 && start.elapsed().as_secs() > secs) {
@@ -432,6 +438,8 @@ fn walk(root: &Path, out: &mut Vec<(String, PathBuf, u64)>, release: &HashSet<St
                 out.push((rel, p, m.len()));
             } else if strict {
                 return false;
+            } else if too_big_file(&name, m.len()) && !release.contains(&rel.to_lowercase()) {
+                big.push((rel, p));
             }
         }
     }
@@ -471,21 +479,40 @@ pub fn files_inside(spots: &[Spot], g: &Installed) -> Vec<PathBuf> {
 /// (their indices). Nothing found in a place that was left out doesn't mean it has no saves: they
 /// weren't looked at.
 pub fn look(spots: &[Spot], g: &Installed) -> (Vec<Entry>, Vec<usize>) {
+    let (entries, too_big, _) = look_for_big(spots, g);
+    (entries, too_big)
+}
+
+/// What a copy of these places leaves out for its size: whole places, and single files in the
+/// others. Each with the name the player is told, and where it is.
+pub fn left_out(spots: &[Spot], g: &Installed) -> Vec<(String, PathBuf)> {
+    look_for_big(spots, g).2
+}
+
+/// `look`, with what it left out (see `left_out`).
+fn look_for_big(spots: &[Spot], g: &Installed) -> (Vec<Entry>, Vec<usize>, Vec<(String, PathBuf)>) {
     let release: HashSet<String> = g.files.iter().map(|f| f.to_string_lossy().replace('\\', "/").to_lowercase()).collect();
     let none = HashSet::new();
     let mut out = vec![];
     let mut too_big = vec![];
+    let mut left_out = vec![];
     for (i, s) in spots.iter().enumerate() {
         let p = resolve_for(&s.template, g);
         let last = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let mut found: Vec<(String, PathBuf, u64)> = vec![];
+        let mut big: Vec<(String, PathBuf)> = vec![];
         if last.contains('*') {
             let dir = p.parent().map(Path::to_path_buf).unwrap_or_default();
             for e in fs::read_dir(&dir).into_iter().flatten().flatten() {
                 let name = e.file_name().to_string_lossy().to_string();
                 if let Ok(m) = e.metadata() {
-                    if m.is_file() && wild(&last, &name) && is_save_file(&name, m.len()) {
+                    if !m.is_file() || !wild(&last, &name) {
+                        continue;
+                    }
+                    if is_save_file(&name, m.len()) {
                         found.push((name, e.path(), m.len()));
+                    } else if too_big_file(&name, m.len()) {
+                        big.push((name, e.path()));
                     }
                 }
             }
@@ -493,6 +520,8 @@ pub fn look(spots: &[Spot], g: &Installed) -> (Vec<Entry>, Vec<usize>) {
             let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
             if is_save_file(&last, size) {
                 found.push((last.clone(), p.clone(), size));
+            } else if too_big_file(&last, size) {
+                big.push((last.clone(), p.clone()));
             }
         } else if p.is_dir() {
             // The game's own folder: only what the release didn't put there.
@@ -502,9 +531,13 @@ pub fn look(spots: &[Spot], g: &Installed) -> (Vec<Entry>, Vec<usize>) {
             let install = lower(&g.path);
             let is_install = place.trim_end_matches(['/', '\\']) == install.trim_end_matches(['/', '\\']);
             let skip = if rel_of_install && is_install { &release } else { &none };
-            if !walk(&p, &mut found, skip, SPOT_MAX, WALK_SECS, false) {
+            if !walk(&p, &mut found, &mut big, skip, SPOT_MAX, WALK_SECS, false) {
                 too_big.push(i);
                 found.clear();
+            }
+            // Something this big in the game's own folder is its data, unpacked by its setup.
+            if is_install {
+                big.clear();
             }
         }
         // No save place is ever this big.
@@ -516,8 +549,14 @@ pub fn look(spots: &[Spot], g: &Installed) -> (Vec<Entry>, Vec<usize>) {
         found.retain(|(_, abs, _)| !crate::inputs::excluded(g, abs));
         found.sort();
         out.extend(found.into_iter().map(|(rel, abs, size)| Entry { spot: i, rel, abs, size }));
+        big.retain(|(_, abs)| !crate::inputs::excluded(g, abs));
+        big.sort();
+        if too_big.last() == Some(&i) {
+            big = vec![(p.to_string_lossy().into_owned(), p)];
+        }
+        left_out.extend(big);
     }
-    (out, too_big)
+    (out, too_big, left_out)
 }
 
 /// Why nothing could be backed up when every place was too big to look through.
@@ -918,6 +957,9 @@ pub struct State {
     /// The set's checksum when the last copy was made.
     #[serde(default)]
     pub last_hash: String,
+    /// What the last look for a copy left out for its size, as `left_out` names it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<String>,
     /// The set's checksum this PC and the cloud last agreed on.
     #[serde(default)]
     pub synced_hash: String,
@@ -1231,6 +1273,20 @@ pub fn list(app_dir: &Path, id: &str, g: &Installed) -> Vec<Copy> {
     out
 }
 
+/// Notes what a copy leaves out for its size: the Saves tab says it beside the copies, so the
+/// player doesn't first find out when one is put back.
+fn note_left_out(app_dir: &Path, id: &str, left_out: Vec<String>) {
+    if !left_out.is_empty() {
+        crate::trail::note(format!("Saves: {id}'s copy leaves out what's too big: {}", left_out.join(", ")));
+    }
+    let mut st = state(app_dir, id);
+    if st.left_out == left_out {
+        return;
+    }
+    st.left_out = left_out;
+    set_state(app_dir, id, &st);
+}
+
 /// The save as it is now has a copy (or there is none to copy): no session waits on it anymore.
 /// Every copy clears it, whatever made it (after a session, Sync Now, Back Up Now, before a restore
 /// or a cloud save), so "Waiting to upload" can't outlive the copy. All of those run with the game
@@ -1257,7 +1313,8 @@ pub fn backup(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed) -> Result
 fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use: &[PathBuf]) -> Result<Option<Copy>, Error> {
     // How big it is first: a place too big to be saves is left out before anything is read.
     // Nothing read is said as such, not as "nothing changed": the saves may well have.
-    let (pre, too_big) = look(spots, g);
+    let (pre, too_big, left_out) = look_for_big(spots, g);
+    note_left_out(app_dir, id, left_out.into_iter().map(|(name, _)| name).collect());
     if pre.is_empty() && !too_big.is_empty() {
         return Err(too_big_error(g, spots, &too_big));
     }
@@ -1639,7 +1696,7 @@ fn share_dir_files(path: &Path) -> Option<Vec<(String, PathBuf, u64)>> {
     let mut files = Vec::new();
     match fs::symlink_metadata(path) {
         Ok(m) if m.is_dir() && !is_save_link(&m) => {
-            if !walk(path, &mut files, &HashSet::new(), SPOT_MAX, WALK_SECS, true) { return None; }
+            if !walk(path, &mut files, &mut Vec::new(), &HashSet::new(), SPOT_MAX, WALK_SECS, true) { return None; }
         }
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         _ => return None,
@@ -2798,6 +2855,76 @@ mod tests {
         let (entries, too_big) = look(&s, &g);
         assert_eq!(entries.len(), 1);
         assert_eq!(too_big, vec![0]);
+    }
+
+    /// What the note says the copy left out, after one was asked for of `place`.
+    fn left_out_of(d: &Path, place: &str) -> Vec<String> {
+        let g = game(&d.join("inst"));
+        let s = spots(&[place.into()], &[], &g);
+        let _ = backup(&d.join("app"), "g", &s, &g);
+        state(&d.join("app"), "g").left_out
+    }
+
+    /// Sparse, so it takes no room on the disk.
+    fn make_file(file: &Path, size: u64) {
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::File::create(file).unwrap().set_len(size).unwrap();
+    }
+
+    #[test]
+    fn a_save_file_too_big_to_copy_is_noted() {
+        let d = tmp("left-out-file");
+        make_file(&d.join("inst/save/slot1.sav"), 10);
+        make_file(&d.join("inst/save/worlds/one.dat"), MAX_FILE + 1);
+        assert_eq!(left_out_of(&d, "{install}/save"), ["worlds/one.dat"]);
+        // Small again: the next copy has it, so nothing is said anymore.
+        make_file(&d.join("inst/save/worlds/one.dat"), 10);
+        assert!(left_out_of(&d, "{install}/save").is_empty());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_save_place_that_is_one_big_file_is_noted() {
+        let d = tmp("left-out-place");
+        make_file(&d.join("inst/memory.card"), MAX_FILE + 1);
+        assert_eq!(left_out_of(&d, "{install}/memory.card"), ["memory.card"]);
+        assert_eq!(left_out_of(&d, "{install}/*.card"), ["memory.card"]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A disc image is never a save, whatever its size: naming it would only worry the player.
+    #[test]
+    fn a_big_file_that_is_no_save_is_not_noted() {
+        let d = tmp("left-out-disc");
+        make_file(&d.join("inst/save/slot1.sav"), 10);
+        make_file(&d.join("inst/save/disc.iso"), MAX_FILE + 1);
+        make_file(&d.join("inst/save/track.bin"), MAX_FILE + 1);
+        assert!(left_out_of(&d, "{install}/save").is_empty());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The game's own folder as its save place: what its setup unpacked there is big, and no save.
+    #[test]
+    fn big_game_data_in_the_games_own_folder_is_not_noted() {
+        let d = tmp("left-out-data");
+        make_file(&d.join("inst/slot1.sav"), 10);
+        make_file(&d.join("inst/assets.dat"), MAX_FILE + 1);
+        assert!(left_out_of(&d, "{install}").is_empty());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// Copying the first MAX_FILES of them would make a copy that's no whole save, without a word.
+    #[test]
+    fn a_folder_with_too_many_files_is_left_out_whole_and_noted() {
+        let d = tmp("left-out-many");
+        let place = d.join("inst/save");
+        fs::create_dir_all(&place).unwrap();
+        for n in 0..=MAX_FILES {
+            fs::File::create(place.join(format!("{n}.sav"))).unwrap();
+        }
+        assert_eq!(left_out_of(&d, "{install}/save"), [resolve_for("{install}/save", &game(&d.join("inst"))).to_string_lossy()]);
+        assert!(list(&d.join("app"), "g", &game(&d.join("inst"))).is_empty());
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

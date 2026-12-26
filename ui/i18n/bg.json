@@ -2895,6 +2895,7 @@
  "The answer was too big (32 MB at most).": "Отговорът е твърде голям (максимум 32 MB).",
  "The archive contains a link outside its installation folder.": "Архивът съдържа връзка извън инсталационната си папка.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "В момента няма връзка с облака, затова се показват само копията на този компютър.",
+ "Too big, so not in these copies: {what}": "Твърде голямо, затова го няма в тези копия: {what}",
  "The cloud save couldn't be kept on this PC.": "Записът от облака не можа да се съхрани на този компютър.",
  "The cloud save is in place.": "Записът от облака е на мястото си.",
  "The color of buttons and highlights. Game Art takes it from the game you're on.": "Цвят на бутоните и откроените елементи. „Изображения за играта“ взема цвета от избраната игра.",

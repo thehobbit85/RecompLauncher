@@ -4111,6 +4111,7 @@
  "That isn't something you can change.": "Dat kun je niet wijzigen.",
  "That picture isn't there any more.": "Die afbeelding is er niet meer.",
  "The cloud can't be reached right now, so only the copies on this PC are listed.": "De cloud is nu niet bereikbaar, dus alleen de kopieën op deze pc staan in de lijst.",
+ "Too big, so not in these copies: {what}": "Te groot en dus niet in deze kopieën: {what}",
  "The last upload didn't go through": "De laatste upload is niet gelukt",
  "The launcher can't read it.": "De launcher kan het niet lezen.",
  "The launcher couldn't reach this game's saves. Try again in a moment.": "De launcher kon de opgeslagen games van deze game niet bereiken. Probeer het zo opnieuw.",
