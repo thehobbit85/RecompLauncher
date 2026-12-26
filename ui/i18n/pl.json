@@ -637,7 +637,6 @@
  "It's by the clock. Right-click its icon to quit.": "Jest obok zegara. Aby zamknąć, kliknij jego ikonę prawym przyciskiem.",
  "It's checked and set up once. After that, you just press Play.": "Kopia jest sprawdzana i konfigurowana raz. Potem wystarczy nacisnąć Graj.",
  "It's looking for your game files in {folder}, which isn't there anymore. Pick the folder with your copy of the game and it starts from there next time.": "Szuka plików gry w {folder}, którego już nie ma. Wybierz folder z twoją kopią gry, a następnym razem uruchomi się stamtąd.",
- "Its Linux start script is used": "Używany jest skrypt startowy dla systemu Linux",
  "Its developer says AI tools helped with its {uses}.": "Według twórcy narzędzia AI pomogły przy: {uses}.",
  "Its developer says it saves here": "Według twórcy zapisuje tutaj",
  "Its downloads start right away and go to the folder you picked. They still show in Downloads, where you can cancel them, and you can turn asking back on in Settings → Plugins.": "Pobieranie zaczyna się od razu, a pliki trafiają do wybranego folderu. Nadal widać je w sekcji Pobieranie, gdzie możesz je anulować, a pytanie włączysz z powrotem w Ustawienia → Wtyczki.",

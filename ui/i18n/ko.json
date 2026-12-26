@@ -637,7 +637,6 @@
  "It's by the clock. Right-click its icon to quit.": "시계 옆에 있습니다. 종료하려면 아이콘을 마우스 오른쪽 버튼으로 클릭하세요.",
  "It's checked and set up once. After that, you just press Play.": "확인과 설정은 한 번만 하면 됩니다. 그다음에는 플레이만 누르세요.",
  "It's looking for your game files in {folder}, which isn't there anymore. Pick the folder with your copy of the game and it starts from there next time.": "게임 파일을 {folder}에서 찾고 있지만 그 폴더가 더 이상 없습니다. 게임 사본이 있는 폴더를 고르면 다음부터 거기서 시작합니다.",
- "Its Linux start script is used": "Linux용 시작 스크립트를 사용합니다",
  "Its developer says AI tools helped with its {uses}.": "개발자에 따르면 {uses}에 AI 도구가 쓰였습니다.",
  "Its developer says it saves here": "개발자가 알려 준 저장 위치",
  "Its downloads start right away and go to the folder you picked. They still show in Downloads, where you can cancel them, and you can turn asking back on in Settings → Plugins.": "다운로드가 바로 시작되고 고른 폴더에 저장됩니다. 다운로드에는 계속 표시되어 거기서 취소할 수 있으며, 설정 → 플러그인에서 다시 묻도록 켤 수 있습니다.",

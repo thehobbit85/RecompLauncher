@@ -332,6 +332,29 @@ fn a_packs_own_program_is_told_which_game_to_play() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// A game of a pack, started by a Windows script through Proton: its file goes as a Windows path.
+#[cfg(unix)]
+#[test]
+fn a_packs_windows_script_gets_its_games_file_as_a_windows_path() {
+    let mut p: profile::Profile = serde_json::from_str(r#"{"format":1}"#).unwrap();
+    p.input_paths.insert("two".into(), "/games/two.iso".into());
+    let args = picked_game_args(&pack_game(), &Installed::default(), Some(&p), Path::new("Play.bat"), false);
+    assert_eq!(args, ["--play=two", r"--rom=Z:\games\two.iso"]);
+}
+
+/// A Windows script the player picked is what Play starts, also beside a Linux start script.
+#[cfg(unix)]
+#[test]
+fn a_windows_script_the_player_picked_is_not_swapped_for_a_linux_one() {
+    let d = folder("script-picked", &["mine.bat"]);
+    std::fs::write(d.join("game/mine.sh"), "#!/bin/sh\n./hopper\n").unwrap();
+    std::fs::write(d.join("game/hopper"), b"\x7fELF").unwrap();
+    let g = Installed { exe_rules: u8::MAX, ..game(&d, Some(PathBuf::from("mine.bat"))) };
+    let checks = troubleshoot_game(&app_with(&d, &g), g.id.clone(), None).unwrap();
+    assert!(checks.iter().any(|c| c.title.starts_with("It's a Windows version")));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// What a shortcut straight to Hopper runs, with these launch options.
 fn shortcut_with(tag: &str, options: &str) -> Option<Vec<String>> {
     let d = folder(tag, &[NATIVE]);

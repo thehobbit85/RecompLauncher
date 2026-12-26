@@ -637,7 +637,6 @@
  "It's by the clock. Right-click its icon to quit.": "Está junto ao relógio. Clica com o botão direito no ícone para sair.",
  "It's checked and set up once. After that, you just press Play.": "É verificada e configurada uma vez. Depois disso, basta carregares em Jogar.",
  "It's looking for your game files in {folder}, which isn't there anymore. Pick the folder with your copy of the game and it starts from there next time.": "Procura os ficheiros do jogo em {folder}, que já não existe. Escolhe a pasta com a tua cópia do jogo e da próxima vez arranca daí.",
- "Its Linux start script is used": "Usa o script de arranque para Linux",
  "Its developer says AI tools helped with its {uses}.": "O programador diz que usou ferramentas de IA em: {uses}.",
  "Its developer says it saves here": "O programador diz que guarda aqui",
  "Its downloads start right away and go to the folder you picked. They still show in Downloads, where you can cancel them, and you can turn asking back on in Settings → Plugins.": "As transferências começam logo e vão para a pasta que escolheste. Continuam a aparecer em Transferências, onde as podes cancelar, e podes voltar a ativar a pergunta em Definições → Plugins.",

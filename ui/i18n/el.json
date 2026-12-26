@@ -1264,7 +1264,6 @@
  "It's still installed, so nothing changed.": "Είναι ακόμα εγκατεστημένο, οπότε τίποτα δεν άλλαξε.",
  "It's too big for a plugin (64 MB at most).": "Είναι πολύ μεγάλο για plugin (64 MB το πολύ).",
  "Its Linux build needs a newer Linux": "Το build του για Linux χρειάζεται νεότερο Linux",
- "Its Linux start script is used": "Χρησιμοποιείται το script εκκίνησης του για Linux",
  "Its Vulkan is version {version}; recomps need 1.3 or newer. Update your graphics driver from NVIDIA, AMD or Intel.": "Το Vulkan του είναι έκδοση {version}· τα recomp χρειάζονται 1.3 ή νεότερη. Ενημέρωσε τον driver γραφικών σου από την NVIDIA, την AMD ή την Intel.",
  "Its console, art, About or name is wrong": "Η κονσόλα, οι εικόνες, το Σχετικά ή το όνομά του είναι λάθος",
  "Its developer doesn't take reports for games run from a launcher.": "Ο developer του δεν δέχεται αναφορές για παιχνίδια που τρέχουν από launcher.",

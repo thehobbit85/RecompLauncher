@@ -637,7 +637,6 @@
  "It's by the clock. Right-click its icon to quit.": "Він біля годинника. Щоб вийти, клацни значок правою кнопкою.",
  "It's checked and set up once. After that, you just press Play.": "Копія перевіряється й налаштовується один раз. Потім досить натиснути «Грати».",
  "It's looking for your game files in {folder}, which isn't there anymore. Pick the folder with your copy of the game and it starts from there next time.": "Гра шукає файли в {folder}, але цієї теки вже немає. Виберіть теку з вашою копією гри, і наступного разу вона запуститься звідти.",
- "Its Linux start script is used": "Використовується її скрипт запуску для Linux",
  "Its developer says AI tools helped with its {uses}.": "За словами розробника, ШІ застосовувався в таких частинах: {uses}.",
  "Its developer says it saves here": "За словами розробника, гра зберігається тут",
  "Its downloads start right away and go to the folder you picked. They still show in Downloads, where you can cancel them, and you can turn asking back on in Settings → Plugins.": "Завантаження починаються одразу й потрапляють у вибрану тобою папку. Їх і далі видно в розділі Завантаження, де їх можна скасувати, а питання можна знову ввімкнути в Налаштування → Плагіни.",

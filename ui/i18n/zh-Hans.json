@@ -637,7 +637,6 @@
  "It's by the clock. Right-click its icon to quit.": "它在时钟旁。右键点击它的图标即可退出。",
  "It's checked and set up once. After that, you just press Play.": "只需检查和配置一次。之后直接按“开始游戏”即可。",
  "It's looking for your game files in {folder}, which isn't there anymore. Pick the folder with your copy of the game and it starts from there next time.": "它在 {folder} 中寻找游戏文件，但这个文件夹已经不存在了。选择存放你游戏副本的文件夹，下次它就会从那里启动。",
- "Its Linux start script is used": "使用它的 Linux 启动脚本",
  "Its developer says AI tools helped with its {uses}.": "其开发者表示，AI 工具参与了它的{uses}。",
  "Its developer says it saves here": "开发者说明存档位于此处",
  "Its downloads start right away and go to the folder you picked. They still show in Downloads, where you can cancel them, and you can turn asking back on in Settings → Plugins.": "它的下载会立即开始，并保存到你选的文件夹。下载仍会显示在“下载”中，你可以在那里取消，也可以在“设置”→“插件”中重新开启询问。",
