@@ -658,6 +658,7 @@
  "Its saves stay on this PC from now on": "Mulai sekarang save-nya tetap di PC ini",
  "Its saves, settings and play time go with it. It's at {path}.": "Save, pengaturan, dan waktu bermainnya ikut pindah. Lokasinya di {path}.",
  "Its settings file couldn't be found.": "File pengaturannya tidak ditemukan.",
+ "Its settings file couldn't be read, so nothing was changed.": "File pengaturannya tidak bisa dibaca, jadi tidak ada yang diubah.",
  "Its settings, your controller and where your copy is": "Pengaturan, kontrolermu, dan lokasi salinanmu",
  "Its setup is open": "Setup-nya sedang terbuka",
  "Its setup program is missing. Reinstall the game.": "Program penyiapannya hilang. Pasang ulang game-nya.",

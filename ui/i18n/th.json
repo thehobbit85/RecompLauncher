@@ -658,6 +658,7 @@
  "Its saves stay on this PC from now on": "นับจากนี้เซฟของเกมจะอยู่บนพีซีเครื่องนี้",
  "Its saves, settings and play time go with it. It's at {path}.": "เซฟ การตั้งค่า และเวลาเล่นจะย้ายไปด้วย ตอนนี้อยู่ที่ {path}",
  "Its settings file couldn't be found.": "ไม่พบไฟล์การตั้งค่าของเกม",
+ "Its settings file couldn't be read, so nothing was changed.": "อ่านไฟล์การตั้งค่าของเกมไม่ได้ จึงไม่มีการเปลี่ยนแปลงใด ๆ",
  "Its settings, your controller and where your copy is": "การตั้งค่า คอนโทรลเลอร์ และตำแหน่งสำเนาของคุณ",
  "Its setup is open": "ตัวติดตั้งเปิดอยู่",
  "Its setup program is missing. Reinstall the game.": "ไม่พบโปรแกรมตั้งค่าของเกม ติดตั้งเกมใหม่อีกครั้ง",

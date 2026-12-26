@@ -658,6 +658,7 @@
  "Its saves stay on this PC from now on": "A partir de agora, os dados guardados ficam neste PC",
  "Its saves, settings and play time go with it. It's at {path}.": "Os dados guardados, as definições e o tempo de jogo vão com ele. Está em {path}.",
  "Its settings file couldn't be found.": "Não foi possível encontrar o ficheiro de definições.",
+ "Its settings file couldn't be read, so nothing was changed.": "Não foi possível ler o ficheiro de definições, por isso nada foi alterado.",
  "Its settings, your controller and where your copy is": "As definições, o teu comando e onde está a tua cópia",
  "Its setup is open": "A instalação está aberta",
  "Its setup program is missing. Reinstall the game.": "Falta o programa de configuração. Reinstala o jogo.",

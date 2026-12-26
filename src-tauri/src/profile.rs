@@ -1806,7 +1806,17 @@ pub struct File {
     lines: Vec<String>,
     json: serde_json::Map<String, Value>,
     pub existed: bool,
+    /// It's there, but the launcher can't read it (UTF-16, or JSON with a comment, which the game may
+    /// take). What's in it isn't known, so it's never written: that would lose the player's settings.
+    unreadable: bool,
+    /// Not UTF-8: a game on Windows can write names and paths in the PC's own code page. Each byte is
+    /// one character here, so the lines the launcher doesn't change are written back as they were.
+    one_byte: bool,
+    /// The byte order mark some programs start a text file with, or nothing.
+    mark: &'static str,
 }
+
+const CANT_READ_SETTINGS: &str = "Its settings file couldn't be read, so nothing was changed.";
 
 fn key_line(format: &str, key: &str) -> regex_lite::Regex {
     let k = regex_lite::escape(key);
@@ -1819,11 +1829,18 @@ fn key_line(format: &str, key: &str) -> regex_lite::Regex {
 
 impl File {
     pub fn open(path: PathBuf, format: &str) -> File {
-        let text = std::fs::read_to_string(&path).ok();
-        let existed = text.is_some();
-        let text = text.unwrap_or_default();
-        let json = if format == "json" { serde_json::from_str::<Value>(&text).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default() } else { Default::default() };
-        File { path, format: format.into(), lines: text.lines().map(|l| l.trim_end_matches('\r').to_string()).collect(), json, existed }
+        let read = std::fs::read(&path);
+        let existed = !read.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound);
+        // A zero byte is UTF-16.
+        let is_text = read.as_ref().is_ok_and(|bytes| !bytes.contains(&0));
+        let text = String::from_utf8(read.unwrap_or_default());
+        let one_byte = text.is_err();
+        let text = text.unwrap_or_else(|e| e.as_bytes().iter().map(|b| char::from(*b)).collect());
+        let (mark, text) = text.strip_prefix('\u{feff}').map_or(("", text.as_str()), |rest| ("\u{feff}", rest));
+        let json = if format != "json" || text.trim().is_empty() { Some(Default::default()) } else { serde_json::from_str(text).ok() };
+        let unreadable = existed && (!is_text || json.is_none());
+        let lines = text.lines().map(|l| l.trim_end_matches('\r').to_string()).collect();
+        File { path, format: format.into(), lines, json: json.unwrap_or_default(), existed, unreadable, one_byte, mark }
     }
 
     /// A key and the section it's in: `Graphics/Fullscreen` is `Fullscreen` under `[Graphics]` (INI
@@ -1940,10 +1957,18 @@ impl File {
         } else {
             self.lines.iter().map(|l| format!("{l}\n")).collect()
         };
+        let text = format!("{}{text}", self.mark);
+        let text = if self.one_byte { one_byte_text(&text) } else { text.into_bytes() };
         let tmp = self.path.with_extension("rltmp");
         std::fs::write(&tmp, text)?;
         std::fs::rename(&tmp, &self.path)
     }
+}
+
+/// The bytes of a `File` that isn't UTF-8. A letter that isn't one byte (in a path the launcher
+/// wrote) goes in as UTF-8, as in every other file.
+fn one_byte_text(text: &str) -> Vec<u8> {
+    text.chars().flat_map(|c| u8::try_from(c).map(|b| vec![b]).unwrap_or_else(|_| c.to_string().into_bytes())).collect()
 }
 
 /// Two values as the same setting: quotes aside, numbers by value, words in any case.
@@ -2044,6 +2069,12 @@ impl Profile {
         Some(File::open(path, &c.format))
     }
 
+    /// The settings file a setting is in, to change something in it.
+    fn config_to_change(&self, id: &str, install: &Path) -> Result<File, &'static str> {
+        let f = self.config_file(id, install).ok_or("Its settings file couldn't be found.")?;
+        if f.unreadable { Err(CANT_READ_SETTINGS) } else { Ok(f) }
+    }
+
     pub(crate) fn program_for(&self, install: &Path, windows_build: bool) -> Option<PathBuf> {
         let s = self.start.as_ref()?;
         let twin = || if cfg!(windows) { None } else { s.program.iter().find_map(|p| twin_beside(install, p)) };
@@ -2087,6 +2118,11 @@ impl Profile {
             };
             let Some(path) = place(&c.file, install) else { continue };
             let mut f = File::open(path, &c.format);
+            // The game can still start with its own file.
+            if f.unreadable {
+                crate::trail::note(format!("The launcher can't read {}, so it's left as it is", f.path.display()));
+                continue;
+            }
             let mut set = false;
             for (k, v) in &c.ensure {
                 if f.get(k).map(|x| x.is_empty()).unwrap_or(true) {
@@ -2377,7 +2413,7 @@ impl Profile {
             return Ok(text);
         }
         let key = if sl.key.is_empty() { st.id.as_str() } else { sl.key.as_str() };
-        let mut f = self.config_file(&st.target, install).ok_or("Its settings file couldn't be found.")?;
+        let mut f = self.config_to_change(&st.target, install)?;
         let now = f.get(key).map(|v| v.trim().to_string()).unwrap_or_default();
         let q = now.chars().next().filter(|c| (*c == '"' || *c == '\'') && now.len() >= 2 && now.ends_with(*c));
         let out = match q {
@@ -2426,7 +2462,7 @@ impl Profile {
         let st = self.settings.iter().find(|s| s.id == id).ok_or("That isn't one of its settings.")?;
         let b = st.bindings.as_ref().ok_or("That setting isn't a list of keys.")?;
         let act = b.actions.iter().find(|a| a.key == action).ok_or("That isn't one of its actions.")?;
-        let mut f = self.config_file(&st.target, install).ok_or("Its settings file couldn't be found.")?;
+        let mut f = self.config_to_change(&st.target, install)?;
         let now = f.get(&act.key).or_else(|| st.defaults.get(&act.key).cloned()).map(|v| b.split(&v)).unwrap_or_default();
         // Every name this setting uses already, in the file and in the game's defaults.
         let present: Vec<String> = b.actions.iter().flat_map(|a| f.get(&a.key).into_iter().chain(st.defaults.get(&a.key).cloned())).flat_map(|v| b.split(&v)).collect();
@@ -2453,7 +2489,7 @@ impl Profile {
     pub fn reset_bindings(&self, install: &Path, id: &str) -> Result<(), String> {
         let st = self.settings.iter().find(|s| s.id == id).ok_or("That isn't one of its settings.")?;
         let b = st.bindings.as_ref().ok_or("That setting isn't a list of keys.")?;
-        let mut f = self.config_file(&st.target, install).ok_or("Its settings file couldn't be found.")?;
+        let mut f = self.config_to_change(&st.target, install)?;
         let mut changed = false;
         for a in &b.actions {
             let (Some(d), Some(now)) = (st.defaults.get(&a.key), f.get(&a.key)) else { continue };
@@ -2586,7 +2622,7 @@ impl Profile {
         if st.target == "args" {
             return Ok(());
         }
-        let mut f = self.config_file(&st.target, install).ok_or("Its settings file couldn't be found.")?;
+        let mut f = self.config_to_change(&st.target, install)?;
         for (k, v) in &c.set {
             f.set(k, v);
         }
@@ -3883,6 +3919,66 @@ mod tests {
             "config":[{"format":"ini","file":[{"path":"{install}/game.ini"}],"new":{"vsync":"1"}}]}"#).unwrap();
         p.prepare(&dir, None).unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("game.ini")).unwrap().trim(), "vsync=1");
+    }
+
+    /// A game with one setting on its page and one the launcher writes at each Play, in `name`.
+    fn game_with_settings(name: &str, format: &str) -> Profile {
+        let config = serde_json::json!([{"format": format, "file": [{"path": format!("{{install}}/{name}")}], "always": {"fullscreen": "1"}}]);
+        let settings = serde_json::json!([{"id": "volume", "label": "Volume", "choices": [{"label": "Low", "set": {"volume": "20"}}, {"label": "High", "set": {"volume": "80"}}]}]);
+        serde_json::from_value(serde_json::json!({"format": 1, "config": config, "settings": settings})).unwrap()
+    }
+
+    #[test]
+    fn a_settings_file_in_the_pcs_own_code_page_keeps_the_players_settings() {
+        let dir = tmp("config-code-page");
+        let file = dir.join("game.ini");
+        // "Jürgen" as Windows writes it in its Western code page: not UTF-8.
+        std::fs::write(&file, b"name=J\xfcrgen\nvolume=80\n").unwrap();
+        let p = game_with_settings("game.ini", "ini");
+        p.prepare(&dir, None).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"name=J\xfcrgen\nvolume=80\nfullscreen=1\n");
+        p.pick(&dir, "volume", 0).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"name=J\xfcrgen\nvolume=20\nfullscreen=1\n");
+    }
+
+    #[test]
+    fn a_settings_file_the_launcher_cant_read_stays_as_it_is() {
+        let dir = tmp("config-cant-read");
+        let utf16: Vec<u8> = "\u{feff}volume=80\n".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let files: [(&str, &str, &[u8]); 3] = [
+            ("comma.json", "json", b"{\"volume\": 80,}"),
+            ("comment.json", "json", b"{\n  // loud\n  \"volume\": 80\n}"),
+            ("utf16.ini", "ini", &utf16),
+        ];
+        for (name, format, text) in files {
+            let file = dir.join(name);
+            std::fs::write(&file, text).unwrap();
+            let p = game_with_settings(name, format);
+            // Play goes on: the game can still read its own file.
+            p.prepare(&dir, None).unwrap();
+            assert_eq!(std::fs::read(&file).unwrap(), text, "{name} after Play");
+            assert_eq!(p.pick(&dir, "volume", 0), Err(CANT_READ_SETTINGS.to_string()), "{name}");
+            assert_eq!(std::fs::read(&file).unwrap(), text, "{name} after a setting");
+        }
+    }
+
+    #[test]
+    fn a_settings_file_that_starts_with_a_byte_order_mark_is_changed_in_place() {
+        let dir = tmp("config-bom");
+        std::fs::write(dir.join("game.ini"), "\u{feff}fullscreen=0\nvolume=80\n").unwrap();
+        game_with_settings("game.ini", "ini").prepare(&dir, None).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("game.ini")).unwrap(), "\u{feff}fullscreen=1\nvolume=80\n");
+        std::fs::write(dir.join("game.json"), "\u{feff}{\"volume\": 80}").unwrap();
+        game_with_settings("game.json", "json").prepare(&dir, None).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("game.json")).unwrap(), "\u{feff}{\n  \"fullscreen\": 1,\n  \"volume\": 80\n}\n");
+    }
+
+    #[test]
+    fn an_empty_json_settings_file_gets_what_the_game_needs() {
+        let dir = tmp("config-empty-json");
+        std::fs::write(dir.join("game.json"), "").unwrap();
+        game_with_settings("game.json", "json").prepare(&dir, None).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("game.json")).unwrap(), "{\n  \"fullscreen\": 1\n}\n");
     }
 
     #[cfg(unix)]

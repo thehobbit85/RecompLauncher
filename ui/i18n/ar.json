@@ -658,6 +658,7 @@
  "Its saves stay on this PC from now on": "ستبقى ملفات الحفظ على هذا الكمبيوتر من الآن",
  "Its saves, settings and play time go with it. It's at {path}.": "تنتقل معها ملفات الحفظ والإعدادات ووقت اللعب. موقعها: {path}.",
  "Its settings file couldn't be found.": "تعذر العثور على ملف إعداداتها.",
+ "Its settings file couldn't be read, so nothing was changed.": "تعذّرت قراءة ملف إعداداتها، لذلك لم يتغيّر شيء.",
  "Its settings, your controller and where your copy is": "إعداداتها، ووحدة التحكم، ومكان نسختك",
  "Its setup is open": "برنامج الإعداد مفتوح",
  "Its setup program is missing. Reinstall the game.": "برنامج الإعداد الخاص بها مفقود. أعد تثبيت اللعبة.",

@@ -658,6 +658,7 @@
  "Its saves stay on this PC from now on": "今後、セーブデータはこの PC に残します",
  "Its saves, settings and play time go with it. It's at {path}.": "セーブデータ、設定、プレイ時間も一緒に移動します。場所：{path}",
  "Its settings file couldn't be found.": "設定ファイルが見つかりませんでした。",
+ "Its settings file couldn't be read, so nothing was changed.": "設定ファイルを読み取れなかったため、何も変更していません。",
  "Its settings, your controller and where your copy is": "設定、コントローラー、ゲームデータの場所",
  "Its setup is open": "セットアップが開いています",
  "Its setup program is missing. Reinstall the game.": "セットアッププログラムがありません。ゲームを再インストールしてください。",
