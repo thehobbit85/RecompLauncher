@@ -69,3 +69,19 @@ test('a failed first upload keeps the choice queued for the next sync', async ()
   assert.ok(S.settings.ui.saved.manual);
   assert.equal(S.settings.ui.lib_queue.length, 0);
 });
+
+test('a game taken off the list on another PC stays off when the settings come in late at start', async () => {
+  const { c, S, server } = fixture();
+  const real = { ui: { saved: { kept: 5, removedElsewhere: 6 }, lib_synced: 'player', lib_queue: [] } };
+  server.saved.kept = 5;
+  S.settings = {};
+  const ask = c.invoke;
+  c.invoke = async (command, args) => {
+    const answer = await ask(command, args);
+    S.settings = real;
+    return answer;
+  };
+  await c.libSync();
+  assert.deepEqual(server.writes, []);
+  assert.deepEqual(Object.keys(S.settings.ui.saved), ['kept']);
+});
