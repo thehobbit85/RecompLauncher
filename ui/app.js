@@ -391,7 +391,6 @@ async function libSync() {
   if (!uid || (S.account && S.account.offline) || S.libSyncing) return;
   S.libSyncing = true;
   try {
-    const ui = (S.settings && S.settings.ui) || {};
     const queue = () => { const q = ((S.settings && S.settings.ui) || {}).lib_queue; return Array.isArray(q) ? q : []; };
     // Changes the website's list doesn't show yet go (again) first.
     const q = queue();
@@ -403,7 +402,9 @@ async function libSync() {
     const now = Math.floor(Date.now() / 1000);
     const remote = Object.fromEntries(((r && r.saved) || []).filter((x) => x && typeof x.id === 'string').map((x) => [x.id, Number(x.at) || now]));
     let base = remote;
-    if (ui.lib_synced !== uid) {
+    // Read only now: at start the settings can come in after the question went out, and an account
+    // seen as new here would get back the games taken off its list on another PC.
+    if (((S.settings && S.settings.ui) || {}).lib_synced !== uid) {
       // Only explicit choices go up. Automatic discoveries follow this PC's scans.
       const found = new Set(((S.settings.ui || {}).found_saved) || []);
       const local = Object.fromEntries(Object.entries(saved()).filter(([id]) => !found.has(id)));
