@@ -8,6 +8,7 @@ const app = fs.readFileSync(path.join(__dirname, '../ui/app.js'), 'utf8');
 const games = fs.readFileSync(path.join(__dirname, '../ui/games.js'), 'utf8');
 const setupFileOf = games.match(/^const setupFileOf = .*$/m)[0];
 const fn = (name) => app.match(new RegExp(`^function ${name}\\([^]*?^}`, 'm'))[0];
+const line = (name) => app.match(new RegExp(`^const ${name} = .*$`, 'm'))[0];
 
 // The copy picker for one game: `setup` is its installed setup, `entry` its catalog entry.
 function pickerFor({ setup = null, entry = {} } = {}) {
@@ -17,9 +18,9 @@ function pickerFor({ setup = null, entry = {} } = {}) {
     t: (s) => s,
     // A console with files of its own: used only when the project's file names no types.
     extsFor: (origin) => (origin === 'NES' ? ['nes'] : null),
-    originName: (o) => o, tf: (s) => s, ROM_EXTS: { n64: [], disc: [] },
+    originName: (o) => o, tf: (s) => s,
   });
-  vm.runInContext(setupFileOf + fn('inputCopyExts') + fn('copyPickOpts'), c);
+  vm.runInContext([line('MADE_PLAIN'), line('ROM_EXTS'), setupFileOf, fn('inputCopyExts'), fn('copyPickOpts')].join('\n'), c);
   return c.copyPickOpts('g');
 }
 
@@ -27,7 +28,7 @@ const shown = (opts) => Array.from(opts.filters[0].extensions);
 // Setup unpacks these for any copy that isn't an archive itself.
 const ARCHIVES = ['zip', '7z', 'rar'];
 // Setup offers to make a plain .iso of these.
-const COMPRESSED = ['rvz', 'wia', 'gcz', 'wbfs', 'chd', 'cso', 'zso'];
+const COMPRESSED = ['rvz', 'wia', 'gcz', 'wbfs', 'ciso', 'tgc', 'chd', 'cso', 'zso'];
 const typed = (...copy_extensions) => ({ setup: { kind: 'iso', copy_extensions, inputs: [] } });
 
 const JAR_INPUT = { id: 'jar', label: 'Your copy', role: 'game', formats: [{ type: 'file', extensions: ['jar'] }] };
@@ -55,6 +56,11 @@ test('a compressed disc image shows for a game that takes an .iso', () => {
   assert.deepEqual(shown(pickerFor(typed('iso'))), ['iso', ...ARCHIVES, ...COMPRESSED]);
 });
 
+test('a compressed disc image shows for a game that only says it takes a disc', () => {
+  const exts = shown(pickerFor({ setup: { kind: 'iso', needs: 'Your disc image (.iso)' } }));
+  for (const e of COMPRESSED) assert.ok(exts.includes(e), e);
+});
+
 test('a CD in a .chd shows for a game that takes a .cue', () => {
   assert.deepEqual(shown(pickerFor(typed('cue', 'bin'))), ['cue', 'bin', ...ARCHIVES, 'chd']);
 });
@@ -69,7 +75,7 @@ test('a game that takes only archives gets no other kind of archive', () => {
 });
 
 test('a type the project names itself is listed once', () => {
-  assert.deepEqual(shown(pickerFor(typed('iso', 'rvz', 'zip'))), ['iso', 'rvz', 'zip', '7z', 'rar', 'wia', 'gcz', 'wbfs', 'chd', 'cso', 'zso']);
+  assert.deepEqual(shown(pickerFor(typed('iso', 'rvz', 'zip'))), ['iso', 'rvz', 'zip', '7z', 'rar', 'wia', 'gcz', 'wbfs', 'ciso', 'tgc', 'chd', 'cso', 'zso']);
 });
 
 test('a game block\'s copy is not typed by a named input of role game (installed)', () => {

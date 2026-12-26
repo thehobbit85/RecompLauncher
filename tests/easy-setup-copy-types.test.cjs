@@ -21,7 +21,7 @@ function forGame({ setup = null, entry = {}, sup = {} } = {}) {
     extsFor: (origin) => (origin === 'NES' ? ['nes'] : null),
     ROM_EXTS: { n64: ['z64'], disc: ['iso'] },
   });
-  vm.runInContext(`${setupFileOf} ${line('DISC_SHOWN')}; ${line('copyDrop')}; ${fn('inputCopyExts')} ${fn('copyFormats')} ${fn('copyPickOpts')}; this.copyFormats = copyFormats; this.copyPickOpts = copyPickOpts; this.copyDrop = copyDrop;`, c);
+  vm.runInContext(`${setupFileOf} ${line('MADE_PLAIN')}; ${line('DISC_SHOWN')}; ${line('copyDrop')}; ${fn('inputCopyExts')} ${fn('copyFormats')} ${fn('copyPickOpts')}; this.copyFormats = copyFormats; this.copyPickOpts = copyPickOpts; this.copyDrop = copyDrop;`, c);
   return { formats: c.copyFormats('g'), picker: c.copyPickOpts('g'), drop: c.copyDrop(c.copyFormats('g')) };
 }
 

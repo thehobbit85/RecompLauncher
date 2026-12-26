@@ -3067,7 +3067,7 @@ pub fn check_copy(g: &GameCopy, p: &Path) -> Result<(), String> {
     if PROGRAMS.contains(&ext.as_str()) && !g.label.to_lowercase().contains(&format!(".{ext}")) && !g.name.to_lowercase().ends_with(&format!(".{ext}")) {
         return Err("That's a program, not your copy of the game. Pick the game file itself.".into());
     }
-    if ["rvz", "wia", "gcz", "wbfs", "chd", "cso", "zso", "nkit"].contains(&ext.as_str()) && !g.label.to_lowercase().contains(&format!(".{ext}")) && !g.label.to_lowercase().contains(&format!("{ext} ")) {
+    if (ext == "nkit" || crate::convert::kind_of(p).is_some()) && !g.label.to_lowercase().contains(&format!(".{ext}")) && !g.label.to_lowercase().contains(&format!("{ext} ")) {
         // The launcher can make the plain copy itself (convert.rs): the setup offers to.
         return Err(format!("CONVERT|That's a compressed .{ext} image, and this recomp reads plain .iso files."));
     }
@@ -4980,6 +4980,30 @@ mod tests {
         std::fs::write(&sfc, vec![0u8; 524_288 + 512]).unwrap();
         assert!(!odd_snes_size(&sfc));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_plain_copy_is_offered_for_every_image_the_launcher_can_make_one_of() {
+        let d = tmp("made-plain");
+        let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso)".into(), ..Default::default() };
+        for name in ["Hopper.rvz", "Hopper.ciso", "Hopper.tgc", "Hopper.nkit.iso"] {
+            let image = d.join(name);
+            std::fs::write(&image, b"an image").unwrap();
+            let said = check_copy(&disc, &image).unwrap_err();
+            assert!(said.starts_with("CONVERT|"), "{name}: {said}");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_game_that_names_ciso_gets_it_as_it_is() {
+        let d = tmp("reads-ciso");
+        let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso or .ciso)".into(), ..Default::default() };
+        let image = d.join("Hopper.ciso");
+        std::fs::write(&image, b"an image").unwrap();
+        let answer = check_copy(&disc, &image);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(answer, Ok(()));
     }
 
     #[test]
