@@ -77,6 +77,10 @@ A recomp whose `origin` is empty, `other` or `arcade` takes any file that matche
 - **File types the game takes:** a found file is only offered to a game whose copy input lists its
   type (or takes any file), as a pick by hand is. A `.nsz` isn't offered to a game that takes only
   `.nsp` and `.xci`. An archive is unpacked first, so it's judged by what's inside it.
+- **Compressed disc images** (`.rvz`, `.chd` and the others Easy Setup makes a plain copy of) are
+  also offered to a game that takes the plain file: `.iso`, or `.cue` for a `.chd`. A plain file of
+  the game is offered first. On Android nothing makes a plain copy, so only the types a game takes
+  are offered there.
 
 ## Folder names
 
