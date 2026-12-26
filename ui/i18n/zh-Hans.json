@@ -164,7 +164,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "新版本需要重新构建后才能游玩。开启：若文件仍在，更新下载完成后立即在后台构建。关闭：按“开始游戏”时再构建。",
  "Couldn't find the launcher's Proton prefix.": "找不到启动器的 Proton 前缀。",
  "In Today's Format": "当前格式",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "它还没有可启动的程序。请在其“管理”菜单中用“设置游戏可执行文件”选择。",
  "Its setup step stopped answering: it printed nothing for an hour.": "它的配置步骤没有响应：已经一小时没有任何输出。",
  "Its setup step's program finished, but the files it was building never appeared.": "它的设置步骤程序已结束，但它正在构建的文件始终没有出现。",
  "Still building…": "仍在构建…",

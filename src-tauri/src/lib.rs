@@ -9958,11 +9958,11 @@ fn record_session(g: &mut Installed, sub: Option<&str>, started: u64, secs: u64,
 
 /// Skip Easy Setup: the program the player picked, or the release's own, as it is.
 fn own_plan(g: &Installed, picked: Option<&Path>) -> Res<Option<(PathBuf, Vec<String>)>> {
-    let exe = picked
-        .map(Path::to_path_buf)
-        .or_else(|| g.exe.clone())
-        .map(|e| if e.is_absolute() { e } else { g.path.join(e) })
-        .ok_or_else(|| Error::Msg("It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.".into()))?;
+    let program = match picked {
+        Some(p) => p.to_path_buf(),
+        None => own_program(g)?,
+    };
+    let exe = g.path.join(program);
     let name = exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let exe = install::program_choice(&exe, assets::os_now()).ok_or_else(|| Error::Msg(format!("{name} isn't an available program anymore (an update may have renamed it). Pick it again with Set Game Executable in its Manage menu.")))?;
     Ok(Some((exe, vec![])))

@@ -164,7 +164,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "Нову версію треба зібрати заново, перш ніж грати. Увімк.: вона збирається у фоні одразу після завантаження оновлення, якщо її файли ще на місці. Вимк.: вона збирається, коли ви натиснете «Грати».",
  "Couldn't find the launcher's Proton prefix.": "Не вдалося знайти префікс Proton лаунчера.",
  "In Today's Format": "У теперішньому форматі",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "У неї ще немає програми для запуску. Виберіть її через «Указати виконуваний файл гри» в меню «Керування».",
  "Its setup step stopped answering: it printed nothing for an hour.": "Крок налаштування перестав відповідати: він нічого не виводив цілу годину.",
  "Its setup step's program finished, but the files it was building never appeared.": "Програма кроку налаштування завершилася, але файли, які вона збирала, так і не з'явилися.",
  "Still building…": "Збирання ще триває…",

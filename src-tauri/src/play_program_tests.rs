@@ -244,6 +244,15 @@ fn play_without_a_usual_program_says_where_to_pick_one() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// Skipping Easy Setup doesn't change what the download is: the same answer as with Easy Setup on.
+#[test]
+fn with_easy_setup_skipped_a_download_thats_only_an_installer_says_so() {
+    let d = folder("skipped-installer", &["Hopper-Setup.exe"]);
+    let why = own_start(&skipped_without_a_program(&d), true, None, None).unwrap_err().to_string();
+    assert_eq!(why, INSTALLER);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 /// A game of a recomp that carries several, told which game to play and given its file.
 fn pack_game() -> games::Game {
     games::Game { id: "two".into(), name: "Two".into(), args: vec!["--play=two".into(), "--rom={input:two}".into()], ..Default::default() }

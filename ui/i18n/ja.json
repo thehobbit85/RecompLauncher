@@ -164,7 +164,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "新しいリリースは、プレイする前に再ビルドが必要です。オン: ファイルがまだあれば、アップデートのダウンロード直後にバックグラウンドでビルドします。オフ: 「プレイ」を押したときにビルドします。",
  "Couldn't find the launcher's Proton prefix.": "ランチャーの Proton プレフィックスが見つかりませんでした。",
  "In Today's Format": "現在の形式",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "起動するプログラムがまだありません。「管理」メニューの「ゲームの実行ファイルを設定」で選んでください。",
  "Its setup step stopped answering: it printed nothing for an hour.": "セットアップ手順が応答しなくなりました: 1 時間何も出力していません。",
  "Its setup step's program finished, but the files it was building never appeared.": "セットアップ手順のプログラムは終了しましたが、ビルド中のファイルが作成されませんでした。",
  "Still building…": "まだビルド中…",

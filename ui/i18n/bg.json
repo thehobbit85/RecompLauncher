@@ -1203,7 +1203,6 @@
  "It didn't finish downloading, so Windows recomps can't start through umu-run. Repair it and it downloads again when a game next starts.": "Изтеглянето не завърши и затова рекомпилациите за Windows не могат да стартират чрез umu-run. Поправи го. Ще се изтегли отново при следващото стартиране на игра.",
  "It didn't understand its Launch options ({options}). Clear them and play again.": "Не разпозна опциите за стартиране ({options}). Изчисти ги и опитай отново.",
  "It doesn't ask the player for anything.": "Не иска нищо от играча.",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "Още няма програма за стартиране. Избери я с „Задай изпълнимия файл на играта“ в менюто „Управление“.",
  "It doesn't list that site.": "Не включва този сайт в списъка си.",
  "It downloads in your browser. Open the file when it's done and Android installs it over this one. Your games and settings stay.": "Изтегля се в браузъра ти. Отвори файла след изтеглянето и Android ще го инсталира върху текущата версия. Игрите и настройките ти остават.",
  "It downloads the first time you play with a shader, about 5 MB.": "Изтегля се при първата игра с шейдър, около 5 MB.",
