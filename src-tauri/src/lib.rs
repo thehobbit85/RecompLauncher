@@ -4706,9 +4706,6 @@ fn start_game_with_monitor_context(
         let name = exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         return Err(Error::Msg(format!("{name} is already open. Close it (or wait for it to finish closing), then press Play.")));
     }
-    // A Windows script (.cmd, .bat) on Linux: the build's own Linux start script beside it when it
-    // has one (a profile written for Windows names Launcher.cmd; the Linux build has launcher.sh).
-    let exe = if !cfg!(windows) && matches!(exe.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).as_deref(), Some("cmd" | "bat")) { linux_twin(&exe).unwrap_or(exe) } else { exe };
     // A Windows script that only starts the game's program (Play.bat: "Game.exe --flag"): on Linux
     // that program goes through Proton itself, with the script's arguments. A script through
     // Proton's own launcher doesn't always start.
@@ -9533,10 +9530,7 @@ fn troubleshoot_game(st: &App, id: String, code: Option<i64>) -> Res<Vec<Check>>
             out.push(check("bad", "That's not a Windows program", "It looks like a Linux build. Reinstall the game to get its Windows build.", "reinstall"));
         }
     } else if matches!(ext.as_str(), "exe" | "cmd" | "bat") {
-        let twin = if ext == "exe" { None } else { linux_twin(&exe) };
-        if let Some(t) = twin {
-            out.push(check("ok", "Its Linux start script is used", t.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), ""));
-        } else if proton::runner().is_some() {
+        if proton::runner().is_some() {
             out.push(check("info", "It's a Windows version, run through Proton", "If it won't start, a native Linux build (when there is one) usually runs better.", ""));
         } else {
             out.push(check("bad", "It's a Windows version and Proton isn't installed", "Install Steam with Proton, or umu-launcher, or Wine, then press Play again.", "proton"));
@@ -9850,7 +9844,7 @@ fn picked_game_args(game: &games::Game, g: &Installed, prof: Option<&profile::Pr
     let no_files = BTreeMap::new();
     let paths = prof.map_or(&no_files, |p| &p.input_paths);
     // A Windows program under Proton is given its files as Windows paths, as start.args are.
-    let wine = !cfg!(windows) && exe.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe"));
+    let wine = proton::needed_for(exe);
     // {game} in its options is the player's copy, as in start.args.
     let copy = prof.and_then(|p| p.handed(inputs::main_path(p, g).as_deref()));
     let mut args = vec![];

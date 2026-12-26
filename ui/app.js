@@ -11854,7 +11854,6 @@ const TS_TEXT = [
   N_('It starts {name}'),
   N_('It\'s a Windows version and Proton isn\'t installed'),
   N_('It\'s a Windows version, run through Proton'),
-  N_('Its Linux start script is used'),
   N_('Its first-time setup hasn\'t finished'),
   N_('Its folder can\'t be written to'),
   N_('Its folder is there'),

@@ -2044,16 +2044,23 @@ impl Profile {
         let program = (if windows_build { None } else { twin() })
             .or_else(|| listed_program(install, &s.program, windows_build).map(|(_, p)| p))
             .or_else(twin)?;
+        if cfg!(windows) {
+            return Some(program);
+        }
+        // A profile written for Windows names Launcher.cmd, and the Linux build has launcher.sh. Picked
+        // here, before the arguments are filled in, so they get the paths of the script that starts.
+        if crate::install::is_script(&program) {
+            return Some(crate::linux_twin(&program).unwrap_or(program));
+        }
         // A .NET app host on Linux needs the start script a release ships with it (see
         // `through_start_script`), whether the profile named the Windows program or the host itself.
-        Some(if cfg!(windows) { program } else { through_start_script(program) })
+        Some(through_start_script(program))
     }
 
     /// The selected program is a Windows one that plays through Proton here. Leftover Windows
     /// files must not turn a native build's config, environment or input paths into Windows paths.
     pub fn through_proton(&self, install: &Path) -> bool {
-        !cfg!(windows) && self.program_for(install, self.windows_build.unwrap_or(true))
-            .is_some_and(|e| e.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe")))
+        self.program_for(install, self.windows_build.unwrap_or(true)).is_some_and(|e| crate::proton::needed_for(&e))
     }
 
     /// The file the game is given for the player's copy, by its `game` (`GameCopy::file_for`).
@@ -2301,7 +2308,7 @@ impl Profile {
 
     pub fn command_for(&self, install: &Path, game: Option<&Path>, picks: &BTreeMap<String, usize>, windows_build: bool) -> Option<(PathBuf, Vec<String>)> {
         let exe = self.program_for(install, windows_build)?;
-        let through_proton = !cfg!(windows) && exe.extension().is_some_and(|x| x.eq_ignore_ascii_case("exe"));
+        let through_proton = crate::proton::needed_for(&exe);
         crate::boot::runnable(&exe);
         Some((exe, self.expanded_args(install, game, picks, through_proton)))
     }
@@ -3905,6 +3912,41 @@ mod tests {
         assert!(p.through_proton(&dir));
         assert_eq!(p.command(&dir, Some(&copy), &picks).unwrap(), windows);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Started by a script of the release's: its folder, and what Play runs there for a game given a
+    /// disc image in its arguments and its environment.
+    #[cfg(unix)]
+    fn started_by_a_script(tag: &str, files: &[(&str, &[u8])]) -> (PathBuf, PathBuf, Vec<String>, Vec<(String, String)>) {
+        let dir = tmp(tag);
+        for (name, bytes) in files {
+            std::fs::write(dir.join(name), bytes).unwrap();
+        }
+        let p: Profile = serde_json::from_str(r#"{"format":1,"start":{"program":["Launcher.cmd"],"args":["{game}"],"env":{"GAME_DISC":"{game}"}}}"#).unwrap();
+        let disc = Path::new("/games/disc.iso");
+        let (exe, args) = p.command_for(&dir, Some(disc), &BTreeMap::new(), false).unwrap();
+        let env = p.env_vars(&dir, Some(disc));
+        let _ = std::fs::remove_dir_all(&dir);
+        (dir, exe, args, env)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_windows_script_through_proton_gets_windows_paths() {
+        let (dir, exe, args, env) = started_by_a_script("script-proton", &[("Launcher.cmd", b"@echo off\r\n")]);
+        let disc = r"Z:\games\disc.iso".to_string();
+        assert_eq!(exe, dir.join("Launcher.cmd"));
+        assert_eq!((args, env), (vec![disc.clone()], vec![("GAME_DISC".to_string(), disc)]));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linux_builds_own_script_gets_linux_paths() {
+        let files: [(&str, &[u8]); 3] = [("Launcher.cmd", b"@echo off\r\n"), ("Launcher.sh", b"#!/bin/sh\n./hopper \"$@\"\n"), ("hopper", b"\x7fELF")];
+        let (dir, exe, args, env) = started_by_a_script("script-linux", &files);
+        let disc = "/games/disc.iso".to_string();
+        assert_eq!(exe, dir.join("Launcher.sh"));
+        assert_eq!((args, env), (vec![disc.clone()], vec![("GAME_DISC".to_string(), disc)]));
     }
 
     #[test]
