@@ -173,6 +173,19 @@ test('the totals line is gone: each download shows its own numbers', () => {
   assert.doesNotMatch(desktopPage(hist, {}), /dl-totals|average/);
 });
 
+// Failed, tried again and paused: the failed one is still the newest thing known about it.
+const RETRIED = { paused: { mine: { id: 'mine', phase: 'paused', done: 50, total: 100 } }, recent: [{ id: 'mine', phase: 'error', msg: 'The download stopped.' }] };
+
+test('a failed download tried again and paused is listed once, with Resume', () => {
+  const html = desktopPage([], {}, RETRIED);
+  assert.equal(html.match(/<b>Mine<\/b>/g).length, 1);
+  assert.match(html, /data-act="dl-resume" data-id="mine"/);
+});
+
+test("in Big Picture's Downloads it's listed once too", () => {
+  assert.equal(tvPage(RETRIED).match(/data-go-game="mine"/g).length, 1);
+});
+
 // Lost Odyssey downloading, Odyssey waiting its turn, Mine held back for the build before it.
 const MOVING = { lostodyssey: { id: 'lostodyssey', phase: 'download', done: 50, total: 100 }, odyssey: { id: 'odyssey', phase: 'queued' }, mine: { id: 'mine', phase: 'queued', held: true } };
 

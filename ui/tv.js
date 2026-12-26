@@ -1846,7 +1846,7 @@
     return dlPart(t('Updates ready'), rows, all);
   }
   function dlFailed() {
-    const failed = S.recent.filter((r) => !S.jobs[r.id] && r.phase === 'error').slice(0, 6);
+    const failed = S.recent.filter((r) => !S.jobs[r.id] && !(S.paused || {})[r.id] && r.phase === 'error').slice(0, 6);
     return dlPart(t('Didn\'t finish'), failed.map((r) => dlRow(r.id, 'r:' + r.id, { sub: esc(cleanMsg(r.msg)) })));
   }
   // The history: each game's newest download.
