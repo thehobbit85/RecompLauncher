@@ -448,6 +448,10 @@ body #phone.ph-solid .ph-glassy{-webkit-backdrop-filter:none !important;backdrop
 .ph-copy .ph-row{margin-top:10px}
 .ph-copy .ph-btn .ph-spin,.ph-copyacts .ph-btn .ph-spin{width:14px;height:14px;margin-right:6px}
 .ph-copyhow{align-items:flex-start;margin-top:4px}
+/* The version installed, or its update, is crashing for a lot of players. */
+.ph-badver{align-items:flex-start}
+.ph-badver .ib{background:rgba(245,181,61,.14);color:#f5b53d}
+.ph-badver .ph-row{margin-top:10px}
 .ph-copyacts{margin:12px 0}
 .ph-copyempty{font-size:13px;line-height:1.45;padding:4px 2px}
 .ph-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}

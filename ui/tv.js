@@ -2323,6 +2323,10 @@
     const ps = projectState(a);
     const deckChip = greatOnDeck(a) ? `<span class="tv-st deck">${DECK_ICON(18)}${esc(t('Great on Deck'))}</span>` : '';
     const stChip = !ps ? '' : ps.kind === 'quiet' ? `<span class="tv-st quiet">${esc(ps.label)}</span>` : `<span class="tv-st ${ps.kind}">${STATE_ICON[ps.kind] || ''}${esc(t(STATE_PILL[ps.kind]))}</span>`;
+    // Android puts no older version over a newer one, so there it's only said.
+    const badVer = g && !g.local ? badNews(a) : null;
+    const goBack = badVer && badVer.back && !android() ? `<button type="button" class="tv-tag" data-f data-key="g-back" data-tvact="goback" data-id="${esc(id)}" data-tag="${esc(badVer.back)}">${esc(tf('Go Back to {version}', { version: badVer.back }))}</button>` : '';
+    const badLine = badVer ? `<div class="tv-stnote paused" role="note"><b>${esc(badVer.title)}</b><span dir="auto">${esc(badVer.text)}</span>${goBack}</div>` : '';
     const stNote = ps && ps.kind !== 'quiet' ? `<p class="tv-stnote ${ps.kind}"><b>${STATE_ICON[ps.kind] || ''}${esc(t(STATE_PILL[ps.kind]))}</b><span dir="auto">${esc(ps.note)}</span></p>` : '';;
     const checks = readyRows(a);
     // How the store checked the installed file, or the one Install gets; a game the player brought
@@ -2382,7 +2386,7 @@
           ${sbLine}
           <div class="tv-acts">${acts}</div>
           ${a.soon && !a.custom ? `<p class="tv-soon-note" dir="auto">${esc(soonNoteText(a))}</p>` : ''}
-          ${stNote}
+          ${badLine || stNote}
           ${tagsOf(a).length ? `<div class="tv-acts tv-tags" aria-label="${esc(t('Tags'))}">${tagsOf(a).map((tg) => `<button type="button" class="tv-tag" data-f data-key="tag:${esc(tg)}" data-tvact="tag" data-tag="${esc(tg)}">${window.FeatIcons ? window.FeatIcons.svg(window.FeatIcons.feat(tg), 19) : ''}<span>${esc(tg)}</span></button>`).join('')}</div>` : ''}
           ${ownAbout(a.id) ? `<section class="tv-block"><h3>${esc(t('Your Description'))}</h3><div class="tv-panel" data-f data-key="g-own"><p class="tv-about" dir="auto">${esc(ownAbout(a.id))}</p></div></section>` : ''}${about}${tvSysReq(a)}${checkBlock}${shotRow}${achGameTV(id)}
         </div>
@@ -4497,6 +4501,7 @@
       case 'steamsync': sfx('select'); return window.steamSync && window.steamSync(false);
       // Redrawn after: Keep Steam in Sync may have turned off.
       case 'steamremove': sfx('select'); if (window.steamRemoveAll) await window.steamRemoveAll(); return draw(true);
+      case 'goback': sfx('select'); return startInstall(id, undefined, el.dataset.tag).then(() => draw(true));
       case 'moveto': sfx('open'); return moveListing(id, el.dataset.to).then(() => { if (TV.view === 'game' && TV.arg === id) { TV.arg = el.dataset.to; draw(true); } });
       case 'saves': sfx('open'); TV.savesAll = null; return go('saves');
       case 'shotsdir': {
