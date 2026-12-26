@@ -13870,11 +13870,11 @@ fn library_follows(dir: &Path, was: &str, now: &str) -> std::io::Result<()> {
     library::replace_library_file(dir, &serde_json::to_vec_pretty(&v)?)
 }
 
-/// Every path in the launcher's old folder that's in its new one now. One that isn't there is left
-/// as it is; on another drive, `remap_drive` looks at it next.
+/// Every path in the launcher's old folder goes to its new one, also one that isn't there yet (the
+/// library before its first game).
 fn remap_folder(v: &mut Value, was: &str, now: &str, there: &dyn Fn(&str) -> bool) {
     each_text(v, &|s| {
-        if let Some(moved) = in_moved_folder(s, was, now).filter(|p| there(p)) {
+        if let Some(moved) = in_moved_folder(s, was, now).filter(|moved| !stayed_behind(s, moved, there)) {
             *s = moved;
         }
     });
@@ -13899,8 +13899,13 @@ fn in_moved_folder(path: &str, was: &str, now: &str) -> Option<String> {
     Some(format!("{}{rest}", now.trim_end_matches(slashes)))
 }
 
-/// Every path on the launcher's old drive goes to its new one, also one that isn't there yet. Only a
-/// path that's still on the old drive and not on the new one stayed behind, and is left as it is.
+/// Only a path that's still in the old place and not in the new one stayed behind when the launcher
+/// moved: it's left as it is.
+fn stayed_behind(old: &str, moved: &str, there: &dyn Fn(&str) -> bool) -> bool {
+    there(old) && !there(moved)
+}
+
+/// Every path on the launcher's old drive goes to its new one, also one that isn't there yet.
 fn remap_drive(v: &mut Value, was: &str, now: &str, there: &dyn Fn(&str) -> bool) {
     each_text(v, &|s| {
         // Game names and settings are strings too; two bytes can split a Unicode character.
@@ -13909,8 +13914,7 @@ fn remap_drive(v: &mut Value, was: &str, now: &str, there: &dyn Fn(&str) -> bool
             return;
         }
         let moved = format!("{now}{}", &s[2..]);
-        let stayed_behind = there(s) && !there(&moved);
-        if !stayed_behind {
+        if !stayed_behind(s, &moved, there) {
             *s = moved;
         }
     });
@@ -15274,6 +15278,13 @@ mod tests {
         super::remap_folder(&mut paths, "E:\\Recomp", "D:\\Games\\Recomp", &|_| true);
         let moved = json!(["D:\\Games\\Recomp\\Library\\harbor", "D:\\Games\\Recomp/Library", "D:\\Games\\Recomp", "E:\\Recomp2\\x", "E:\\Other", "D:\\Recomp\\x", "E:\\Recom", "ゼルダの伝説", {"folder": "D:\\Games\\Recomp\\遊ぶ"}]);
         assert_eq!(paths, moved);
+    }
+
+    #[test]
+    fn a_library_folder_that_isnt_made_yet_follows_the_portable_launcher() {
+        let mut settings = json!({"library_dir": "/media/a/Recomp/Recomp Library"});
+        super::remap_folder(&mut settings, "/media/a/Recomp", "/media/b/Tools/Recomp", &|_| false);
+        assert_eq!(settings, json!({"library_dir": "/media/b/Tools/Recomp/Recomp Library"}));
     }
 
     #[test]
