@@ -4083,5 +4083,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "Ένα δικό σου αρχείο μουσικής, που παίζει σιγά στη λειτουργία Big Picture όσο δεν τρέχει παιχνίδι",
  "That music file can't be played here. Try another one.": "Αυτό το αρχείο μουσικής δεν μπορεί να παίξει εδώ. Δοκίμασε ένα άλλο.",
  "That music file is too big (100 MB at most).": "Αυτό το αρχείο μουσικής είναι πολύ μεγάλο (100 MB το πολύ).",
- "That music file isn't there any more.": "Αυτό το αρχείο μουσικής δεν είναι πια εκεί."
+ "That music file isn't there any more.": "Αυτό το αρχείο μουσικής δεν είναι πια εκεί.",
+ "Only Download Updates": "Μόνο λήψη ενημερώσεων",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Οι ενημερώσεις που ξεκινούν μόνες τους σταματούν μόλις ληφθούν και εγκαθίστανται όταν πατήσεις Ενημέρωση.",
+ "{name} {version} is downloaded. Press Update to install it.": "Το {name} {version} λήφθηκε. Πάτησε Ενημέρωση για να το εγκαταστήσεις.",
+ "Downloaded": "Λήφθηκε"
 }

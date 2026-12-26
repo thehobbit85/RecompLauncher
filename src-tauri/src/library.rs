@@ -281,6 +281,9 @@ pub struct Installed {
     /// file, unchanged since, doesn't read it all again (a Switch 2 package is over 20 GB).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub input_checks: BTreeMap<String, CopyCheck>,
+    /// The update (its tag) that's downloaded and waits to be installed (`Settings::updates_wait`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub downloaded: String,
 }
 
 /// How a game was set up in a library from before format 3, kept until the launcher has read it
@@ -508,6 +511,10 @@ pub struct Settings {
     /// so nobody's games start updating by themselves after the launcher updates.
     #[serde(default)]
     pub auto_update_all: bool,
+    /// Settings → Only Download Updates: an update that starts on its own stops once it's
+    /// downloaded, and is installed when the player presses Update. Off by default.
+    #[serde(default)]
+    pub updates_wait: bool,
     /// Settings → Update Every Game's Mods Automatically: each game's mods take a new version as
     /// soon as the launcher finds it, like each game's own switch in its Mods tab. A game turned off
     /// there while this is on is on the window's list `ui.mods_auto_skip`. Off by default.
@@ -595,6 +602,7 @@ impl Default for Settings {
             steam_sync: false,
             auto_install: true,
             auto_update_all: false,
+            updates_wait: false,
             mods_auto_all: false,
             plugins_auto: false,
             sort_new_games: false,
@@ -1390,6 +1398,13 @@ mod tests {
         let saved = serde_json::to_string(&settings).unwrap();
         let restored: super::Settings = serde_json::from_str(&saved).unwrap();
         assert!(restored.auto_update_all);
+    }
+
+    #[test]
+    fn only_download_updates_is_off_by_default_and_for_settings_saved_before_it() {
+        assert!(!super::Settings::default().updates_wait);
+        let settings: super::Settings = serde_json::from_str(r#"{"library_dir":"/games"}"#).unwrap();
+        assert!(!settings.updates_wait);
     }
 
     #[test]

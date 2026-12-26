@@ -87,6 +87,11 @@ test('Big Picture lists a game installed three times once', () => {
   assert.equal(html.match(/data-key="scan:lostodyssey@v1\.1\.0"/g).length, 1);
 });
 
+test("Big Picture's Downloads says which update is downloaded already", () => {
+  const html = tvPage({ updates: { banjo: 'v2' }, library: { banjo: { tag: 'v1', downloaded: 'v2' } } });
+  assert.match(html, /v2<\/span> · Downloaded/);
+});
+
 test("Big Picture's Downloads shows a running build with its bar", () => {
   const html = tvPage({ setupJobs: { banjo: { step: 'extras', pct: 0.42, extras: true } } });
   assert.match(html, /data-key="b:banjo".*?<span data-build-line="banjo">Building the game · 42%<\/span>/);

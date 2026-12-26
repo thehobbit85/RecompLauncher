@@ -4332,5 +4332,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "你自己的音乐文件，在大屏幕模式下没有游戏运行时轻声播放",
  "That music file can't be played here. Try another one.": "该音乐文件无法在这里播放。请换一个试试。",
  "That music file is too big (100 MB at most).": "该音乐文件太大（最多 100 MB）。",
- "That music file isn't there any more.": "那个音乐文件已经不在了。"
+ "That music file isn't there any more.": "那个音乐文件已经不在了。",
+ "Only Download Updates": "仅下载更新",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "自动开始的更新在下载完后会停下，等你按“更新”时再安装。",
+ "{name} {version} is downloaded. Press Update to install it.": "{name} {version} 已下载。按“更新”即可安装。",
+ "Downloaded": "已下载"
 }

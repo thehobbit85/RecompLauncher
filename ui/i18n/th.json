@@ -4332,5 +4332,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "ไฟล์เพลงของคุณเอง เล่นเบาๆ ในโหมด Big Picture ขณะที่ไม่มีเกมทำงานอยู่",
  "That music file can't be played here. Try another one.": "เล่นไฟล์เพลงนั้นที่นี่ไม่ได้ ลองไฟล์อื่น",
  "That music file is too big (100 MB at most).": "ไฟล์เพลงนั้นใหญ่เกินไป (สูงสุด 100 MB)",
- "That music file isn't there any more.": "ไฟล์เพลงนั้นไม่อยู่แล้ว"
+ "That music file isn't there any more.": "ไฟล์เพลงนั้นไม่อยู่แล้ว",
+ "Only Download Updates": "ดาวน์โหลดอัปเดตเท่านั้น",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "อัปเดตที่เริ่มเองจะหยุดเมื่อดาวน์โหลดเสร็จ และจะติดตั้งเมื่อคุณกดอัปเดต",
+ "{name} {version} is downloaded. Press Update to install it.": "ดาวน์โหลด {name} {version} แล้ว กดอัปเดตเพื่อติดตั้ง",
+ "Downloaded": "ดาวน์โหลดแล้ว"
 }

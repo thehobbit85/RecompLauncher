@@ -4332,5 +4332,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "Một tệp nhạc của bạn, phát nhỏ trong chế độ Big Picture khi không có trò chơi nào chạy",
  "That music file can't be played here. Try another one.": "Không phát được tệp nhạc đó ở đây. Hãy thử tệp khác.",
  "That music file is too big (100 MB at most).": "Tệp nhạc đó quá lớn (tối đa 100 MB).",
- "That music file isn't there any more.": "Tệp nhạc đó không còn nữa."
+ "That music file isn't there any more.": "Tệp nhạc đó không còn nữa.",
+ "Only Download Updates": "Chỉ tải bản cập nhật",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Các bản cập nhật tự bắt đầu sẽ dừng lại khi tải xong và được cài khi bạn nhấn Cập nhật.",
+ "{name} {version} is downloaded. Press Update to install it.": "Đã tải {name} {version}. Nhấn Cập nhật để cài.",
+ "Downloaded": "Đã tải"
 }

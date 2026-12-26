@@ -4332,5 +4332,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "Eine eigene Musikdatei, die im Big-Picture-Modus leise läuft, solange kein Spiel läuft",
  "That music file can't be played here. Try another one.": "Diese Musikdatei kann hier nicht abgespielt werden. Versuch es mit einer anderen.",
  "That music file is too big (100 MB at most).": "Diese Musikdatei ist zu groß (höchstens 100 MB).",
- "That music file isn't there any more.": "Diese Musikdatei ist nicht mehr da."
+ "That music file isn't there any more.": "Diese Musikdatei ist nicht mehr da.",
+ "Only Download Updates": "Updates nur herunterladen",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Updates, die von selbst starten, halten nach dem Herunterladen an und werden installiert, wenn du auf Update drückst.",
+ "{name} {version} is downloaded. Press Update to install it.": "{name} {version} ist heruntergeladen. Drück auf Update, um es zu installieren.",
+ "Downloaded": "Heruntergeladen"
 }

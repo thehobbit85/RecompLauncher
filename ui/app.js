@@ -4065,7 +4065,7 @@ function manageUpdateRows(id, inst) {
   const checked = inst.verified ? (other ? t('matched its release\'s checksum') : t('matched GitHub\'s checksum')) : (other ? t('Its release had no checksum for it') : t('GitHub had no checksum for it'));
   const what = inst.asset ? `${esc(inst.tag)} · ${esc(inst.asset)}${inst.size ? ' · ' + fmtB(inst.size) : ''} · ${esc(checked)}` : esc(inst.tag || t('Not known. Updating puts the newest one in its folder.'));
   const held = heldIds().has(id);
-  const autoSub = autoUpdateAll() ? t('Settings → Updates turns this on for every game. Off here: this game waits for you.') : t('Installs new releases as soon as the launcher finds them. Your saves are backed up first.');
+  const autoSub = S.settings.updates_wait ? t('Updates that start on their own stop once they\'re downloaded, and install when you press Update.') : autoUpdateAll() ? t('Settings → Updates turns this on for every game. Off here: this game waits for you.') : t('Installs new releases as soon as the launcher finds them. Your saves are backed up first.');
   const change = twoBuilds(id) ? `<button type="button" class="btn" data-act="build" data-id="${esc(id)}">${esc(t('Change Build…'))}</button>` : '';
   return [
     `<div class="set-row"><div class="k"><b>${esc(t('Installed version'))}</b><span>${what}</span></div>${change}</div>`,
@@ -5013,6 +5013,9 @@ S.building = null;
 // as before.
 S.updQ = [];
 S.updStarting = new Set();
+// Only Download Updates: by game, the update whose download the player cancelled, or that has no
+// checksum to know it by later. Not started again on its own until a newer one.
+S.updStopped = {};
 S.afterUpd = new Set();
 const buildsAfterUpdate = (id) => !!(S.library[parentId(id)] || {}).rebuild_after_update;
 // An update that builds after it downloads is on its way: starting, downloading, just in, or building.
@@ -6835,7 +6838,7 @@ function pageDownloads() {
   const pauseBtn = Object.keys(S.jobs).some(canPause) ? `<button type="button" class="btn sm" data-act="dl-pause-all">${esc(t('Pause all'))}</button>` : '';
   const upRows = ups.map((id) => { const a = appOf(id);
     // The pill is the new version's check, so the player sees it before they download it.
-    return `<div class="dl-row link" data-act="open" data-id="${esc(id)}">${wide(id)}<div class="mid"><b>${esc(a.name)}</b><span class="dl-sub"><span>${withNewVer('{from} → {to}', { from: S.library[id].tag || '?', to: S.updates[id] }, 'to')}</span>${pillOf(id, S.updates[id])}</span></div><button type="button" class="btn main sm" data-act="install" data-id="${esc(id)}">${DOWN}${esc(t('Update'))}</button></div>`; }).join('');
+    return `<div class="dl-row link" data-act="open" data-id="${esc(id)}">${wide(id)}<div class="mid"><b>${esc(a.name)}</b><span class="dl-sub"><span>${withNewVer('{from} → {to}', { from: S.library[id].tag || '?', to: S.updates[id] }, 'to')}${S.library[id].downloaded === S.updates[id] ? ` · ${esc(t('Downloaded'))}` : ''}</span>${pillOf(id, S.updates[id])}</span></div><button type="button" class="btn main sm" data-act="install" data-id="${esc(id)}">${DOWN}${esc(t('Update'))}</button></div>`; }).join('');
   // Try again starts the same download again: the folder, the version and the build the player
   // picked. An update is asked for as usual: a newer one may be on offer by now.
   const againAct = (r) => ((S.dlArgs || {})[r.id] && !r.update ? 'dl-again' : 'install');
@@ -7308,6 +7311,7 @@ function pageSettings() {
         + group(t('Game Updates'), row(t('Check for Game Updates'), t('Asks each installed game\'s GitHub for a newer release now.'), `<button type="button" class="btn sm" data-act="check-upd">${esc(t('Check now'))}</button>`)
           + row(t('Look for updates when the launcher opens'), t('Asks each installed game\'s GitHub for a newer release. Turn on Update automatically for a game in its Manage tab.'), sw('check_updates', st.check_updates, t('Look for updates')))
           + row(t('Update All Games Automatically'), t('Every installed game takes a new release as soon as the launcher finds one, with your saves backed up first. To keep one game waiting for you, turn off Update automatically in its Manage tab.'), sw('auto_update_all', autoUpdateAll(), t('Update All Games Automatically')))
+          + row(t('Only Download Updates'), t('Updates that start on their own stop once they\'re downloaded, and install when you press Update.'), sw('updates_wait', st.updates_wait, t('Only Download Updates')))
           + row(t('Update Every Game\'s Mods Automatically'), t('New mod versions install on their own while the game is closed. A game\'s Mods tab can keep its mods waiting.'), sw('mods_auto_all', modsAutoAll(), t('Update Every Game\'s Mods Automatically')))
           + row(t('Back up saves before updates'), t('Keeps the newest five copies of the saves in each game\'s folder.'), sw('backup_before_update', st.backup_before_update, t('Back up before updates')))
           + row(t('Auto-Install'), t('When an Easy Setup game finishes downloading, its setup opens right away. Off: it waits until you press Easy Setup on its page.'), sw('auto_install', autoInstall(), t('Auto-Install'))))
@@ -8437,9 +8441,14 @@ async function checkUpdates(loud, byButton) {
   // Never on its own to a version the site found crashing for a lot of players, nor into a game
   // that's being uninstalled or set up (the core turns that down: the next check updates it).
   const settingUp = (id) => !!(S.setupJobs || {})[id];
-  const auto = Object.keys(S.updates).filter((id) => autoUpdates(id) && !S.running.has(id) && !S.jobs[id] && !settingUp(id) && !S.uninstalling.has(parentId(id)) && !(S.paused || {})[id] && !badVersion(byId(id), S.updates[id]));
-  for (const id of auto) updateGame(id);
-  if (auto.length) toast(updatingLine(auto));
+  // Only Download Updates: here already, or not to be downloaded ahead (see updStopped).
+  const fetched = (id) => S.settings.updates_wait && (S.library[id].downloaded === S.updates[id] || S.updStopped[id] === S.updates[id]);
+  const auto = Object.keys(S.updates).filter((id) => autoUpdates(id) && !S.running.has(id) && !S.jobs[id] && !settingUp(id) && !S.uninstalling.has(parentId(id)) && !(S.paused || {})[id] && !badVersion(byId(id), S.updates[id]) && !fetched(id));
+  if (S.settings.updates_wait) auto.forEach((id) => downloadUpdate(id));
+  else if (auto.length) {
+    for (const id of auto) updateGame(id);
+    toast(updatingLine(auto));
+  }
   const waiting = Object.keys(S.updates).filter((k) => !auto.includes(k));
   if (waiting.length && !byButton) toast(readyLine(waiting));
   if (['home', 'library', 'game'].includes(S.view)) render(true);
@@ -9683,6 +9692,12 @@ function updateGame(id) {
     S.updStarting.delete(id);
     pumpUpdates();
   });
+}
+// Settings → Only Download Updates: an update that starts on its own stops once it's downloaded, and
+// the player's Update installs it from there.
+function downloadUpdate(id) {
+  dlArgs(id, { id, dir: null, tag: S.updates[id], onlyDownload: true }, true);
+  resumeDl(id);
 }
 // What Update All starts, the desktop's and Big Picture's: every update that's ready, except for a
 // game that's running or being uninstalled.
@@ -13252,7 +13267,7 @@ onInstall(({ payload: p }) => {
     refreshState().then(() => render(true));
     return;
   }
-  if (['done', 'error', 'cancelled'].includes(p.phase)) {
+  if (['done', 'downloaded', 'error', 'cancelled'].includes(p.phase)) {
     if (S.paused) delete S.paused[id];
     delete S.jobs[id];
     delete DLSPD[id];
@@ -13306,6 +13321,8 @@ onInstall(({ payload: p }) => {
       if (wasInstalled) S.afterUpd.add(id);
       read.then(next, next).then(() => pumpUpdates());
     }
+    else if (p.phase === 'downloaded') toast(tf('{name} {version} is downloaded. Press Update to install it.', { name, version: S.updates[id] || '' }));
+    else if (p.phase === 'cancelled' && ((S.dlArgs || {})[id] || {}).onlyDownload) S.updStopped[id] = S.dlArgs[id].tag;
     else if (p.phase === 'error' && String(p.msg || '').startsWith('PICK_BUILD|')) { S.recent = S.recent.filter((r) => r !== p); pickBuild(id, askedBuilds(p.msg)); }
     else if (p.phase === 'error') { if (!blocked(id, p.msg)) toast(tf('{name}: {msg}', { name, msg: cleanMsg(p.msg) }), true); p.msg = cleanMsg(p.msg); }
     return;

@@ -824,8 +824,9 @@ fn can_install(entry: Option<&Value>, r: &Release, os: &str) -> bool {
     file_for(entry.unwrap_or(&Value::Null), &r.assets, os, assets::arch_now()).is_some()
 }
 
+/// `only_download`: an update that waits for the player once it's here (Only Download Updates).
 #[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
-async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, tag: Option<String>, update: bool, system: Option<String>, cancel: Arc<AtomicBool>) -> Res<()> {
+async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, tag: Option<String>, update: bool, system: Option<String>, only_download: bool, cancel: Arc<AtomicBool>) -> Res<()> {
     // Android installs the game's app through Android itself. An update goes to the list's release.
     #[cfg(target_os = "android")]
     return android::install(app, st, id, tag.filter(|_| !update), cancel).await;
@@ -918,6 +919,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
             None => Error::Msg(format!("Couldn't use the library folder {}: {e}", home.display())),
         }
     })?;
+    let downloads = install::downloads_dir(&home, id, only_download, keep);
     if let Some(free) = manage::free_space(&home) {
         if free < asset.size.saturating_mul(3) {
             return Err(Error::Msg(format!("There isn't enough space on that drive ({} free).", human(free))));
@@ -943,6 +945,12 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     if !from_backup && !catalog::own_download(&repo, &asset.browser_download_url, rel.project_id) {
         trail::note(format!("Install {id}: {} isn't one of its own project's files, so it wasn't downloaded", asset.name));
         return Err(Error::Msg("That file isn't in this recomp's own releases, so it wasn't downloaded.".into()));
+    }
+    // The install takes the file that waits only when it matches its checksum: one without would be
+    // downloaded twice. That update stays on offer instead.
+    if only_download && !checked {
+        trail::note(format!("Install {id}: {} has no checksum to know it by later, so it wasn't downloaded ahead", asset.name));
+        return Err(Error::Cancelled);
     }
     // One download at a time; this one waits its turn.
     let permit = match st.download_slot.clone().try_acquire_owned() {
@@ -971,7 +979,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     }
     // The release it ends up from: the one picked, or a newer one when that was taken down.
     let mut tag_got = rel.tag_name.clone();
-    let first = install::download(&st.http, &asset, &home.join(".downloads"), id, cancel.clone(), &report).await;
+    let first = install::download(&st.http, &asset, &downloads, id, cancel.clone(), &report).await;
     // The file didn't match the checksum in the release list: its developer may have swapped it
     // for a new one under the same name after the list was read (the site keeps its copy for a
     // while). GitHub's own list is asked once, and only a file there with a different checksum is
@@ -984,7 +992,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
                 Some(a) => {
                     trail::note(format!("Install {id}: {} was replaced on GitHub, downloading the new one", a.name));
                     asset = a;
-                    install::download(&st.http, &asset, &home.join(".downloads"), id, cancel.clone(), &report).await
+                    install::download(&st.http, &asset, &downloads, id, cancel.clone(), &report).await
                 }
                 None => Err(Error::Msg(m)),
             }
@@ -1025,7 +1033,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
             match again {
                 Some(a) => {
                     asset = a;
-                    install::download(&st.http, &asset, &home.join(".downloads"), id, cancel.clone(), &report).await.map_err(|e| match e {
+                    install::download(&st.http, &asset, &downloads, id, cancel.clone(), &report).await.map_err(|e| match e {
                         Error::Msg(m) if m.contains("anymore (error 404)") || m.contains("anymore (error 410)") => Error::Msg(format!("{m} Its developer took that file down or renamed it. Try again in a few minutes, or pick another version on the game's page.")),
                         e => e,
                     })?
@@ -1048,7 +1056,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
             asset = a;
             tag_got = bk.tag_name.clone();
             from_backup = true;
-            install::download(&st.http, &asset, &home.join(".downloads"), id, cancel.clone(), &report).await?
+            install::download(&st.http, &asset, &downloads, id, cancel.clone(), &report).await?
         }
         Err(e) => return Err(e),
     };
@@ -1064,6 +1072,14 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     }
     if cancel.load(Ordering::Relaxed) {
         return Err(Error::Cancelled);
+    }
+
+    if only_download {
+        update_waits(st, id, &home, &got.file, keep, tag.as_deref().unwrap_or(&tag_got));
+        trail::note(format!("Install {id}: {tag_got} is downloaded and waits for the player"));
+        st.jobs.lock().unwrap().remove(id);
+        report(Progress::new(id, "downloaded", 1, 1));
+        return Ok(());
     }
 
     // An update: keep a copy of its saves in its folder first (only the known save folders).
@@ -1092,7 +1108,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
             trail::note(format!("Install {id}: its AppImage didn't unpack, so {} instead", tarball.name));
             let _ = std::fs::remove_file(&got.file);
             asset = tarball;
-            got = install::download(&st.http, &asset, &home.join(".downloads"), id, cancel.clone(), &report).await?;
+            got = install::download(&st.http, &asset, &downloads, id, cancel.clone(), &report).await?;
             report(Progress::step(id, "unpack"));
             stage_release(&got.file, &staging, &asset.name).await?
         }
@@ -1233,6 +1249,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
         unpacked: prev.as_ref().map(|p| p.unpacked).unwrap_or(false),
         from_appimage: prev.as_ref().map(|p| p.from_appimage.clone()).unwrap_or_default(),
         input_checks: prev.as_ref().map(|p| p.input_checks.clone()).unwrap_or_default(),
+        downloaded: String::new(),
     };
     if prev.as_ref().is_some_and(|p| build_os(p) != os) {
         setup_state::set_up_for_other_system(&mut rec);
@@ -1266,6 +1283,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     }
     if !keep {
         let _ = std::fs::remove_file(&got.file);
+        install::clear_waiting(&home, id, None);
     }
     note_download(
         &st.dir,
@@ -1284,6 +1302,18 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     st.jobs.lock().unwrap().remove(id);
     report(p);
     Ok(())
+}
+
+/// An update that was only to be downloaded is here (`file`): noted as `tag`, the one on offer, so
+/// it isn't downloaded again while it waits. What waited before it goes.
+fn update_waits(st: &App, id: &str, home: &Path, file: &Path, keep: bool, tag: &str) {
+    if !keep {
+        install::clear_waiting(home, id, Some(file));
+    }
+    if let Some(g) = st.lib.lock().unwrap().installed.get_mut(id) {
+        g.downloaded = tag.to_string();
+    }
+    st.save();
 }
 
 /// Whether the list says this recomp runs on this system. An entry that names no systems at all is
@@ -1582,7 +1612,7 @@ fn tell_install(app: &AppHandle, p: Progress) {
 /// how each that ended in the last two minutes ended.
 fn install_states(live: &[String], seen: &HashMap<String, (Progress, Instant)>) -> Vec<Progress> {
     let mut out: Vec<Progress> = live.iter().map(|id| seen.get(id).map(|(p, _)| p.clone()).unwrap_or_else(|| Progress::new(id, "prepare", 0, 0))).collect();
-    out.extend(seen.iter().filter(|(id, (_, at))| !live.contains(id) && at.elapsed() < INSTALL_ENDED_KEPT).map(|(_, (p, _))| p.clone()).filter(|p| matches!(p.phase, "done" | "error" | "cancelled" | "paused")));
+    out.extend(seen.iter().filter(|(id, (_, at))| !live.contains(id) && at.elapsed() < INSTALL_ENDED_KEPT).map(|(_, (p, _))| p.clone()).filter(|p| matches!(p.phase, "done" | "downloaded" | "error" | "cancelled" | "paused")));
     out
 }
 
@@ -1596,7 +1626,7 @@ fn install_jobs(st: State<'_, App>) -> Vec<Progress> {
 }
 
 #[tauri::command]
-async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, tag: Option<String>, update: Option<bool>, system: Option<String>) -> Res<()> {
+async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, tag: Option<String>, update: Option<bool>, system: Option<String>, only_download: Option<bool>) -> Res<()> {
     if let Some(why) = files_busy(&st, &id) {
         return Err(Error::Msg(why.into()));
     }
@@ -1629,7 +1659,7 @@ async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<Str
             let (app3, id) = (app2.clone(), id.clone());
             tauri::async_runtime::spawn(async move {
                 let st = app3.state::<App>();
-                do_install(&app3, &st, &id, dir, tag.filter(|t| !t.is_empty()), update.unwrap_or(false), system.filter(|s| !s.is_empty()), cancel).await
+                do_install(&app3, &st, &id, dir, tag.filter(|t| !t.is_empty()), update.unwrap_or(false), system.filter(|s| !s.is_empty()), only_download == Some(true), cancel).await
             })
         };
         let r = inner.await.unwrap_or_else(|e| {
@@ -2433,14 +2463,16 @@ fn start_moving<'a>(st: &'a App, id: &str) -> Option<Moving<'a>> {
 
 /// A moved game's backups (the copies of its saves inside) go where they belong now: along to its
 /// new library, into the launcher's folder when it leaves the libraries, back when it joins one.
-/// Ones that can't move stay where they were, said in the log.
+/// So does an update that waits to be installed. What can't move stays where it was, said in the log.
 fn move_backups(app_dir: &Path, was: &Installed, now: &Installed) {
-    let (from, to) = (backups_dir(app_dir, was), backups_dir(app_dir, now));
-    if from == to || !from.is_dir() {
-        return;
-    }
-    if let Err(e) = manage::move_dir(&from, &to, &|_, _| {}) {
-        trail::note(format!("{}: its backups stayed in {} ({e})", now.id, from.display()));
+    let waiting = |g: &Installed| install::waiting_dir(g.home().unwrap_or(Path::new("")), &g.id);
+    for (from, to) in [(backups_dir(app_dir, was), backups_dir(app_dir, now)), (waiting(was), waiting(now))] {
+        if from == to || !from.is_dir() {
+            continue;
+        }
+        if let Err(e) = manage::move_dir(&from, &to, &|_, _| {}) {
+            trail::note(format!("{}: {} stayed where it was ({e})", now.id, from.display()));
+        }
     }
 }
 
@@ -3516,6 +3548,11 @@ fn take_play_time(st: State<'_, App>, from: String, to: String) -> Res<()> {
 /// `files_stay`: the game's files are still there, so a shortcut straight to its program still
 /// starts it and stays.
 fn leave_library(st: &App, id: &str, files_stay: bool) {
+    // An update that waited for it is no use to anyone now.
+    let home = st.lib.lock().unwrap().installed.get(id).and_then(|g| g.home().map(Path::to_path_buf));
+    if let Some(home) = home {
+        install::clear_waiting(&home, id, None);
+    }
     let made = {
         let mut l = st.lib.lock().unwrap();
         l.forget(id);
@@ -19582,6 +19619,45 @@ mod tests {
         uninstall_game(&st, "g".into(), true, None).unwrap();
         assert!(!st.lib.lock().unwrap().installed.contains_key("g"));
         assert!(st.uninstalling.lock().unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// one_game with the file of an update waiting for it.
+    fn waiting_update(name: &str) -> (PathBuf, App, PathBuf) {
+        let (d, st) = one_game(name);
+        let file = d.join(".downloads").join("g").join("game.zip");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, b"v2").unwrap();
+        (d, st, file)
+    }
+
+    #[test]
+    fn a_downloaded_update_waits_in_place_of_the_one_before() {
+        let (d, st, old) = waiting_update("waits-newer");
+        let new = old.with_file_name("newer.zip");
+        std::fs::write(&new, b"v3").unwrap();
+        update_waits(&st, "g", &d, &new, false, "v3");
+        assert_eq!(st.lib.lock().unwrap().installed["g"].downloaded, "v3");
+        assert!(new.is_file());
+        assert!(!old.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn uninstalling_takes_a_waiting_update_away() {
+        let (d, st, file) = waiting_update("waits-uninstall");
+        uninstall_game(&st, "g".into(), true, None).unwrap();
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_moved_game_takes_its_waiting_update_along() {
+        let (d, st, _) = waiting_update("waits-move");
+        let g = st.lib.lock().unwrap().installed["g"].clone();
+        let out = Installed { path: d.join("other").join("g"), ..g.clone() };
+        move_backups(&st.dir, &g, &out);
+        assert!(d.join("other").join(".downloads").join("g").join("game.zip").is_file());
         let _ = std::fs::remove_dir_all(&d);
     }
 

@@ -66,6 +66,18 @@ test('Big Picture shows the same Update All Games Automatically switch', () => {
   assert.match(c.pageSettings(), /data-toggle="auto_update_all" data-sw="1"><span class="k">Update All Games Automatically/);
 });
 
+test('Only Download Updates has a switch in Settings', () => {
+  const c = settingsContext({ updates_wait: true });
+  vm.runInContext(fn(app, 'pageSettings'), c);
+  assert.match(c.pageSettings(), /aria-checked="true" aria-label="Only Download Updates" data-act="toggle" data-k="updates_wait"/);
+});
+
+test('Big Picture shows the same Only Download Updates switch', () => {
+  const c = settingsContext({ updates_wait: true });
+  vm.runInContext(fn(tv, 'pageSettings', '  '), c);
+  assert.match(c.pageSettings(), /data-toggle="updates_wait" data-sw="1"><span class="k">Only Download Updates/);
+});
+
 test('Update Every Game\'s Mods Automatically is off for settings saved before the switch existed', () => {
   const c = settingsContext({});
   vm.runInContext(fn(app, 'pageSettings'), c);

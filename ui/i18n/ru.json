@@ -4332,5 +4332,9 @@
  "A music file of your own, played quietly in Big Picture mode while no game runs": "Ваш музыкальный файл, который тихо играет в режиме Big Picture, пока не запущена игра",
  "That music file can't be played here. Try another one.": "Этот музыкальный файл здесь не воспроизводится. Попробуйте другой.",
  "That music file is too big (100 MB at most).": "Этот музыкальный файл слишком большой (не больше 100 МБ).",
- "That music file isn't there any more.": "Этого музыкального файла больше нет."
+ "That music file isn't there any more.": "Этого музыкального файла больше нет.",
+ "Only Download Updates": "Только скачивать обновления",
+ "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Обновления, которые начинаются сами, останавливаются после скачивания и устанавливаются, когда вы нажмёте «Обновить».",
+ "{name} {version} is downloaded. Press Update to install it.": "{name} {version}: скачано. Нажмите «Обновить», чтобы установить.",
+ "Downloaded": "Скачано"
 }

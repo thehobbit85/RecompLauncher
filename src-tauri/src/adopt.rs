@@ -1105,6 +1105,7 @@ fn associated_game(g: &Installed, id: &str, entry: Option<&Value>) -> Installed 
     // Remote saves belong to the old project. Keep local backups, and ask before using the
     // new project's cloud saves instead of silently uploading to a different namespace.
     next.cloud = None;
+    next.downloaded.clear();
     next
 }
 
@@ -1192,6 +1193,10 @@ pub(crate) fn change_project(st: &App, old: &str, project: &str, cat: &Value) ->
     let pairs: Vec<(PathBuf, PathBuf)> = copies.into_iter().filter(|(from, to)| from != to).collect();
     if let Err(err) = crate::saves::move_copies(&pairs) {
         crate::trail::note(format!("{new}: its save copies and backups stayed where they were ({err})"));
+    }
+    // An update that waited is the old project's.
+    if let Some(home) = g.path.parent() {
+        install::clear_waiting(home, old, None);
     }
     Ok(next)
 }
