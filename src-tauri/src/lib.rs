@@ -3498,7 +3498,7 @@ pub(crate) fn name_and_art_here(st: &App, id: &str) -> (String, start_wait::Art)
     let mine = own_pics(st, &g, pick.as_ref());
     let own = [mine.hero_file.as_ref(), mine.cover_file.as_ref(), mine.logo_file.as_ref()];
     let found = start_wait::art_here(&st.dir.join("cache/img"), own, web);
-    let typed = st.lib.lock().unwrap().settings.ui.get("names").and_then(|n| n.get(id)).and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).map(String::from);
+    let typed = own_name(st, id, pick.as_ref());
     let games_name = Some(str_of(entry, "game").trim().to_string()).filter(|n| game_only && !n.is_empty());
     let name = typed.or(pick.map(|p| p.game.name)).or(games_name).unwrap_or(g.name);
     (name, found)
@@ -3628,14 +3628,24 @@ fn steam_wide(grid: &(Vec<u8>, &'static str), hero: &(Vec<u8>, &'static str), lo
 
 /// The name for Steam and shortcuts: the player's own (Rename), else the game's, else the recomp's.
 async fn shown_name(st: &App, id: &str, g: &Installed) -> String {
-    let own = st.lib.lock().unwrap().settings.ui.get("names").and_then(|n| n.get(id)).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
-    match own {
-        Some(n) => n,
-        None => match game_of(st, id) {
-            Some(pk) => pk.game.name,
-            None => game_name(st, id, &g.name).await,
-        },
+    let pick = game_of(st, id);
+    if let Some(own) = own_name(st, id, pick.as_ref()) {
+        return own;
     }
+    match pick {
+        Some(pk) => pk.game.name,
+        None => game_name(st, id, &g.name).await,
+    }
+}
+
+/// The name the player gave a game (Rename), kept under the id its page goes by. A recomp that is one
+/// game in several editions has one page, so its name is the recomp's, whichever edition is asked for
+/// (as own_pics).
+fn own_name(st: &App, id: &str, pk: Option<&GamePick>) -> Option<String> {
+    let id = pk.filter(|p| !games::is_pack(&p.all)).map_or(id, |p| p.recomp.as_str());
+    let l = st.lib.lock().unwrap();
+    let name = l.settings.ui.get("names")?.get(id)?.as_str()?.trim();
+    (!name.is_empty()).then(|| name.to_string())
 }
 
 /// An installed recomp, or the recomp one of its games is part of.
@@ -18382,6 +18392,29 @@ mod tests {
     fn a_recomp_that_is_one_game_in_editions_uses_the_recomps_picture() {
         assert_eq!(starting_picture("edition-cover", TWO_EDITIONS, "g--one"), "pack.jpg", "the first");
         assert_eq!(starting_picture("edition-cover", TWO_EDITIONS, "g--oneps"), "pack.jpg", "the second");
+    }
+
+    // The names of `id` in a recomp of these `games`, for the window a slow start shows and for Steam
+    // and shortcuts: the player renamed the recomp (My Recomp) and its game `one` (My One).
+    async fn names_shown(name: &str, games: &str, id: &str) -> [String; 2] {
+        let (d, st) = one_game(name);
+        std::fs::write(d.join("g").join("recomplauncher.json"), format!(r#"{{ "format": 1, "games": [{games}] }}"#)).unwrap();
+        st.lib.lock().unwrap().settings.ui = json!({ "names": { "g": "My Recomp", "g--one": "My One" } });
+        let g = installed_or_game(&st, id).unwrap();
+        let names = [name_and_art_here(&st, id).0, shown_name(&st, id, &g).await];
+        let _ = std::fs::remove_dir_all(&d);
+        names
+    }
+
+    #[tokio::test]
+    async fn a_recomp_that_is_one_game_in_editions_goes_by_the_name_the_player_gave_it() {
+        assert_eq!(names_shown("edition-name", TWO_EDITIONS, "g--oneps").await, ["My Recomp", "My Recomp"]);
+    }
+
+    #[tokio::test]
+    async fn a_packs_game_goes_by_its_own_name_not_the_packs() {
+        assert_eq!(names_shown("pack-own-name", TWO_GAMES, "g--one").await, ["My One", "My One"], "renamed");
+        assert_eq!(names_shown("pack-game-name", TWO_GAMES, "g--two").await, ["Two", "Two"], "not renamed");
     }
 
     #[test]
