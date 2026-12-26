@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "Per giocarne un'altra, usa «…» → Cambia edizione…",
  "Update Plugins Automatically": "Aggiorna automaticamente i plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Le nuove versioni si installano da sole. Una che chiede di fare di più ti aspetta.",
- "This version isn't available right now. Try again later.": "Questa versione al momento non è disponibile. Riprova più tardi."
+ "This version isn't available right now. Try again later.": "Questa versione al momento non è disponibile. Riprova più tardi.",
+ "Collections": "Raccolte",
+ "Collections…": "Raccolte…",
+ "Collections for {name}": "Raccolte per {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Raggruppa i tuoi giochi come vuoi. Ogni raccolta è un filtro nella tua libreria.",
+ "New Collection": "Nuova raccolta",
+ "Edit Collection": "Modifica raccolta",
+ "Deleting it leaves its games in your Library.": "Se la elimini, i suoi giochi restano nella tua libreria.",
+ "Collection: {name}": "Raccolta: {name}",
+ "Right-click to rename or delete it": "Clic destro per rinominarla o eliminarla"
 }

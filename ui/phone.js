@@ -113,6 +113,7 @@
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
     bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+    books: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     file: '<path d="M14 3H6v18h12V7zM14 3v4h4"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -621,9 +622,15 @@
     const view = pref.libview(), grid = view !== 'list', wide = view === 'wide';
     const tile = (a) => `<button type="button" class="ph-gcard ph-press${wide ? ' wide' : ''}" data-open="${esc(a.id)}" data-key="g:${esc(a.id)}"><span style="position:relative;display:block">${wide ? wideBox(a, isBusy(a) ? 'dim' : '', 320) : coverBox(a, isBusy(a) ? 'dim' : '', '', 180)}${libOver(a)}</span><span class="ph-gname">${esc(a.name)}</span><span class="ph-gsub">${libLine(a)}</span></button>`;
     const line = (a) => lrow(a, { sub: libLine(a) });
-    const games = mine.length ? `<div class="ph-libh" data-key="lh"><b>${esc(t('All Games'))} <span>${mine.length}</span></b><div class="ph-libv" data-key="lv" role="group" aria-label="${esc(t('Library View'))}">${[['grid', 'library', t('Covers')], ['wide', 'wide', t('Wide')], ['list', 'list', t('List')]].map(([k, icon, name]) => `<button type="button" class="ph-ibtn${k === view ? ' on' : ''} ph-press" data-act="libview" data-v="${k}" aria-label="${esc(name)}" aria-pressed="${k === view}">${ic(icon, 's')}</button>`).join('')}</div></div>${grid ? `<div class="ph-grid${wide ? ' wide' : ''}" data-key="lg">${mine.map(tile).join('')}</div>` : mine.map(line).join('')}` : '';
-    const later = savedList.length ? `<div class="ph-libh" data-key="sh"><b>${esc(t('Saved for Later'))} <span>${savedList.length}</span></b></div>${savedList.map((a) => lrow(a)).join('')}` : '';
-    return jump + games + later;
+    // The player's collections with a game here: the one picked shows only its games.
+    const colls = collections().filter((c) => [...mine, ...savedList].some((a) => c.ids.includes(a.id)));
+    const coll = colls.find((c) => c.name === P.coll), inColl = (a) => !coll || coll.ids.includes(a.id);
+    const chip = (name, label, on) => `<button type="button" class="ph-chip ph-press${on ? ' on' : ''}" data-act="coll-pick" data-k="${esc(name)}" data-key="co:${esc(name)}">${esc(label)}</button>`;
+    const chips = colls.length ? `<div class="ph-chips ph-padx" data-key="colls" style="justify-content:flex-start;margin-top:18px">${chip('', t('All Games'), !coll)}${colls.map((c) => chip(c.name, c.name, c === coll)).join('')}</div>` : '';
+    const list = mine.filter(inColl), later = savedList.filter(inColl);
+    const games = list.length ? `<div class="ph-libh" data-key="lh"><b>${esc(coll ? coll.name : t('All Games'))} <span>${list.length}</span></b><div class="ph-libv" data-key="lv" role="group" aria-label="${esc(t('Library View'))}">${[['grid', 'library', t('Covers')], ['wide', 'wide', t('Wide')], ['list', 'list', t('List')]].map(([k, icon, name]) => `<button type="button" class="ph-ibtn${k === view ? ' on' : ''} ph-press" data-act="libview" data-v="${k}" aria-label="${esc(name)}" aria-pressed="${k === view}">${ic(icon, 's')}</button>`).join('')}</div></div>${grid ? `<div class="ph-grid${wide ? ' wide' : ''}" data-key="lg">${list.map(tile).join('')}</div>` : list.map(line).join('')}` : '';
+    const waiting = later.length ? `<div class="ph-libh" data-key="sh"><b>${esc(t('Saved for Later'))} <span>${later.length}</span></b></div>${later.map((a) => lrow(a)).join('')}` : '';
+    return jump + chips + games + waiting;
   }
   function viewLibrary() {
     const n = Object.keys(S.library).length;
@@ -1581,9 +1588,16 @@
     if (st === 'get') rows.push(item('downloads', t('Install'), `data-act="install" data-id="${eid}"`));
     if (!P.stack.includes(a.id)) rows.push(item('chev', t('Details'), `data-open="${eid}"`));
     if (!S.library[a.id] && !a.custom) rows.push(item('bookmark', isSaved(a.id) ? t('Remove from Saved') : t('Save for Later'), `data-act="save" data-id="${eid}"`, isSaved(a.id) ? 'on' : ''));
+    if (canCollect(a.id)) rows.push(item('books', t('Collections'), `data-act="colls" data-id="${eid}"`));
     if (a.repo && !a.local) rows.push(item('globe', t('Open the Project Page'), `data-act="project" data-id="${eid}"`));
     if (S.library[a.id] && st !== 'busy' && st !== 'uninstalling') rows.push(item('trash', ownApp(a.id) ? t('Remove From Library') : t('Uninstall'), `data-act="uninstall" data-id="${eid}"`, 'red'));
     sheet(sheetHead(a) + rows.join(''));
+  }
+  // A game's collections: a tap puts it in one or takes it out, and a new name makes one.
+  function collSheet(id) {
+    const mine = collectionsOf(id);
+    const row = ({ name }) => { const on = mine.includes(name); return `<button type="button" class="ph-step ph-press${on ? ' on' : ''}" data-act="coll-put" data-id="${esc(id)}" data-k="${esc(name)}"><b class="ph-grow">${esc(name)}</b>${on ? ic('check', 's') : ''}</button>`; };
+    sheet(`<p class="ph-eyebrow">${esc(t('Collections'))}</p>${collections().map(row).join('')}<div class="ph-devin" style="padding-top:14px"><input id="ph-coll" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${esc(t('New Collection'))}" aria-label="${esc(t('New Collection'))}"><button type="button" class="ph-btn sec ph-press" data-act="coll-put" data-id="${esc(id)}">${esc(t('Save'))}</button></div>`);
   }
   // The README, asked for as the game's page opens (the launcher keeps a copy for a day).
   function loadReadme(a) {
@@ -2621,6 +2635,16 @@
       case 'row-reset': buzz(); return saveRows(b.dataset.kind, [], [], '');
       case 'sort-pick': await save('phone_sort', b.dataset.k); P.allN = ALL_STEP; return drawView('catalog');
       case 'libview': { const v = b.dataset.v; if (!v || v === pref.libview()) return; buzz(); await save('phone_libview', v === 'grid' ? null : v); return drawView('library'); }
+      case 'colls': return collSheet(id);
+      case 'coll-put': {
+        const mine = collectionsOf(id), name = b.dataset.k || el.sheet.querySelector('#ph-coll').value.trim();
+        if (!name) return;
+        buzz();
+        await collect(id, b.dataset.k && mine.includes(name) ? mine.filter((n) => n !== name) : uniq([...mine, name]));
+        refresh();
+        return collSheet(id);
+      }
+      case 'coll-pick': buzz(); P.coll = b.dataset.k; return drawView('library');
       case 'signin': return window.signIn && window.signIn(false);
       case 'signup': return window.signIn && window.signIn(true);
       case 'signout': if (typeof signOut === 'function') await signOut(); return refresh();

@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "Untuk memainkan yang lain, buka \"…\" → Ganti edisi…",
  "Update Plugins Automatically": "Perbarui Plugin Otomatis",
  "New versions install on their own. One that asks to do more waits for you.": "Versi baru terpasang sendiri. Versi yang meminta melakukan lebih banyak menunggu Anda.",
- "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti."
+ "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti.",
+ "Collections": "Koleksi",
+ "Collections…": "Koleksi…",
+ "Collections for {name}": "Koleksi untuk {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Kelompokkan game-mu sesukamu. Setiap koleksi jadi filter di Pustaka-mu.",
+ "New Collection": "Koleksi baru",
+ "Edit Collection": "Edit koleksi",
+ "Deleting it leaves its games in your Library.": "Kalau dihapus, game di dalamnya tetap ada di Pustaka-mu.",
+ "Collection: {name}": "Koleksi: {name}",
+ "Right-click to rename or delete it": "Klik kanan untuk mengganti nama atau menghapusnya"
 }

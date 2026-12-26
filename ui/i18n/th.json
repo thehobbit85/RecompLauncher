@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "หากต้องการเล่นฉบับอื่น ไปที่ \"…\" → เปลี่ยนฉบับ…",
  "Update Plugins Automatically": "อัปเดตปลั๊กอินอัตโนมัติ",
  "New versions install on their own. One that asks to do more waits for you.": "เวอร์ชันใหม่จะติดตั้งเอง เวอร์ชันที่ขอทำมากกว่าเดิมจะรอคุณ",
- "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง"
+ "This version isn't available right now. Try again later.": "เวอร์ชันนี้ยังไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้งในภายหลัง",
+ "Collections": "คอลเลกชัน",
+ "Collections…": "คอลเลกชัน…",
+ "Collections for {name}": "คอลเลกชันของ {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "จัดกลุ่มเกมตามแบบของคุณ แต่ละคอลเลกชันเป็นตัวกรองในคลังของคุณ",
+ "New Collection": "คอลเลกชันใหม่",
+ "Edit Collection": "แก้ไขคอลเลกชัน",
+ "Deleting it leaves its games in your Library.": "หากลบออก เกมในนั้นยังอยู่ในคลังของคุณ",
+ "Collection: {name}": "คอลเลกชัน: {name}",
+ "Right-click to rename or delete it": "คลิกขวาเพื่อเปลี่ยนชื่อหรือลบ"
 }

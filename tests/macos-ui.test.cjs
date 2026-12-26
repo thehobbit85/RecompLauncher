@@ -40,7 +40,7 @@ test('file and folder selection keep their existing behavior', () => {
 function addTo(os, steam) {
   const menu = source.match(/^function gameMenu\([^]*?^}/m)[0];
   const items = menu.match(/label: t\('Add To'\), icon: 'plus', sub: (\[[^]*?\n {6}\]) \},/)[1];
-  const ctx = { S: { os, steam }, t: (s) => s, id: 'g', favs: () => [] };
+  const ctx = { S: { os, steam }, t: (s) => s, id: 'g', favs: () => [], cols: [] };
   return vm.runInNewContext(items, ctx).map((i) => i.act);
 }
 test('a Mac has no Add to desktop in the game menu', () => {

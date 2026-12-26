@@ -43,6 +43,7 @@
     desk: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
     swap: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+    books: '<path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     history: '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4.5h4.5"/><path d="M12 8v4.5l3 2"/>',
     pause: '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
@@ -1516,13 +1517,37 @@
     for (const x of fixers(st)) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * 0.6, delay: D * 0.2, fill: 'backwards' });
     setTimeout(done, Math.round(D * 1.2) + 40);
   }
+  // The Library shows one of the player's collections once it's picked (Y): TV.coll, its filter's key.
+  const inColl = () => libCollections().find((c) => c.key === TV.coll);
+  function pickColl() {
+    const pick = (key) => () => { TV.coll = key; draw(true); setScroll(0, true); };
+    const rows = libCollections().map((c) => ({ label: c.name, raw: true, sub: tn(c.items.length, '1 game', '{n} games'), icon: c.key === TV.coll ? 'check' : '', run: pick(c.key) }));
+    sheet(t('Collections'), [{ label: t('All Games'), icon: inColl() ? '' : 'check', run: pick('') }, ...rows]);
+  }
+  // A game's own collections, from its Options: A puts it in one or takes it out, and the list comes back.
+  function gameColls(id, at = 0) {
+    const names = collectionsOf(id);
+    const put = async (list, i) => { await collect(id, list); draw(true); gameColls(id, i); };
+    const rows = collections().map(({ name }, i) => {
+      const on = names.includes(name);
+      return { label: name, raw: true, icon: on ? 'check' : '', focus: i === at, run: () => put(on ? names.filter((n) => n !== name) : [...names, name], i) };
+    });
+    const add = async () => {
+      const name = await window.tvType({ title: t('New Collection'), hint: t('Name'), max: 40, ok: t('Save') });
+      // The on-screen keyboard has small letters only.
+      if (name) put([...names, name.replace(/(^| )./g, (x) => x.toUpperCase())]);
+    };
+    sheet(t('Collections'), [...rows, { label: t('New Collection'), icon: 'plus', run: add }]);
+  }
   function pageLibrary() {
     // Installed games first, then the ones added to the Library but not installed yet.
     const list = installed().map((x) => x.a).concat(Object.keys(saved()).filter((id) => !S.library[id] && byId(id)).map((id) => byId(id)));
     const flow = (S.settings.ui || {}).tv_view === 'flow';
+    const coll = inColl(), shown = coll ? list.filter((a) => coll.items.some((x) => x.a.id === a.id)) : list;
+    const collHint = coll ? [['Y', tf('Collection: {name}', { name: coll.name })]] : libCollections().length ? [['Y', t('Collections')]] : [];
     return `${backdrop(null, flow ? 'flowbg' : '')}${bar()}
-      ${region(list.length ? libView(list) : `<p class="tv-empty">${esc(t('Install a recomp from the Catalog and it shows up here'))}</p>`, flow ? 'flowreg' : 'libreg')}
-      ${hints([['A', t('Open')], ['X', t('Options')], ['B', t('Back')], ['LB+RB', t('Sections')]])}`;
+      ${region(list.length ? libView(shown) : `<p class="tv-empty">${esc(t('Install a recomp from the Catalog and it shows up here'))}</p>`, flow ? 'flowreg' : 'libreg')}
+      ${hints([['A', t('Open')], ['X', t('Options')], ...collHint, ['B', t('Back')], ['LB+RB', t('Sections')]])}`;
   }
 
   // Discover's Sort & Filter: the order, a console, and a way back to everything.
@@ -2770,6 +2795,7 @@
       ...(TV.view !== 'game' || !onPage ? [{ label: t('Game page'), sub: a.game ? tf('Based on {game}', { game: a.game }) : '', icon: 'page', run: () => go('game', id) }] : []),
       { label: pinned ? t('Unpin from Home') : t('Pin to Home'), sub: pinned ? t('It comes off your Home row') : t('Keep it on Home, in the order you like'), icon: 'pin', run: () => togglePin(id) },
       ...(pinned && TV.view === 'home' && homePinned() && $(`.tv-dk[data-dock="${CSS.escape(id)}"]`, stage()) ? [{ label: t('Move'), sub: t('Change where it sits on Home'), icon: 'move', run: () => startSort(id) }] : []),
+      ...(canCollect(id) ? [{ label: t('Collections'), sub: collectionsOf(id).join(', '), icon: 'books', run: () => gameColls(id) }] : []),
       ...(TV.view === 'game' && onPage && verGroup(a) ? [{ label: tn(verGroup(a).list.length, '1 version', '{n} versions'), sub: t('Pick which one this page is for'), icon: 'layers', run: () => pickVersion(id) }] : []),
       ...(byId(id) && !byId(id).custom ? [window.isHidden(id) ? { label: t('Show in Catalog'), sub: t('It shows in the Catalog and on Home again'), icon: 'search', run: async () => { closeSheet(); await window.unhideGame(id); draw(true); } } : { label: t('Hide from Catalog'), sub: t('It won\'t show in the Catalog or on Home'), icon: 'stop', run: async () => { closeSheet(); await window.hideGame(id); draw(true); } }] : []),
       ...(g ? [
@@ -4724,6 +4750,8 @@
         if (TV.sheet) break;
         // On Downloads, Y checks every game and RecompLauncher for updates.
         if (TV.view === 'downloads') { sfx('select'); checkAll(); break; }
+        // On the Library, Y picks a collection (A opens the game's page there already).
+        if (TV.view === 'library' && libCollections().length) { pickColl(); break; }
         const id = cur && (cur.dataset.hero || cur.dataset.goGame || (cur.closest('.tv-hero') && TV.hero));
         if (id && TV.view !== 'game') {
           // From Home's big picture, the camera flies into that game's cover in the row below.

@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "لتلعب طبعة أخرى، استخدم \"…\" → تغيير الطبعة…",
  "Update Plugins Automatically": "تحديث الإضافات تلقائيًا",
  "New versions install on their own. One that asks to do more waits for you.": "تُثبَّت الإصدارات الجديدة من تلقاء نفسها. الإصدار الذي يطلب أن يفعل أكثر ينتظرك.",
- "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا."
+ "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا.",
+ "Collections": "المجموعات",
+ "Collections…": "المجموعات…",
+ "Collections for {name}": "مجموعات {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "رتّب ألعابك كما تريد. كل مجموعة هي مرشّح في مكتبتك.",
+ "New Collection": "مجموعة جديدة",
+ "Edit Collection": "تعديل المجموعة",
+ "Deleting it leaves its games in your Library.": "إذا حذفتها تبقى ألعابها في مكتبتك.",
+ "Collection: {name}": "المجموعة: {name}",
+ "Right-click to rename or delete it": "انقر بالزر الأيمن لإعادة تسميتها أو حذفها"
 }

@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "Щоб грати в інше, відкрийте «…» → Змінити видання…",
  "Update Plugins Automatically": "Оновлювати плагіни автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Нові версії встановлюються самі. Версія, яка хоче робити більше, чекає на вас.",
- "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше."
+ "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше.",
+ "Collections": "Колекції",
+ "Collections…": "Колекції…",
+ "Collections for {name}": "Колекції: {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Групуй ігри, як тобі зручно. Кожна колекція — це фільтр у твоїй бібліотеці.",
+ "New Collection": "Нова колекція",
+ "Edit Collection": "Редагувати колекцію",
+ "Deleting it leaves its games in your Library.": "Якщо її видалити, ігри з неї залишаться у твоїй бібліотеці.",
+ "Collection: {name}": "Колекція: {name}",
+ "Right-click to rename or delete it": "Клацни правою кнопкою, щоб перейменувати або видалити"
 }

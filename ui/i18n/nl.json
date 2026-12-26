@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "Om een andere te spelen: \"…\" → Editie wisselen…",
  "Update Plugins Automatically": "Plug-ins automatisch bijwerken",
  "New versions install on their own. One that asks to do more waits for you.": "Nieuwe versies worden vanzelf geïnstalleerd. Een versie die meer wil doen, wacht op jou.",
- "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw."
+ "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw.",
+ "Collections": "Collecties",
+ "Collections…": "Collecties…",
+ "Collections for {name}": "Collecties voor {name}",
+ "Group your games your own way. Each collection is a filter in your Library.": "Groepeer je games zoals jij wilt. Elke collectie is een filter in je bibliotheek.",
+ "New Collection": "Nieuwe collectie",
+ "Edit Collection": "Collectie bewerken",
+ "Deleting it leaves its games in your Library.": "Als je hem verwijdert, blijven de games erin in je bibliotheek.",
+ "Collection: {name}": "Collectie: {name}",
+ "Right-click to rename or delete it": "Klik met rechts om hem te hernoemen of te verwijderen"
 }

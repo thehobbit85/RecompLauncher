@@ -4279,5 +4279,14 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，请用“…”→ 更换版本…",
  "Update Plugins Automatically": "自动更新插件",
  "New versions install on their own. One that asks to do more waits for you.": "新版本会自行安装。要求做更多事的版本会等你确认。",
- "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。"
+ "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。",
+ "Collections": "合集",
+ "Collections…": "合集…",
+ "Collections for {name}": "{name} 的合集",
+ "Group your games your own way. Each collection is a filter in your Library.": "按自己的方式给游戏分组。每个合集都是游戏库中的一个筛选条件。",
+ "New Collection": "新建合集",
+ "Edit Collection": "编辑合集",
+ "Deleting it leaves its games in your Library.": "删除后，其中的游戏仍保留在你的游戏库中。",
+ "Collection: {name}": "合集：{name}",
+ "Right-click to rename or delete it": "右键点击可重命名或删除"
 }

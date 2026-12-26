@@ -18929,7 +18929,7 @@ mod tests {
         catalog::save_mine(&d, mine.as_array().unwrap()).unwrap();
         let mut lib = Library::default();
         lib.installed.insert("gh-me-game".into(), Installed { id: "gh-me-game".into(), name: "My Game".into(), tag: "v1.2".into(), path: d.join("games/game"), played_secs: 3600, ..Default::default() });
-        lib.settings.ui = json!({ "favs": ["gh-me-game", "x", "game"], "names": { "gh-me-game": "Mine" }, "lang": "en" });
+        lib.settings.ui = json!({ "favs": ["gh-me-game", "x", "game"], "names": { "gh-me-game": "Mine" }, "lang": "en", "collections": [{ "name": "Mine", "ids": ["x", "gh-me-game"] }] });
         std::fs::create_dir_all(d.join("saves").join("gh-me-game")).unwrap();
         std::fs::write(d.join("saves").join("gh-me-game").join("1.zip"), b"save").unwrap();
         // Backups from the official one, installed once before.
@@ -18954,6 +18954,7 @@ mod tests {
         assert_eq!((g.id.as_str(), g.tag.as_str(), g.played_secs, g.path.clone()), ("game", "v1.2", 3600, d.join("games/game")));
         assert_eq!(l.settings.ui["favs"], json!(["game", "x"]));
         assert_eq!(l.settings.ui["names"]["game"], "Mine");
+        assert_eq!(l.settings.ui["collections"], json!([{ "name": "Mine", "ids": ["x", "game"] }]));
         assert_eq!(l.settings.ui["lang"], "en");
         assert!(d.join("saves").join("game").join("1.zip").is_file() && d.join("saves").join("game").join("2.zip").is_file());
         assert!(!d.join("saves").join("gh-me-game").exists());
