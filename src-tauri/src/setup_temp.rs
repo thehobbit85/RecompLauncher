@@ -35,10 +35,12 @@ impl SetupTemp {
     pub fn make(install: &Path) -> Result<SetupTemp, &'static str> {
         let dir = install.join(FOLDER);
         if std::fs::symlink_metadata(&dir).is_ok() {
-            if !made_here(&dir) {
+            // With nothing in it, it's one that couldn't be taken away itself (see empty).
+            let nothing_in_it = std::fs::read_dir(&dir).is_ok_and(|mut d| d.next().is_none());
+            if !made_here(&dir) && !(real_folder(&dir) && nothing_in_it) {
                 return Err(NOT_OURS);
             }
-            std::fs::remove_dir_all(&dir).map_err(|_| CANT_MAKE)?;
+            empty(&dir).map_err(|_| CANT_MAKE)?;
         }
         std::fs::create_dir_all(&dir).map_err(|_| CANT_MAKE)?;
         std::fs::write(dir.join(MARK), b"").map_err(|_| CANT_MAKE)?;
@@ -63,16 +65,39 @@ impl SetupTemp {
 
 impl Drop for SetupTemp {
     fn drop(&mut self) {
-        if !self.left && made_here(&self.dir) {
-            let _ = std::fs::remove_dir_all(&self.dir);
+        if self.left || !made_here(&self.dir) {
+            return;
+        }
+        // Windows can refuse for a moment, while an antivirus looks at a file a step just made.
+        for _ in 0..4 {
+            if empty(&self.dir).and_then(|_| std::fs::remove_dir_all(&self.dir)).is_ok() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(250));
         }
     }
 }
 
-/// A real folder (never a link to somewhere else) with the launcher's mark in it.
+/// Takes out everything but the launcher's mark. When something can't be removed, the mark still
+/// says the folder is the launcher's, so the next setup may empty it instead of being refused.
+fn empty(dir: &Path) -> std::io::Result<()> {
+    for e in std::fs::read_dir(dir)? {
+        let e = e?;
+        if e.file_name() != MARK {
+            crate::swap::remove_any(&e.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// A folder, never a link to somewhere else.
+fn real_folder(dir: &Path) -> bool {
+    std::fs::symlink_metadata(dir).is_ok_and(|m| m.is_dir())
+}
+
+/// A real folder with the launcher's mark in it.
 fn made_here(dir: &Path) -> bool {
-    let link = std::fs::symlink_metadata(dir).map(|m| m.file_type().is_symlink()).unwrap_or(true);
-    !link && dir.is_dir() && dir.join(MARK).is_file()
+    real_folder(dir) && dir.join(MARK).is_file()
 }
 
 /// Whether a drive with `free` bytes left has room for a setup step. A drive that can't say how
@@ -173,6 +198,39 @@ mod tests {
         let t = SetupTemp::make(&d).unwrap();
         assert!(!t.path().join("old.bin").exists());
         drop(t);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn an_empty_one_an_earlier_run_couldnt_take_away_is_used_again() {
+        let d = scratch("empty");
+        std::fs::create_dir_all(d.join(FOLDER)).unwrap();
+        drop(SetupTemp::make(&d).unwrap());
+        assert!(!d.join(FOLDER).exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_still_in_use_leaves_the_folder_known_as_the_launchers() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = scratch("held");
+        let t = SetupTemp::make(&d).unwrap();
+        let held = std::fs::OpenOptions::new().write(true).create(true).share_mode(0).open(t.path().join("held.obj")).unwrap();
+        drop(t);
+        assert!(made_here(&d.join(FOLDER)));
+        drop(held);
+        assert!(SetupTemp::make(&d).is_ok());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_to_an_empty_folder_is_never_used() {
+        let d = scratch("link");
+        std::fs::create_dir_all(d.join("elsewhere")).unwrap();
+        std::os::unix::fs::symlink(d.join("elsewhere"), d.join(FOLDER)).unwrap();
+        assert_eq!(SetupTemp::make(&d).err(), Some(NOT_OURS));
         let _ = std::fs::remove_dir_all(&d);
     }
 
