@@ -4149,8 +4149,9 @@ function latestRel(a, list, inst) {
   const stable = list.find((x) => !x.draft && !x.prerelease);
   return stable ? stable.tag_name : '';
 }
-// A game's pick of what its Versions list shows: Stable Only, or both channels. A window-only
-// pref, so it lives in the ui bag with the others, kept per game.
+// A game's pick of what its Versions list shows: Stable Only, or both channels. It lives in the ui
+// bag with the window's other prefs, kept per game. The core reads it too: on Stable Only, a game on
+// a stable release isn't offered an update to a pre-release (stable_only_holds in lib.rs).
 function stableOnly(id) {
   return !!((S.settings.ui || {}).stable_only || {})[id];
 }
@@ -4158,7 +4159,9 @@ function stableOnly(id) {
 async function setStableOnly(id, on) {
   const next = Object.assign({}, (S.settings.ui || {}).stable_only || {});
   on ? next[id] = true : delete next[id];
-  return saveUi({ stable_only: next }, true);
+  await saveUi({ stable_only: next }, true);
+  // An update to a nightly that's on offer goes at once, not at the next check.
+  if (on) checkUpdates(false, true);
 }
 // The chips are worth showing only when there is a pick to make: the list needs both nightlies to
 // hide and a real release to keep. A list without nightlies — most recomps — never sees them.

@@ -6,13 +6,14 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '../ui', f), 'utf8');
 const app = read('app.js'), phone = read('phone.js');
 
 // shownRels, relChipsNeeded and setStableOnly out of app.js, the way the player's Versions list
-// uses them. setStableOnly reads S and calls saveUi, so it is grabbed with the test's own ones.
-function grab(name, end, S, saveUi) {
-  const start = app.indexOf(`function ${name}(`);
+// uses them. setStableOnly reads S and calls saveUi and checkUpdates, so it is grabbed with the
+// test's own ones.
+function grab(name, end, S, saveUi, checkUpdates) {
+  const start = app.search(new RegExp(`^(?:async )?function ${name}\\(`, 'm'));
   const stop = app.indexOf(end, start);
   assert.ok(start >= 0 && stop > start);
   const relKey = (tag) => String(tag || '').replace(/^v/i, '').toLowerCase();
-  return new Function('relKey', 'S', 'saveUi', `${app.slice(start, stop)} return ${name};`)(relKey, S, saveUi);
+  return new Function('relKey', 'S', 'saveUi', 'checkUpdates', `${app.slice(start, stop)} return ${name};`)(relKey, S, saveUi, checkUpdates);
 }
 const shownRels = grab('shownRels', '// One release in the Updates tab as a drawer.');
 const relChipsNeeded = grab('relChipsNeeded', '// The two chips on top of the release drawers');
@@ -49,11 +50,21 @@ test('turning the chips writes the pick per game, and off takes it out', async (
   const patches = [];
   const S = { settings: { ui: {} } };
   const saveUi = (p) => { patches.push(p); Object.assign(S.settings.ui, p); return Promise.resolve(); };
-  const setStableOnly = grab('setStableOnly', '// The chips are worth showing', S, saveUi);
+  const setStableOnly = grab('setStableOnly', '// The chips are worth showing', S, saveUi, () => {});
   await setStableOnly('longshot', true);
   await setStableOnly('hopper', true);
   await setStableOnly('longshot', false);
   assert.deepEqual(patches.map((p) => p.stable_only), [{ longshot: true }, { longshot: true, hopper: true }, { hopper: true }]);
+});
+
+test('picking Stable Only looks at the updates again once it is saved', async () => {
+  const S = { settings: { ui: {} } }, seen = [];
+  const saveUi = async (p) => { await null; Object.assign(S.settings.ui, p); };
+  const setStableOnly = grab('setStableOnly', '// The chips are worth showing', S, saveUi, () => seen.push(S.settings.ui.stable_only));
+  await setStableOnly('longshot', true);
+  assert.deepEqual(seen, [{ longshot: true }]);
+  await setStableOnly('longshot', false);
+  assert.equal(seen.length, 1);
 });
 
 test('the phone and the desktop pass the pick the same way', () => {

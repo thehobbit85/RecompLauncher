@@ -10778,7 +10778,7 @@ async fn check_updates_for(st: &App, app: Option<&AppHandle>, force: bool) -> Re
             keep_tag(st, &mut g, tag);
         }
         let os = os_for(st, entry.unwrap_or(&Value::Null), &g.id);
-        if let Some(tag) = offered_update(&g, entry, &rels, os) {
+        if let Some(tag) = offered_update(&g, entry, &rels, os).filter(|t| !stable_only_holds(st, &g, &rels, t)) {
             out.insert(g.id.clone(), tag);
         }
     }
@@ -10857,6 +10857,14 @@ fn offered_update(g: &Installed, entry: Option<&Value>, rels: &[Release], os: &s
     (!same_tag(&r.tag_name, &g.tag) && (known || newer_than_gone(r, g))).then(|| r.tag_name.clone())
 }
 
+/// Whether Stable Only, picked on the game's Versions list, holds the update to `tag` back: it's a
+/// pre-release, and the game isn't on one.
+fn stable_only_holds(st: &App, g: &Installed, rels: &[Release], tag: &str) -> bool {
+    let picked = st.lib.lock().unwrap().settings.ui["stable_only"][g.id.as_str()].as_bool().unwrap_or(false);
+    let pre = |tag: &str| rels.iter().any(|r| r.prerelease && same_tag(&r.tag_name, tag));
+    picked && pre(tag) && !pre(&g.tag)
+}
+
 /// Whether `r` is newer than the installed release when that one isn't in the list anymore (a
 /// nightly its project deleted): by version when both tags are versions, else by date, published
 /// after the game was installed. "nightly-680" against "v3.0.0" can't be told by its name, and
@@ -10914,7 +10922,8 @@ async fn update_info(st: State<'_, App>, id: String) -> Res<Value> {
     let os = os_for(&st, entry.unwrap_or(&Value::Null), &id);
     let builds: Vec<&str> = rels.iter().filter(|r| fits_update(&g, entry, r, os)).map(|r| r.tag_name.as_str()).collect();
     let no_build = entry.is_some_and(|e| matches!(store_pick(e, build_os(&g), &rels), StorePick::NoBuild));
-    Ok(json!({ "offered": offered_update(&g, entry, &rels, os), "checked": checked_tag(&g, entry), "builds": builds, "no_build": no_build }))
+    let offered = offered_update(&g, entry, &rels, os).filter(|t| !stable_only_holds(&st, &g, &rels, t));
+    Ok(json!({ "offered": offered, "checked": checked_tag(&g, entry), "builds": builds, "no_build": no_build }))
 }
 
 /// Saves the release a game is on as `tag`, unless it was moved or changed since `g` was read.

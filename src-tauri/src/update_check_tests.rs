@@ -185,6 +185,40 @@ fn a_list_saved_minutes_ago_is_not_asked_for_again() {
     assert_eq!(updates.get("game"), None);
 }
 
+/// What a check offers a game on v1 when the store let out v2, a nightly.
+fn offered_a_nightly(stable_only: bool, v1_is_a_nightly: bool) -> Option<String> {
+    let site = Site::new(2);
+    let files = ["game-windows-x64.zip", "game-linux-x64.tar.gz", "game-linux-arm64.tar.gz", "game-macos-arm64.zip", "game-macos-x64.zip"];
+    let assets = json!(files.map(|name| json!({"name": name, "browser_download_url": "https://example.invalid/game.zip", "size": 10})));
+    let list = json!([{"tag_name": "v2", "prerelease": true, "assets": assets}, {"tag_name": "v1", "prerelease": v1_is_a_nightly, "assets": assets}]);
+    let releases = site.app.dir.join("cache/releases");
+    std::fs::create_dir_all(&releases).unwrap();
+    std::fs::write(releases.join("sourceforge_approval-probe.json"), list.to_string()).unwrap();
+    if stable_only {
+        site.app.lib.lock().unwrap().settings.ui = json!({"stable_only": {"game": true}});
+    }
+    let updates = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(check_updates_for(&site.app, None, false)).unwrap();
+    updates.get("game").cloned()
+}
+
+#[test]
+fn stable_only_holds_an_update_to_a_nightly_back() {
+    if isolated("update_check_tests::stable_only_holds_an_update_to_a_nightly_back") { return; }
+    assert_eq!(offered_a_nightly(true, false), None);
+}
+
+#[test]
+fn a_nightly_the_store_let_out_is_offered_without_stable_only() {
+    if isolated("update_check_tests::a_nightly_the_store_let_out_is_offered_without_stable_only") { return; }
+    assert_eq!(offered_a_nightly(false, false).as_deref(), Some("v2"));
+}
+
+#[test]
+fn a_game_on_a_nightly_gets_the_next_one_on_stable_only_too() {
+    if isolated("update_check_tests::a_game_on_a_nightly_gets_the_next_one_on_stable_only_too") { return; }
+    assert_eq!(offered_a_nightly(true, true).as_deref(), Some("v2"));
+}
+
 #[test]
 fn manual_checks_keep_cached_approval_when_the_site_fails() {
     if isolated("update_check_tests::manual_checks_keep_cached_approval_when_the_site_fails") { return; }
