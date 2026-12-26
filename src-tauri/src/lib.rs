@@ -4729,6 +4729,7 @@ fn start_game_with_monitor_context(
         trail::note(format!("Play {id}: {} is an AppImage, which the launcher doesn't run", exe.display()));
         return Err(Error::Msg(APPIMAGE_NOT_RUN.into()));
     }
+    let mut runs_through = None;
     let mut cmd = match ext.as_str() {
         // Windows' py launcher, else a python found on the PATH (found above).
         "py" if python.is_some() => {
@@ -4771,7 +4772,10 @@ fn start_game_with_monitor_context(
         }
         // A Windows program (or script) on Linux: through Proton (or Wine).
         _ if proton::needed_for(&exe) => match proton::runner() {
-            Some(r) => proton::command(&r, &st.dir, &exe),
+            Some(r) => {
+                runs_through = Some(r.in_full());
+                proton::command(&r, &st.dir, &exe)
+            }
             None => return Err(Error::Msg("This is a Windows version, and it needs Proton to play on Linux. Settings → General → GE-Proton installs it in one press, then press Play again.".into())),
         },
         _ => tokio::process::Command::new(&exe),
@@ -4886,7 +4890,7 @@ fn start_game_with_monitor_context(
     if let Some(p) = &ach_session {
         cmd.env("RL_SESSION", p);
     }
-    note_run(&st, id, &g, &exe, &args, &cwd, prof.as_ref(), look_run.is_some());
+    note_run(&st, id, &g, &exe, &args, &cwd, prof.as_ref(), look_run.is_some(), runs_through.as_deref());
     trail::note(format!("Play {id}: {}{}", exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), if look_run.is_some() { " with a Look" } else { "" }));
     // On Linux and macOS its program leads a process group of its own, so Close Game ends what it
     // starts too (#842).
@@ -9080,12 +9084,16 @@ fn stop_game(st: &App, id: &str) {
 /// What the launcher started for a game last time, for reports: the program, its options and how the
 /// game was set up. Kept on disk, so a report sent later still has it. The player's home folder is
 /// written as %USERPROFILE%.
-fn note_run(st: &App, id: &str, g: &Installed, exe: &Path, args: &[String], cwd: &Path, prof: Option<&profile::Profile>, look: bool) {
+fn note_run(st: &App, id: &str, g: &Installed, exe: &Path, args: &[String], cwd: &Path, prof: Option<&profile::Profile>, look: bool, runs_through: Option<&str>) {
     let home = dirs::home_dir().map(|h| h.to_string_lossy().to_string()).unwrap_or_default();
     let hide = |s: String| if home.len() > 3 { s.replace(&home, "%USERPROFILE%") } else { s };
     let quote = |a: &String| if a.contains(' ') { format!("\"{a}\"") } else { a.clone() };
     let mut l: Vec<String> = vec![];
     l.push(format!("Started: {}", hide(exe.display().to_string())));
+    // A Windows game on Linux: the Proton or Wine that started it.
+    if let Some(through) = runs_through {
+        l.push(format!("Runs through: {through}"));
+    }
     l.push(format!("Options: {}", if args.is_empty() { "(none)".to_string() } else { hide(args.iter().map(quote).collect::<Vec<_>>().join(" ")) }));
     l.push(format!("In folder: {}", hide(cwd.display().to_string())));
     l.push(format!("Game folder: {}", hide(g.path.display().to_string())));
@@ -18029,6 +18037,17 @@ mod tests {
         let mut lib = Library::default();
         lib.installed.insert("g".into(), Installed { id: "g".into(), path: d.join("game"), local: true, ..Default::default() });
         app_in(d, lib)
+    }
+
+    #[test]
+    fn the_run_note_says_what_a_windows_game_runs_through() {
+        let d = std::env::temp_dir().join(format!("rl-run-note-{}", std::process::id()));
+        let st = game_with_logs(&d, "", "");
+        let g = st.lib.lock().unwrap().installed["g"].clone();
+        super::note_run(&st, "g", &g, &g.path.join("g.exe"), &[], &g.path, None, false, Some("GE-Proton10-4 (umu-run)"));
+        let note = super::last_run(&d, "g").unwrap();
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(note.lines().any(|l| l == "Runs through: GE-Proton10-4 (umu-run)"), "{note}");
     }
 
     fn a_minute_ago() -> u64 {

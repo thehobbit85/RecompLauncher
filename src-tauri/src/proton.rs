@@ -22,6 +22,15 @@ impl Runner {
             Runner::Wine(_) => "Wine".into(),
         }
     }
+
+    /// Its name, and umu-run when that starts it: the same Proton runs differently there, in
+    /// Steam's own runtime.
+    pub fn in_full(&self) -> String {
+        match self {
+            Runner::Umu(_, Some(_)) => format!("{} (umu-run)", self.name()),
+            _ => self.name(),
+        }
+    }
 }
 
 /// The launcher's data folder, where the shared prefix lives.
@@ -614,6 +623,15 @@ printf '%s\n' 'umu-launcher version 1.3.0'
         std::fs::write(rt.join("umu"), b"").unwrap();
         assert!(!super::umu_runtime_broken(&rt, Some((1, 3, 0))));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_run_note_tells_umu_run_from_a_proton_on_its_own() {
+        let (umu, proton) = (PathBuf::from("/usr/bin/umu-run"), PathBuf::from("/steam/compatibilitytools.d/GE-Proton10-4"));
+        assert_eq!(Runner::Umu(umu.clone(), Some(proton.clone())).in_full(), "GE-Proton10-4 (umu-run)");
+        assert_eq!(Runner::Umu(umu, None).in_full(), "umu-run");
+        assert_eq!(Runner::Proton(proton, "/steam".into()).in_full(), "GE-Proton10-4");
+        assert_eq!(Runner::Wine("/usr/bin/wine".into()).in_full(), "Wine");
     }
 
     #[test]
