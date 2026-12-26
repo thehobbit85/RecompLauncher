@@ -15125,6 +15125,11 @@ pub fn run() {
                 let _ = std::fs::create_dir_all(&covers);
                 let _ = app.asset_protocol_scope().allow_directory(&covers, true);
             }
+            // A shortcut's start too: its window opens later, and at the default size it would be
+            // kept that way for next time.
+            if let Some(w) = app.get_webview_window("main") {
+                restore_window_place(&w, &app.state::<App>().dir);
+            }
             let handle = app.handle().clone();
             match play {
                 Some(id) => {
@@ -15135,9 +15140,6 @@ pub fn run() {
                     tauri::async_runtime::spawn(play_shortcut(handle, id, from));
                 }
                 None => {
-                    if let Some(w) = app.get_webview_window("main") {
-                        restore_window_place(&w, &app.state::<App>().dir);
-                    }
                     // Started at sign-in (Settings → Start with your PC): the window waits by the
                     // clock until it's opened from there. With no tray icon to open it from, it
                     // shows as usual.
