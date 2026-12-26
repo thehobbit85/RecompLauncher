@@ -402,6 +402,9 @@ pub struct Settings {
     /// only the d-pad does (for players whose stick drifts, or who move a mouse with it).
     #[serde(default = "yes")]
     pub pad_stick: bool,
+    /// Settings → Controllers, on Windows: the window reads controllers itself (pads::WINDOW_READS).
+    #[serde(default)]
+    pub pad_window: bool,
     /// Settings → Controllers: the controller moves around the desktop view too. Off, the desktop
     /// view leaves the controller alone (for players who use it as a mouse, where its buttons would
     /// also press things in the launcher); holding Menu still opens Big Picture mode. Its switch,
@@ -502,6 +505,7 @@ impl Default for Settings {
             close_to_tray: false,
             start_at_login: false,
             pad_stick: true,
+            pad_window: false,
             pad_desktop: true,
             proton: false,
             proton_auto: false,

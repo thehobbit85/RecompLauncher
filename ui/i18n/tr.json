@@ -2910,6 +2910,8 @@
  "Controller as a Mouse": "Fare Olarak Kumanda",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "Açık: başlatıcı, masaüstü ekranlarında kumandanızın tuşlarını yok sayar; böylece bir fare eşlemesi (Steam Input, DS4Windows) bir şeylere iki kez basmaz. Menu'yü basılı tutmak Big Picture'ı açmaya devam eder; orada kumanda her zaman kullanılır.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "Açık: masaüstü görünümü kumandanızın tuşlarını yok sayar; böylece bir fare eşlemesi bir şeylere iki kez basmaz. Big Picture modu kumandayı her zaman kullanır.",
+ "Read Controllers Another Way": "Kumandaları Başka Yolla Oku",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "Başlatıcı kumandanızı buluyor ama düğmeleri hiçbir şey yapmıyorsa açın. Xbox Wireless Adapter ile kapalı bırakın: yeniden bağlanan bir kumanda kendiliğinden kapanabilir.",
  "Moving Around": "Gezinme",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|Bu oyunun dosyalarını Kolay kurulum'da seçmeyi bitirin.",
  "No save yet": "Henüz kayıt yok",

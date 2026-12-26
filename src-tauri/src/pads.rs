@@ -448,7 +448,7 @@ pub fn window_stays_off() -> bool {
     if crate::webkit_pads::off() {
         return true;
     }
-    if !cfg!(windows) {
+    if !cfg!(windows) || window_reads() {
         return false;
     }
     let t = std::time::Instant::now();
@@ -491,7 +491,19 @@ pub fn core_reads() -> bool {
     while RUNNING.load(Ordering::Relaxed) && !LOOKED.load(Ordering::Relaxed) && t.elapsed() < std::time::Duration::from_secs(3) {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    OPEN.load(Ordering::Relaxed) > 0
+    OPEN.load(Ordering::Relaxed) > 0 && !window_reads()
+}
+
+/// Settings → Controllers, on Windows: the launcher's window reads controllers itself while SDL runs,
+/// for one that SDL lists and hears nothing from (a GPD WIN 5's own, issue #1034). The player's
+/// choice, since the window's reading is what upsets the Xbox Wireless Adapter (see `window_stays_off`).
+/// SDL goes on for the quick menu and screenshots over a game, but sends the window nothing, so a
+/// press never counts twice.
+pub static WINDOW_READS: AtomicBool = AtomicBool::new(false);
+
+/// Elsewhere the setting does nothing: on Linux the window has no reading of its own to turn on.
+fn window_reads() -> bool {
+    cfg!(windows) && WINDOW_READS.load(Ordering::Relaxed)
 }
 
 /// What the window was last told (`pads-window-off`), so it's told again only when that changes.
@@ -502,12 +514,13 @@ impl Told {
     /// Whether the window must leave controllers to SDL now, if it hasn't heard it yet: once SDL
     /// has had its first look, with `open` controllers open. On Windows that's for as long as SDL
     /// runs (see `window_stays_off`), so the window is out even if SDL took too long to start for
-    /// the window's first question; elsewhere while SDL has one open (see `core_reads`).
-    fn news(&mut self, looked: bool, open: usize) -> Option<bool> {
+    /// the window's first question; elsewhere while SDL has one open (see `core_reads`). Never while
+    /// the window reads them itself (`WINDOW_READS`).
+    fn news(&mut self, looked: bool, open: usize, window_reads: bool) -> Option<bool> {
         if !looked {
             return None;
         }
-        let off = cfg!(windows) || open > 0;
+        let off = !window_reads && (cfg!(windows) || open > 0);
         if self.0 == Some(off) {
             return None;
         }
@@ -541,6 +554,10 @@ pub fn start(app: AppHandle) {
             if menu.held() && waits_for_release(&app, &held_over, "menu") {
                 menu.cancel();
             }
+            // The window hears whenever it must leave controllers to SDL or may read them again.
+            if let Some(off) = told.news(LOOKED.load(Ordering::Relaxed), OPEN.load(Ordering::Relaxed), window_reads()) {
+                let _ = app.emit_to("main", "pads-window-off", off);
+            }
             let ev = match got {
                 Ok(ev) => ev,
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
@@ -563,13 +580,6 @@ pub fn start(app: AppHandle) {
                 }
                 Err(_) => return,
             };
-            if ev == Ev::Pads {
-                // The window hears whenever it must leave controllers to SDL or may read them again.
-                if let Some(off) = told.news(LOOKED.load(Ordering::Relaxed), OPEN.load(Ordering::Relaxed)) {
-                    let _ = app.emit_to("main", "pads-window-off", off);
-                }
-                continue;
-            }
             held_over.saw(&ev);
             let stale = matches!(ev, Ev::Down(n, _) if waits_for_release(&app, &held_over, n));
             if stale {
@@ -641,7 +651,7 @@ fn waits_for_release(app: &AppHandle, held_over: &HeldOver, name: &str) -> bool 
 
 /// Whether a press now goes to the launcher's own window (see `send`).
 fn window_gets(app: &AppHandle) -> bool {
-    !app.state::<App>().overlay_open.load(Ordering::Relaxed) && main_window_takes(in_front(), PLAYING.load(Ordering::Relaxed), CAME_BACK.load(Ordering::Relaxed))
+    !app.state::<App>().overlay_open.load(Ordering::Relaxed) && !window_reads() && main_window_takes(in_front(), PLAYING.load(Ordering::Relaxed), CAME_BACK.load(Ordering::Relaxed))
 }
 
 /// The quick menu gets the controller while it's up, focused or not (Windows may not let it take
@@ -654,7 +664,7 @@ fn send(app: &AppHandle, name: &str, kind: &str) {
         if app.get_webview_window("overlay").is_some() {
             let _ = app.emit_to("overlay", "pad", payload);
         }
-    } else if main_window_takes(in_front(), PLAYING.load(Ordering::Relaxed), CAME_BACK.load(Ordering::Relaxed)) {
+    } else if window_gets(app) {
         if app.get_webview_window("main").is_some() {
             let _ = app.emit_to("main", "pad", payload);
         }
@@ -916,21 +926,31 @@ mod tests {
     fn the_window_hears_when_sdl_starts_or_stops_reading_a_controller() {
         let mut t = Told::default();
         // Still starting: the window waits for the core's answer instead.
-        assert_eq!(t.news(false, 0), None);
-        assert_eq!(t.news(false, 1), None);
-        assert_eq!(t.news(true, 1), Some(true));
-        assert_eq!(t.news(true, 1), None);
+        assert_eq!(t.news(false, 0, false), None);
+        assert_eq!(t.news(false, 1, false), None);
+        assert_eq!(t.news(true, 1, false), Some(true));
+        assert_eq!(t.news(true, 1, false), None);
         // A second controller changes nothing for the window.
-        assert_eq!(t.news(true, 2), None);
+        assert_eq!(t.news(true, 2, false), None);
         // SDL let the last one go: elsewhere the window reads them again; on Windows it stays out
         // while SDL runs.
-        assert_eq!(t.news(true, 0), if cfg!(windows) { None } else { Some(false) });
-        assert_eq!(t.news(true, 0), None);
-        assert_eq!(t.news(true, 1), if cfg!(windows) { None } else { Some(true) });
+        assert_eq!(t.news(true, 0, false), if cfg!(windows) { None } else { Some(false) });
+        assert_eq!(t.news(true, 0, false), None);
+        assert_eq!(t.news(true, 1, false), if cfg!(windows) { None } else { Some(true) });
         let mut t = Told::default();
         // Nothing plugged in at the start: elsewhere the window reads them itself; on Windows it
         // stays out all the same.
-        assert_eq!(t.news(true, 0), Some(cfg!(windows)));
+        assert_eq!(t.news(true, 0, false), Some(cfg!(windows)));
+    }
+
+    /// Settings → Controllers: the window reads a controller SDL has open and hears nothing from.
+    #[test]
+    fn the_window_may_read_controllers_while_the_player_wants_it_to() {
+        let mut t = Told::default();
+        assert_eq!(t.news(true, 1, true), Some(false));
+        // Turned off again: SDL reads them.
+        assert_eq!(t.news(true, 1, false), Some(true));
+        assert_eq!(t.news(true, 1, true), Some(false));
     }
 
     #[test]

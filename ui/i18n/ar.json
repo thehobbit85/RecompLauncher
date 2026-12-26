@@ -2910,6 +2910,8 @@
  "Controller as a Mouse": "وحدة التحكم كفأرة",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "عند التشغيل: يتجاهل المشغّل أزرار وحدة التحكم في شاشات سطح المكتب، حتى لا يضغط تعيين الفأرة (Steam Input أو DS4Windows) على الأشياء مرتين. الضغط المطوّل على Menu يفتح Big Picture كما هو، وهو يستخدم وحدة التحكم دائمًا.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "عند التشغيل: يتجاهل عرض سطح المكتب أزرار وحدة التحكم، حتى لا يضغط تعيين الفأرة على الأشياء مرتين. يستخدم وضع Big Picture وحدة التحكم دائمًا.",
+ "Read Controllers Another Way": "قراءة وحدات التحكم بطريقة أخرى",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "شغّلها إذا عثر المشغّل على وحدة التحكم لكن أزرارها لا تفعل شيئًا. اتركها متوقفة مع محول Xbox اللاسلكي (Xbox Wireless Adapter): فقد تنطفئ وحدة التحكم من تلقاء نفسها عند إعادة الاتصال.",
  "Moving Around": "التنقل",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|أكمل اختيار ملفات هذه اللعبة في الإعداد السهل.",
  "No save yet": "لا يوجد ملف حفظ بعد",

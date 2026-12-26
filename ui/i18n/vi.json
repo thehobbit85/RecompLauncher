@@ -2910,6 +2910,8 @@
  "Controller as a Mouse": "Tay cầm làm chuột",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "Bật: trình khởi chạy bỏ qua các nút của tay cầm trên các màn hình máy tính, để việc gán chuột (Steam Input, DS4Windows) không bấm hai lần. Giữ Menu vẫn mở Big Picture, nơi luôn dùng tay cầm.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "Bật: chế độ xem máy tính bỏ qua các nút của tay cầm, để việc gán chuột không bấm hai lần. Chế độ Big Picture luôn dùng tay cầm.",
+ "Read Controllers Another Way": "Đọc tay cầm theo cách khác",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "Bật nếu trình khởi chạy tìm thấy tay cầm của bạn nhưng các nút không có tác dụng. Hãy để tắt khi dùng Xbox Wireless Adapter: tay cầm kết nối lại có thể tự tắt nguồn.",
  "Moving Around": "Di chuyển",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|Hãy chọn xong các tệp của trò chơi này trong Thiết lập dễ dàng.",
  "No save yet": "Chưa có dữ liệu lưu",
