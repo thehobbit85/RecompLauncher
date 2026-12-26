@@ -23,7 +23,7 @@ update this page in the same commit.**
 | Console (`origin`) | Found | Console from | ID read | Not found yet |
 | --- | --- | --- | --- | --- |
 | Nintendo 64 (`n64`) | `.z64`, `.n64`, `.v64` (any byte order); one inside a `.zip` or `.7z` | File type | Game code from the header (`NZSE`). The header's title and region are read too. Nothing is read from a zipped ROM | `.ndd` (64DD) |
-| GameCube (`gc`) | `.iso`, `.gcm`, `.rvz`, `.wia`, `.wbfs`, `.ciso` | The disc header | Disc ID (`GZLE01`), also inside WBFS, CISO, WIA and RVZ; which disc of a set it is (byte 6 of the header) | `.gcz`, `.tgc`, `.dol`/`.elf`, extracted folders |
+| GameCube (`gc`) | `.iso`, `.gcm`, `.rvz`, `.wia`, `.wbfs`, `.ciso`, `.gcz`, `.tgc` | The disc header | Disc ID (`GZLE01`), also inside the compressed types; which disc of a set it is (byte 6 of the header) | `.dol`/`.elf`, extracted folders |
 | Wii (`wii`) | Same as GameCube | The disc header | Disc ID (`RMGE01`) | `.wad`, extracted folders |
 | Wii U (`wiiu`) | `.wua`, `.wux`, `.wud`, each checked by its own header | File type | Title ID from a `.wua` (`00050000...`). Not read from `.wux` or `.wud` | Extracted folders (`code`/`content`/`meta`), `.rpx` |
 | Switch (`switch`) | `.xci`, `.nsp`, and the `.xcz` and `.nsz` they compress to; an extracted game (`exefs/main.npdm` and `exefs/main`, or the same under `base/`) inside a folder named `Switch` | File type; the `Switch` folder for an extracted game | Title ID from an `.nsp`'s or `.nsz`'s ticket, else from the file name (`[01007300020FA800]`); from `main.npdm` for an extracted game; from the name only for an `.xci` or `.xcz`. Nothing that needs keys is read | |
@@ -40,8 +40,8 @@ update this page in the same commit.**
 | Game Gear, Master System (`gg`, `sms`) | `.gg`, `.sms`; one in a zip or 7z | File type | None | |
 | Amiga (`amiga`) | `.adf`, `.hdf`, `.ipf`, `.lha`; one in a zip or 7z | File type | None | `.dms`, WHDLoad folders |
 | PlayStation (`ps1`) | `.iso`; a `.cue` and its `.bin` tracks; an `.m3u` of discs; `.chd`. An archive can hold a `.cue` alongside a `.bin` | What's on the disc (ISO 9660 saying PLAYSTATION, `BOOT` in SYSTEM.CNF); a `.chd` or archive by its folder name, else it fits any disc console | Serial from SYSTEM.CNF (`SLUS00594`), also through a loose `.cue` or `.m3u` | A `.bin` with no `.cue`, `.pbp`, `.ecm`, `.img` |
-| PlayStation 2 (`ps2`) | `.iso`; a `.cue` and its `.bin` tracks; `.chd` | What's on the disc (`BOOT2` in SYSTEM.CNF); a `.chd` by its folder name, else it fits any disc console | Serial from SYSTEM.CNF (`SLUS20312`) | `.cso`, `.zso`, `.gz` |
-| PSP (`psp`) | `.iso` | What's on the disc (`PSP GAME`) | None | `.cso`, `.pbp` (PSN games) |
+| PlayStation 2 (`ps2`) | `.iso`; a `.cue` and its `.bin` tracks; `.chd`, `.cso`, `.zso` | What's on the disc (`BOOT2` in SYSTEM.CNF); a `.chd`, `.cso` or `.zso` by its folder name, else it fits any disc console | Serial from SYSTEM.CNF (`SLUS20312`) | `.gz` |
+| PSP (`psp`) | `.iso`, `.cso`, `.zso`, `.chd` | What's on the disc (`PSP GAME`); a `.cso`, `.zso` or `.chd` by its folder name, else it fits any disc console | None | `.pbp` (PSN games) |
 | PlayStation 3 (`ps3`) | An extracted disc game (`PS3_DISC.SFB`, `PS3_GAME/USRDIR/EBOOT.BIN`); an installed or extracted PSN game (`PARAM.SFO`, `USRDIR/EBOOT.BIN`, `NP...` ID); a `.pkg`; an `.iso` | The folder's files; the `.pkg` header; for an `.iso`, a PS3 folder name, else it fits any disc console | Title ID from `PARAM.SFO` (`BLUS30443`) or the `.pkg`'s content ID. Not read from an `.iso` | Reading a PS3 `.iso` itself |
 | PlayStation 4 (`ps4`) | An extracted game (`eboot.bin` and `sce_sys/param.sfo`, `CUSA...` ID) | The folder's files | Title ID from `param.sfo` (`CUSA00242`) | `.pkg` (PS4 packages are skipped) |
 | PlayStation 5 (`ps5`) | An extracted game (`eboot.bin` and `sce_sys/param.json`, `PPSA...` ID) | The folder's files | Title ID from `param.json` (`PPSA21559`) | |
@@ -65,10 +65,10 @@ A recomp whose `origin` is empty, `other` or `arcade` takes any file that matche
 - **Zips and 7z** can hold one cartridge or N64 ROM, an arcade set, a supported disc image over
   50 MiB before compression, or a disc sheet. An archived `.cue` needs a `.bin` in the same archive.
   The disc scan uses the member names and sizes, and the archive's console folder when needed.
-  An archived `.rvz` or `.gcm` counts as GameCube unless its folder is a Wii one, since its header,
-  which says which, isn't read. A Genesis `.bin` is only found in an archive with at most four `.bin`
-  files, and a `.md` in one with at most four `.md` files: reading a header can mean unpacking what
-  comes before it, and more files aren't one game.
+  An archived `.rvz`, `.gcz` or `.gcm` counts as GameCube unless its folder is a Wii one, since its
+  header, which says which, isn't read. A Genesis `.bin` is only found in an archive with at most four
+  `.bin` files, and a `.md` in one with at most four `.md` files: reading a header can mean unpacking
+  what comes before it, and more files aren't one game.
 - **Extracted games** (PS3, PS4, PS5, Switch) are found as one folder, and what's inside them
   isn't looked through.
 - **Skipped folders:** names starting with `.`, `node_modules` and `windows`. A linked folder is
@@ -84,8 +84,8 @@ A recomp whose `origin` is empty, `other` or `arcade` takes any file that matche
 
 ## Folder names
 
-Some files don't say which console they're for (a `.chd`, or an `.iso` the scanner can't read
-inside). Then the nearest folder named for a console decides. With none, the file fits any
+Some files don't say which console they're for (a `.chd` or `.cso`, or an `.iso` the scanner can't
+read inside). Then the nearest folder named for a console decides. With none, the file fits any
 console that uses discs and is matched by name only. Folder names are matched as whole words, any
 case, with `_` and `-` read as spaces:
 

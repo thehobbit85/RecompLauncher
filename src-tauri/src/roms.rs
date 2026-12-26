@@ -26,7 +26,7 @@ pub struct RomFile {
 }
 
 const N64: [&str; 3] = ["z64", "n64", "v64"];
-const DISC: [&str; 7] = ["iso", "gcm", "rvz", "wia", "wbfs", "ciso", "chd"];
+const DISC: [&str; 11] = ["iso", "gcm", "rvz", "wia", "wbfs", "ciso", "gcz", "tgc", "chd", "cso", "zso"];
 /// Cartridge ROMs and game files of the other consoles recomps come from (Atari 2600, NES, Game Boy,
 /// DS, 3DS, Switch, Virtual Boy, Genesis, 32X, Game Gear, Master System, SNES, Amiga). Matched to a
 /// recomp by name; which console is left open, as their ids in the catalog vary. Switch dumps are in
@@ -80,7 +80,7 @@ fn n64_header(p: &Path) -> Option<(String, String)> {
 fn system_for(ext: &str) -> &'static str {
     match ext {
         "z64" | "n64" | "v64" => "n64",
-        "gcm" | "rvz" => "gc",
+        "gcm" | "rvz" | "gcz" | "tgc" => "gc",
         "wbfs" => "wii",
         "xex" => "x360",
         // Cartridges say by their file type which console they're for.
@@ -260,7 +260,7 @@ pub fn id_key(s: &str) -> String {
 }
 
 /// The game's own ID, read off the player's copy: an N64 cartridge's game code ("NZSE"), a
-/// GameCube or Wii disc's ("GZLE01", also inside a WBFS, CISO, WIA or RVZ image), a 3DS game's
+/// GameCube or Wii disc's ("GZLE01", also inside a WBFS, CISO, GCZ, TGC, WIA or RVZ image), a 3DS game's
 /// title ID ("0004000000030100", from a .3ds, .cci, .cxi or .cia), a DS or Game Boy Advance
 /// cartridge's game code ("ACVE", "BPEE"), a PlayStation or PS2 disc's serial from its SYSTEM.CNF
 /// ("SLUS20312"), a Switch game's title ID ("0100F2C0115B6000"), an extracted PS3, PS4 or PS5
@@ -349,20 +349,38 @@ pub fn copy_id(p: &Path) -> Option<String> {
     None
 }
 
-/// A GameCube or Wii disc's header and which of the two it is, read from its magic numbers (Wii
-/// at 0x18, GameCube at 0x1C). The header is at the start of a plain image; WBFS, CISO and WIA/RVZ
-/// images keep a plain copy of it, so no keys or unpacking are needed.
-fn nintendo_disc(f: &mut fs::File) -> Option<([u8; 0x20], &'static str)> {
-    let mut magic = [0u8; 4];
-    read_at(f, 0, &mut magic).ok()?;
-    let at = match &magic {
+/// The first bytes of the disc in a GameCube or Wii image. A plain image starts with them; WBFS,
+/// CISO, TGC and WIA/RVZ images keep a plain copy, and a GCZ's first block starts with them.
+fn nintendo_header(f: &mut fs::File) -> Option<[u8; 0x20]> {
+    use std::io::Seek;
+    const GCZ: &[u8] = b"\x01\xC0\x0B\xB1";
+    let mut head = [0u8; 40];
+    read_at(f, 0, &mut head).ok()?;
+    let at = match &head[..4] {
         b"WBFS" => 0x200,
         b"CISO" => 0x8000,
         b"WIA\x01" | b"RVZ\x01" => 0x58,
+        // A TGC says where its disc starts.
+        b"\xAE\x0F\x38\xA2" => u32::from_be_bytes([head[8], head[9], head[10], head[11]]) as u64,
+        // After the 32 bytes that count its blocks come 12 bytes for each, then the blocks.
+        GCZ => 32 + 12 * u32::from_le_bytes([head[28], head[29], head[30], head[31]]) as u64,
         _ => 0,
     };
     let mut disc = [0u8; 0x20];
+    // The top bit of a block's place says it's stored as it is.
+    if &head[..4] == GCZ && head[39] & 0x80 == 0 {
+        f.seek(std::io::SeekFrom::Start(at)).ok()?;
+        flate2::read::ZlibDecoder::new(f).read_exact(&mut disc).ok()?;
+        return Some(disc);
+    }
     read_at(f, at, &mut disc).ok()?;
+    Some(disc)
+}
+
+/// A GameCube or Wii disc's header and which of the two it is, read from its magic numbers (Wii
+/// at 0x18, GameCube at 0x1C). No keys are needed for it.
+fn nintendo_disc(f: &mut fs::File) -> Option<([u8; 0x20], &'static str)> {
+    let disc = nintendo_header(f)?;
     if disc[0x18..0x1C] == [0x5D, 0x1C, 0x9E, 0xA3] {
         return Some((disc, "wii"));
     }
@@ -1206,7 +1224,7 @@ fn identify_ps3_pkg(p: &Path, size: impl FnOnce() -> Option<u64>) -> Option<RomF
 }
 
 /// Disc image types Dolphin writes for both GameCube and Wii games.
-const GC_OR_WII: [&str; 6] = ["iso", "gcm", "rvz", "wia", "wbfs", "ciso"];
+const GC_OR_WII: [&str; 8] = ["iso", "gcm", "rvz", "wia", "wbfs", "ciso", "gcz", "tgc"];
 
 /// One file, by its type, then a GameCube or Wii disc image told apart by its header: an .rvz
 /// (or .gcm, .wia...) can hold either console's game, so the file type alone files Wii games as
@@ -2686,6 +2704,80 @@ pub(crate) mod tests {
         let found = identify(&p, 60 * 1024 * 1024);
         let _ = fs::remove_dir_all(&d);
         assert_eq!(found.map(|r| r.system), Some("wii".to_string()));
+    }
+
+    /// A GCZ of one block, packed as Dolphin packs one: its counts, that block's place (0, with the
+    /// top bit set when it's stored as it is) and checksum, then the block.
+    fn gcz(disc: &[u8], stored: bool) -> Vec<u8> {
+        use std::io::Write;
+        let mut out = b"\x01\xC0\x0B\xB1".to_vec();
+        out.resize(28, 0);
+        out.extend(1u32.to_le_bytes());
+        let place = if stored { 1u64 << 63 } else { 0 };
+        out.extend(place.to_le_bytes());
+        out.extend([0u8; 4]);
+        if stored {
+            out.extend(disc);
+            return out;
+        }
+        let mut z = flate2::write::ZlibEncoder::new(out, flate2::Compression::default());
+        z.write_all(disc).unwrap();
+        let mut out = z.finish().unwrap();
+        // A real one goes on with the disc's other blocks.
+        out.extend([0u8; 0x100]);
+        out
+    }
+
+    /// The start of a disc with this ID, a GameCube one or a Wii one by its magic number.
+    fn disc_start(magic_at: usize, magic: [u8; 4]) -> Vec<u8> {
+        let mut disc = vec![0u8; 0x400];
+        disc[..6].copy_from_slice(b"RHPE01");
+        disc[magic_at..magic_at + 4].copy_from_slice(&magic);
+        disc
+    }
+
+    #[test]
+    fn a_gcz_is_found_with_its_disc_id() {
+        let d = tmp("gcz");
+        let p = d.join("Hopper (USA).gcz");
+        for (disc, console) in [(disc_start(0x18, WII_MAGIC), "wii"), (disc_start(0x1C, GC_MAGIC), "gc")] {
+            for stored in [false, true] {
+                fs::write(&p, gcz(&disc, stored)).unwrap();
+                assert_eq!(identify(&p, 60 * 1024 * 1024).unwrap().system, console);
+                assert_eq!(copy_id(&p).as_deref(), Some("RHPE01"));
+            }
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_tgc_is_found_with_its_disc_id() {
+        let d = tmp("tgc");
+        let p = d.join("Hopper (USA).tgc");
+        let mut tgc = b"\xAE\x0F\x38\xA2\0\0\0\0\0\0\x80\0".to_vec();
+        tgc.resize(0x8000, 0);
+        tgc.extend(disc_start(0x1C, GC_MAGIC));
+        fs::write(&p, tgc).unwrap();
+        let (found, id) = (identify(&p, 60 * 1024 * 1024), copy_id(&p));
+        let _ = fs::remove_dir_all(&d);
+        assert_eq!(found.map(|r| r.system), Some("gc".to_string()));
+        assert_eq!(id.as_deref(), Some("RHPE01"));
+    }
+
+    #[test]
+    fn a_cso_or_zso_is_found_and_its_folder_says_the_console() {
+        // Like a .chd, it's compressed: what's on the disc isn't read.
+        let d = tmp("cso");
+        for name in ["PSP/Hopper.cso", "PS2/Hopper.zso", "Games/Hopper.CSO"] {
+            let p = d.join(name);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(&p, b"CISO").unwrap();
+            let rom = identify(&p, 60 * 1024 * 1024).unwrap();
+            assert_eq!(fits(&rom, "psp"), !name.starts_with("PS2"), "{name}");
+            assert_eq!(fits(&rom, "ps2"), !name.starts_with("PSP"), "{name}");
+            assert!(!fits(&rom, "n64"), "{name}");
+        }
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]
