@@ -1,4 +1,4 @@
-//! The launcher's own download, with GitHub's asset API as a fallback for a busy release link.
+//! GitHub's asset API as a fallback for a busy release link: the lookup, and the launcher's own download.
 
 use std::future::Future;
 use std::time::Duration;
@@ -36,7 +36,8 @@ fn asset_api(release: &serde_json::Value, download: &str) -> Option<String> {
     Some(raw.to_string())
 }
 
-async fn github_asset_api(http: &reqwest::Client, download: &str) -> Option<String> {
+/// GitHub's API link to the release file at `download`. None for any other site's file.
+pub(crate) async fn github_asset_api(http: &reqwest::Client, download: &str) -> Option<String> {
     let url = release_api(download)?;
     let response = http.get(url).timeout(crate::net::QUICK).send().await.ok()?;
     if !response.status().is_success() {
