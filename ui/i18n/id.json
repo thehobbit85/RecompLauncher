@@ -4167,7 +4167,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Mod untuk {name} sedang diinstal atau dihapus. Jika kamu menutup sekarang, kamu harus mengulanginya.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Save untuk {name} sedang dipasang. Jika kamu menutup sekarang, sebagian filenya mungkin hilang.",
  "{name} is being converted. If you close now, it has to start again.": "{name} sedang dikonversi. Jika kamu menutup sekarang, prosesnya harus diulang dari awal.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} masih disalin atau dipindahkan. Jika kamu menutup sekarang, kamu harus mengulanginya.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name} masih disalin, dipindahkan, atau diekstrak. Jika kamu menutup sekarang, kamu harus mengulanginya.",
  "{added} of {total} added.": "{added} dari {total} ditambahkan.",
  "{name} is saved. It's in your Library on your PC.": "{name} tersimpan. Ada di Pustaka di PC-mu.",
  "{name} is saved. Sign in to find it on your PC too.": "{name} tersimpan. Masuk untuk menemukannya di PC-mu juga.",

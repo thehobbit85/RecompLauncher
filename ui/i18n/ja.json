@@ -4167,7 +4167,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "{name} の Mod をインストールまたは削除中です。今閉じると、もう一度やり直す必要があります。",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "{name} のセーブデータを配置中です。今閉じると、一部のファイルが欠けることがあります。",
  "{name} is being converted. If you close now, it has to start again.": "{name} を変換中です。今閉じると、最初からやり直しになります。",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} をコピーまたは移動中です。今閉じると、もう一度やり直す必要があります。",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name} をコピー、移動、または展開中です。今閉じると、もう一度やり直す必要があります。",
  "{added} of {total} added.": "{total} 件中 {added} 件を追加しました。",
  "{name} is saved. It's in your Library on your PC.": "{name} を保存しました。PC のライブラリにあります。",
  "{name} is saved. Sign in to find it on your PC too.": "{name} を保存しました。サインインすると PC でも見つかります。",

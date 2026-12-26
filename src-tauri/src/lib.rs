@@ -2832,11 +2832,8 @@ async fn fs_extract(path: String) -> Res<String> {
         }
     }
     let d2 = dest.clone();
-    let r = tauri::async_runtime::spawn_blocking(move || gamebanana::extract(&file, &d2)).await.map_err(|e| Error::Msg(e.to_string()))?;
-    if let Err(e) = r {
-        let _ = std::fs::remove_dir_all(&dest);
-        return Err(e);
-    }
+    let unpack = |from: &Path, to: &Path| gamebanana::extract(from, to).map_err(|e| std::io::Error::other(e.to_string()));
+    tauri::async_runtime::spawn_blocking(move || paste(&file, &d2, false, &unpack)).await.map_err(|e| Error::Msg(e.to_string()))??;
     // A single folder inside: open that one.
     let items: Vec<_> = std::fs::read_dir(&dest).map(|r| r.flatten().collect()).unwrap_or_default();
     let open = if items.len() == 1 && items[0].path().is_dir() { items[0].path() } else { dest };
@@ -2871,9 +2868,9 @@ fn paste_target(from: &Path, dir: &Path, cut: bool, guard: &files::Guard) -> Res
     Ok(to)
 }
 
-/// Copies `from` to `to`, or moves it with `cut`. `to` gets its name once it's whole: half a disc
-/// image, left when the launcher closes or the PC goes off, would look like the game. What such a
-/// paste left is cleared by the next one of that name.
+/// Copies `from` to `to`, or moves it with `cut`; `copy` can also unpack an archive. `to` gets its
+/// name once it's whole: half a disc image, left when the launcher closes or the PC goes off, would
+/// look like the game. What such a paste left is cleared by the next one of that name.
 fn paste(from: &Path, to: &Path, cut: bool, copy: &dyn Fn(&Path, &Path) -> std::io::Result<()>) -> std::io::Result<()> {
     // Moving on the same drive is instant.
     if cut && std::fs::rename(from, to).is_ok() {
@@ -15526,6 +15523,24 @@ mod tests {
         std::fs::write(home.join("Games/.Zelda.part/old.bin"), "old").unwrap();
         super::paste(&home.join("Zelda"), &home.join("Games/Zelda"), false, &super::copy_whole).unwrap();
         assert_eq!(std::fs::read_to_string(home.join("Games/Zelda/data/a.bin")).unwrap(), "a");
+        assert!(!home.join("Games/Zelda/old.bin").exists() && !home.join("Games/.Zelda.part").exists());
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn an_archive_is_extracted_like_a_paste_so_its_folder_is_never_half_there() {
+        let (home, _) = paste_home("extract");
+        let zip = home.join("Games/Zelda.zip");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
+        z.start_file("a.bin", zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut z, b"a").unwrap();
+        z.finish().unwrap();
+        // What one that was cut short left.
+        std::fs::create_dir_all(home.join("Games/.Zelda.part")).unwrap();
+        std::fs::write(home.join("Games/.Zelda.part/old.bin"), "old").unwrap();
+        let opened = tauri::async_runtime::block_on(super::fs_extract(zip.to_string_lossy().into())).unwrap();
+        assert_eq!(std::path::Path::new(&opened), home.join("Games/Zelda"));
+        assert_eq!(std::fs::read_to_string(home.join("Games/Zelda/a.bin")).unwrap(), "a");
         assert!(!home.join("Games/Zelda/old.bin").exists() && !home.join("Games/.Zelda.part").exists());
         let _ = std::fs::remove_dir_all(&home);
     }

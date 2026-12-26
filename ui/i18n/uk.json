@@ -4167,7 +4167,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "{name}: мод встановлюється або видаляється. Якщо закрити зараз, це доведеться зробити знову.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "{name}: збереження ставиться на місце. Якщо закрити зараз, частини його файлів може бракувати.",
  "{name} is being converted. If you close now, it has to start again.": "{name}: триває перетворення. Якщо закрити зараз, воно почнеться спочатку.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name}: копіювання або переміщення ще триває. Якщо закрити зараз, це доведеться зробити знову.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name}: копіювання, переміщення або розпакування ще триває. Якщо закрити зараз, це доведеться зробити знову.",
  "{added} of {total} added.": "Додано {added} з {total}.",
  "{name} is saved. It's in your Library on your PC.": "Гру {name} збережено. Вона в твоїй бібліотеці на комп'ютері.",
  "{name} is saved. Sign in to find it on your PC too.": "Гру {name} збережено. Увійди, щоб знайти її і на комп'ютері.",

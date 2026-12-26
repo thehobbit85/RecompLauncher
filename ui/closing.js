@@ -15,7 +15,7 @@ const CLOSING_SAID = {
   mods: N_('A mod for {name} is being installed or removed. If you close now, you have to do it again.'),
   save: N_('A save for {name} is being put in place. If you close now, some of its files may be missing.'),
   convert: N_('{name} is being converted. If you close now, it has to start again.'),
-  paste: N_('{name} is still being copied or moved. If you close now, you have to do it again.'),
+  paste: N_('{name} is still being copied, moved or extracted. If you close now, you have to do it again.'),
 };
 // The ones that say how far they are, once that's known.
 const CLOSING_SAID_PCT = {

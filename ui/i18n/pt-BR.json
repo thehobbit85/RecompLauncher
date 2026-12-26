@@ -4147,7 +4147,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Um mod de {name} está sendo instalado ou removido. Se você fechar agora, vai ter que fazer isso de novo.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Um save de {name} está sendo colocado no lugar. Se você fechar agora, alguns dos arquivos podem ficar faltando.",
  "{name} is being converted. If you close now, it has to start again.": "{name} está sendo convertido. Se você fechar agora, vai ter que começar de novo.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} ainda está sendo copiado ou movido. Se você fechar agora, vai ter que fazer isso de novo.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "{name} ainda está sendo copiado, movido ou extraído. Se você fechar agora, vai ter que fazer isso de novo.",
  "Up to date": "Atualizado",
  "Updates and DLC you have. All optional, and you can add them later.": "Atualizações e DLC que você tem. Tudo opcional, e dá para adicionar depois.",
  "Used last time": "Usado da última vez",

@@ -4167,7 +4167,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Una mod per {name} è in fase di installazione o rimozione. Se chiudi ora, dovrai rifarlo.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Un salvataggio di {name} si sta mettendo al suo posto. Se chiudi ora, potrebbero mancare alcuni dei suoi file.",
  "{name} is being converted. If you close now, it has to start again.": "{name} è in fase di conversione. Se chiudi ora, dovrà ricominciare da capo.",
- "{name} is still being copied or moved. If you close now, you have to do it again.": "La copia o lo spostamento di {name} è ancora in corso. Se chiudi ora, dovrai rifarlo.",
+ "{name} is still being copied, moved or extracted. If you close now, you have to do it again.": "La copia, lo spostamento o l'estrazione di {name} è ancora in corso. Se chiudi ora, dovrai rifarlo.",
  "{added} of {total} added.": "{added} di {total} aggiunti.",
  "{name} is saved. It's in your Library on your PC.": "{name} è salvato. È nella tua Libreria sul tuo PC.",
  "{name} is saved. Sign in to find it on your PC too.": "{name} è salvato. Accedi per trovarlo anche sul tuo PC.",

@@ -32,7 +32,7 @@ pub enum Kind {
     /// Files of a save going where the game reads them.
     Save,
     Convert,
-    /// A file or folder on its way to another place, in the launcher's file browser.
+    /// A file or folder being copied, moved or extracted in the launcher's file browser.
     Paste,
 }
 
