@@ -2939,7 +2939,7 @@ pub fn watch_inbox(app: AppHandle) {
                         if hidden {
                             for i in &fresh {
                                 let name = i.get("name").and_then(Value::as_str).unwrap_or("A game");
-                                crate::ingame::notify(&app, &format!("{name} is installing"), "Sent from recomplauncher.com.");
+                                crate::ingame::notify(&app, &crate::words::filled("Installing {name}", &[("name", name)]), &crate::words::word("Sent from recomplauncher.com."));
                             }
                         }
                         let _ = app.emit("inbox", json!({"items": fresh}));

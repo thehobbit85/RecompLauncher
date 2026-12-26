@@ -125,6 +125,7 @@ pub mod webview_crash;
 mod webview_end;
 mod wrong_info;
 pub mod win;
+mod words;
 pub mod autostart;
 #[cfg(windows)]
 mod game_window;
@@ -140,6 +141,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager, State};
+use words::{filled, word};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -3345,7 +3347,7 @@ pub(crate) fn note_new_apps(app: &AppHandle, st: &App, cat: &Value) {
         // Saved while it was Coming Soon (its Save button): now it can be installed.
         for id in &out_now {
             if let Some(a) = catalog::app(cat, id) {
-                ingame::notify(app, &format!("{} is out", str_of(a, "name")), "A game you saved can be installed now. It's in your Library.");
+                ingame::notify(app, &filled("{name} is out", &[("name", str_of(a, "name"))]), &word("A game you saved can be installed now. It's in your Library."));
             }
         }
     }
@@ -3369,8 +3371,15 @@ pub(crate) fn note_new_apps(app: &AppHandle, st: &App, cat: &Value) {
 fn owned_news(fresh: &[&Value]) -> Option<(String, String)> {
     match fresh {
         [] => None,
-        [a] => Some(("New recomp for a game you own".into(), format!("{} is out, and you already have {}.", str_of(a, "name"), str_of(a, "game")))),
-        [a, rest @ ..] => Some((format!("{} new recomps for games you own", fresh.len()), format!("{} and {} more are out.", str_of(a, "name"), rest.len()))),
+        [a] => {
+            let both = [("name", str_of(a, "name")), ("game", str_of(a, "game"))];
+            Some((word("New recomp for a game you own"), filled("{name} is out, and you already have {game}.", &both)))
+        }
+        // The count stands by itself: in many languages the words around it would change with it.
+        [a, ..] => {
+            let count = fresh.len().to_string();
+            Some((filled("New recomps for games you own: {n}", &[("n", &count)]), filled("{name} and more are out.", &[("name", str_of(a, "name"))])))
+        }
     }
 }
 
@@ -3409,11 +3418,13 @@ fn followed_news(cat: &Value, l: &mut Library, new_ids: &[String], first_time: b
         if first_time || l.installed.contains_key(id) {
             continue;
         }
+        let from = filled("New from {name}", &[("name", &who)]);
         if new_ids.iter().any(|n| n == id) {
-            out.push((format!("New from {who}"), format!("{} is out.", str_of(a, "name")), id.to_string()));
+            out.push((from, filled("{name} is out.", &[("name", str_of(a, "name"))]), id.to_string()));
         } else if let Some(b) = before.filter(|b| !b.is_empty() && *b != version && !version.is_empty()) {
             let _ = b;
-            out.push((format!("New from {who}"), format!("{} {} is out.", str_of(a, "name"), version), id.to_string()));
+            let name = format!("{} {version}", str_of(a, "name"));
+            out.push((from, filled("{name} is out.", &[("name", &name)]), id.to_string()));
         }
     }
     out.truncate(4);
@@ -5013,7 +5024,7 @@ fn start_game_with_monitor_context(
                 Ok(r) => Some(r),
                 Err(e) => {
                     let _ = app.emit("toast", &e);
-                    ingame::notify(app, "The shader is off this time", &e);
+                    ingame::notify(app, &word("The shader is off this time"), &word(&e));
                     None
                 }
             }
@@ -5407,7 +5418,7 @@ fn start_game_with_monitor_context(
     };
     st.save();
     if tips <= 3 {
-        ingame::notify(app, "Quick menu", "Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play.");
+        ingame::notify(app, &word("Quick menu"), &word("Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play."));
     }
     // Discord: what's being played. Said with the status off too, so turning it on during play
     // shows the game, and not the launcher's line over it or over the game's own.
@@ -9482,7 +9493,7 @@ pub(crate) async fn ready_look(app: &AppHandle, id: &str) {
         let say = move |m: &str| {
             let _ = app2.emit("toast", m);
             if headless {
-                ingame::notify(&app2, m, "Once, for the shader you picked. The game starts in a moment.");
+                ingame::notify(&app2, &word("Getting the shader ready"), &word("Once, for the shader you picked. The game starts in a moment."));
             }
         };
         if let Err(e) = looks::ensure(&st.http, &st.dir, mirror, &say).await {
@@ -13893,6 +13904,12 @@ fn is_handheld() -> bool {
     HANDHELD.load(Ordering::Relaxed)
 }
 
+/// A new RecompLauncher, told by a notification while the window is out of sight.
+pub(crate) fn say_launcher_is_out(app: &AppHandle, version: &str) {
+    let name = format!("RecompLauncher {version}");
+    ingame::notify(app, &filled("{name} is out", &[("name", &name)]), &word("Open RecompLauncher to update."));
+}
+
 /// The window was closed to the tray: says which setups go on there.
 #[cfg(desktop)]
 fn say_setups_go_on(app: &AppHandle) {
@@ -13901,15 +13918,11 @@ fn say_setups_go_on(app: &AppHandle) {
     let msg = if jobs.len() == 1 {
         let pct = (ev.pct * 100.0).round() as u32;
         let name = app.state::<App>().lib.lock().unwrap().installed.get(id.as_str()).map(|g| g.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| id.clone());
-        format!("{name} is still setting up ({pct}%). RecompLauncher keeps going in the tray.")
+        filled("{name} is still setting up ({pct}%). RecompLauncher keeps going in the tray.", &[("name", &name), ("pct", &pct.to_string())])
     } else {
-        format!("{} recomps are still setting up. RecompLauncher keeps going in the tray.", jobs.len())
+        filled("Recomps still setting up: {n}. RecompLauncher keeps going in the tray.", &[("n", &jobs.len().to_string())])
     };
-    let _ = tauri_plugin_notification::NotificationExt::notification(app)
-        .builder()
-        .title("RecompLauncher")
-        .body(msg)
-        .show();
+    ingame::notify(app, "RecompLauncher", &msg);
 }
 
 fn away(w: &tauri::Window, now: bool) {
@@ -15064,7 +15077,7 @@ pub fn run() {
                                 told = ver.clone();
                                 let hidden = h.get_webview_window("main").map(|w| !w.is_visible().unwrap_or(true)).unwrap_or(true);
                                 if hidden {
-                                    ingame::notify(&h, &format!("RecompLauncher {ver} is out"), "Open RecompLauncher to update.");
+                                    say_launcher_is_out(&h, &ver);
                                 }
                                 let _ = h.emit("launcher-update", v);
                             }
@@ -23132,10 +23145,23 @@ mod new_listings_tests {
     fn several_new_recomps_for_owned_games_are_one_notification() {
         let (a, b, c) = (json!({ "id": "a", "name": "A Recomp", "game": "A" }), json!({ "id": "b", "name": "B" }), json!({ "id": "c", "name": "C" }));
         assert!(owned_news(&[]).is_none());
+        let (title, body) = owned_news(&[&a, &b, &c]).unwrap();
+        assert_eq!((title.as_str(), body.as_str()), ("New recomps for games you own: 3", "A Recomp and more are out."));
+    }
+
+    // The only test that sends words: they count for every test at once, so no other one may look
+    // at these two texts.
+    #[test]
+    fn a_new_recomp_for_an_owned_game_is_told_in_the_launchers_language() {
+        let a = json!({ "id": "a", "name": "A Recomp", "game": "A" });
         let (title, body) = owned_news(&[&a]).unwrap();
         assert_eq!((title.as_str(), body.as_str()), ("New recomp for a game you own", "A Recomp is out, and you already have A."));
-        let (title, body) = owned_news(&[&a, &b, &c]).unwrap();
-        assert_eq!((title.as_str(), body.as_str()), ("3 new recomps for games you own", "A Recomp and 2 more are out."));
+        words::set(HashMap::from([
+            ("New recomp for a game you own".to_string(), "Neuer Recomp für ein Spiel von dir".to_string()),
+            ("{name} is out, and you already have {game}.".to_string(), "Du hast {game} schon, und {name} ist da.".to_string()),
+        ]));
+        let (title, body) = owned_news(&[&a]).unwrap();
+        assert_eq!((title.as_str(), body.as_str()), ("Neuer Recomp für ein Spiel von dir", "Du hast A schon, und A Recomp ist da."));
     }
 }
 
