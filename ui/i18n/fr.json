@@ -525,7 +525,7 @@
  "Hold": "Maintenir",
  "Hold Menu on your controller to switch to Big Picture mode.": "Maintenez Menu sur votre manette pour passer en mode Big Picture.",
  "Hold View (Create on PlayStation), or press Ctrl+F12, to open this menu.": "Maintenez View (Create sur PlayStation) ou appuyez sur Ctrl+F12 pour ouvrir ce menu.",
- "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: the launcher leaves your controller and keyboard alone while you play.": "Maintenez View sur votre manette (ou appuyez sur Ctrl+F12) pour les captures d'écran, les paramètres et quitter le jeu. Désactivé : le lanceur ne touche ni à votre manette ni à votre clavier pendant que vous jouez.",
+ "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: F12 and View + RB still take a screenshot.": "Maintenez View sur votre manette (ou appuyez sur Ctrl+F12) pour les captures d'écran, les paramètres et quitter le jeu. Désactivé : F12 et View + RB prennent toujours une capture d'écran.",
  "Hold for the quick menu": "Maintenir : menu rapide",
  "Hold while you play: quick menu": "Maintenir en jeu : menu rapide",
  "Home": "Accueil",

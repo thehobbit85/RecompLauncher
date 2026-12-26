@@ -486,8 +486,8 @@ pub struct Settings {
     /// sent before that, whatever the two switches say.
     #[serde(default)]
     pub data_asked: bool,
-    /// The quick menu over games (holding View, Ctrl+F12). Off: the launcher leaves controllers
-    /// and the keyboard alone while a game runs.
+    /// The quick menu over games (holding View, Ctrl+F12). Off: F12 and View + RB still take a
+    /// screenshot.
     #[serde(default = "yes")]
     pub quick_menu: bool,
     /// Minimize the launcher while a game runs. Not set: on for handhelds, off otherwise.

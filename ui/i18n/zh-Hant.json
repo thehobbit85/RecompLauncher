@@ -525,7 +525,7 @@
  "Hold": "按住",
  "Hold Menu on your controller to switch to Big Picture mode.": "在控制器上按住 Menu 即可切換到大螢幕模式。",
  "Hold View (Create on PlayStation), or press Ctrl+F12, to open this menu.": "按住 View（PlayStation 上為 Create），或按 Ctrl+F12，即可開啟此選單。",
- "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: the launcher leaves your controller and keyboard alone while you play.": "在控制器上按住 View（或按 Ctrl+F12）可截圖、開啟設定及關閉遊戲。關閉：遊玩時啟動器不會干預你的控制器和鍵盤。",
+ "Hold View on your controller (or press Ctrl+F12) for screenshots, settings and closing the game. Off: F12 and View + RB still take a screenshot.": "在控制器上按住 View（或按 Ctrl+F12）可截圖、開啟設定及關閉遊戲。關閉：F12 和 View + RB 仍可擷取螢幕畫面。",
  "Hold for the quick menu": "按住開啟快速選單",
  "Hold while you play: quick menu": "遊戲中按住：快速選單",
  "Home": "首頁",
