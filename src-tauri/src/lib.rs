@@ -10214,11 +10214,17 @@ const WEBVIEW2_BROKEN: [&str; 4] = [
     "0x8007064e", // Product uninstalled: the version it was using is gone.
 ];
 
+/// "Invalid window handle", from creating WebView2. Seen when another program reaches into the
+/// launcher: Warsaw did in #484, and the launcher opened again once it was gone.
+#[cfg(any(windows, test))]
+const WINDOW_BROKEN_BY_ANOTHER: &str = "0x80070578";
+
 /// What the box says when the launcher stopped before its window opened. Every window that fails to
 /// open reads "failed to create webview: WebView2 error", so the text alone can't tell a missing
 /// WebView2 from anything else. WebView2 is missing or damaged when it says it isn't there (no
 /// version, or an empty one), or when creating it failed with one of WEBVIEW2_BROKEN, even if the
-/// version question still answers. Anything else is for a report.
+/// version question still answers. WINDOW_BROKEN_BY_ANOTHER names the program known to cause it.
+/// Anything else is for a report.
 #[cfg(any(windows, test))]
 fn start_box_text(what: &str, version: Option<Result<String, String>>) -> String {
     let no_version = match &version {
@@ -10231,7 +10237,11 @@ fn start_box_text(what: &str, version: Option<Result<String, String>>) -> String
     if no_version || broken {
         return format!("RecompLauncher couldn't open its window, because Microsoft Edge WebView2 is missing or damaged on this PC.\n\nIf it's missing, install it from https://developer.microsoft.com/microsoft-edge/webview2/consumer/\n\nIf it's damaged, repair it in Settings > Apps > Installed apps > Microsoft Edge WebView2 Runtime > Modify > Repair. If it isn't listed there, download it from the address above, right-click the file and choose Run as administrator. This needs the internet, and Windows may ask for administrator permission.\n\nThen open RecompLauncher again.\n\n{what}");
     }
-    format!("RecompLauncher couldn't start.\n\n{what}\n\nPlease report this at https://github.com/elripalda/RecompLauncher/issues and attach launcher-trail.log from %APPDATA%\\com.recomplauncher.app.")
+    let report = "report this at https://github.com/elripalda/RecompLauncher/issues and attach launcher-trail.log from %APPDATA%\\com.recomplauncher.app.";
+    if said.contains("webview") && said.contains(WINDOW_BROKEN_BY_ANOTHER) {
+        return format!("RecompLauncher couldn't open its window. This usually means that another program on this PC gets in its way.\n\nWarsaw (Topaz OFD), a security program some banks require, is known to do this. If you have it, stop it while you use RecompLauncher or uninstall it, then open RecompLauncher again.\n\nIf you don't have it, please {report}\n\n{what}");
+    }
+    format!("RecompLauncher couldn't start.\n\n{what}\n\nPlease {report}")
 }
 
 /// Where what a game printed on its last start is kept.
@@ -19739,9 +19749,20 @@ mod tests {
         assert_says_install_or_repair(&start_box_for_error("0x8007064E"));
     }
 
+    // #484, #1093, #1125: "Invalid window handle", with WebView2 itself fine.
+    #[test]
+    fn a_window_another_program_broke_names_the_known_one_before_asking_for_a_report() {
+        let text = start_box_for_error("0x80070578");
+        let warsaw = text.find("Warsaw (Topaz OFD)").expect(&text);
+        let report = text.find("please report this at https://github.com/elripalda/RecompLauncher/issues").expect(&text);
+        assert!(warsaw < report, "{text}");
+        assert!(text.contains("0x80070578"), "{text}");
+        assert!(!text.contains("missing or damaged"), "{text}");
+    }
+
     #[test]
     fn errors_webview2_isnt_to_blame_for_ask_for_a_report() {
-        for code in ["0x80070578", "0x80080005", "0x80070005"] {
+        for code in ["0x80080005", "0x80070005"] {
             let text = start_box_for_error(code);
             assert!(text.starts_with("RecompLauncher couldn't start."), "{text}");
             assert!(text.contains("Please report this"), "{text}");
