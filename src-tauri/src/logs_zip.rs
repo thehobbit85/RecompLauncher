@@ -17,7 +17,7 @@ const MAX_FILE: u64 = 4_000_000;
 
 #[tauri::command(async)]
 pub fn export_logs(app: AppHandle, st: State<'_, App>) -> Res<String> {
-    let path = destination()?;
+    let path = on_desktop("logs", "zip")?;
     let files = gather(&st);
     write_zip(&path, &files).map_err(|e| Error::Msg(format!("Couldn't save the logs: {e}")))?;
     // The zip is there even when the file manager doesn't open, so that isn't an error.
@@ -25,13 +25,14 @@ pub fn export_logs(app: AppHandle, st: State<'_, App>) -> Res<String> {
     Ok(path.to_string_lossy().into())
 }
 
-/// The desktop, where a player finds it to attach; Downloads when there's no desktop folder.
-fn destination() -> Res<PathBuf> {
+/// A new file on the desktop, where a player finds it to attach; in Downloads when there's no
+/// desktop folder.
+pub(crate) fn on_desktop(what: &str, ext: &str) -> Res<PathBuf> {
     let desktop = dirs::desktop_dir().or_else(|| dirs::home_dir().map(|h| h.join("Desktop")));
     let folder = desktop.filter(|d| d.is_dir()).or_else(|| dirs::download_dir().filter(|d| d.is_dir()));
     let folder = folder.ok_or_else(|| Error::Msg("Couldn't find your desktop folder.".into()))?;
     let stamp = chrono::Local::now().format("%Y-%m-%d-%H%M%S");
-    Ok(folder.join(format!("RecompLauncher-logs-{stamp}.zip")))
+    Ok(folder.join(format!("RecompLauncher-{what}-{stamp}.{ext}")))
 }
 
 /// The files that go in the zip, as (name in the zip, contents).
@@ -104,8 +105,8 @@ fn write_zip(path: &Path, files: &[(String, Vec<u8>)]) -> zip::result::ZipResult
     Ok(())
 }
 
-/// The zip, selected in the file manager (Linux opens its folder: there's no common way to select).
-fn reveal(app: &AppHandle, p: &Path) -> Res<()> {
+/// The file, selected in the file manager (Linux opens its folder: there's no common way to select).
+pub(crate) fn reveal(app: &AppHandle, p: &Path) -> Res<()> {
     #[cfg(target_os = "linux")]
     return crate::open_thing(app, &p.parent().unwrap_or(p).to_string_lossy(), false);
     #[cfg(not(target_os = "linux"))]

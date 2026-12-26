@@ -4305,5 +4305,20 @@
  "Start From": "Şundan Başla",
  "A ready-made layout, to use as it is or change below.": "Olduğu gibi kullanabileceğiniz veya aşağıda değiştirebileceğiniz hazır bir düzen.",
  "Folders": "Klasörler",
- "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Bu sırayla, dıştan içe doğru. Eklemek veya çıkarmak için birine basın. Her recomp, sonuncusunun içinde kendi klasörünü alır."
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Bu sırayla, dıştan içe doğru. Eklemek veya çıkarmak için birine basın. Her recomp, sonuncusunun içinde kendi klasörünü alır.",
+ "A List of Recomps": "Bir recomp listesi",
+ "Install 1 recomp": "1 recomp yükle",
+ "Install {n} recomps": "{n} recomp yükle",
+ "Install From a List": "Listeden Yükle",
+ "Install the Same Ones on Another PC": "Aynılarını Başka Bir PC'ye Yükle",
+ "Not in the Catalog. If you trust it, add it with its link.": "Katalog'da yok. Güveniyorsanız bağlantısıyla ekleyin.",
+ "Off: the newest version of each. On an older version, updates wait until you go to the newest.": "Kapalı: her birinin en yeni sürümü. Eski bir sürümde, en yenisine geçene kadar güncellemeler bekler.",
+ "Open List…": "Liste Aç…",
+ "Pick the recomps to install. They go in {dir}, one after the other.": "Yüklenecek recomp'ları seçin. {dir} içine birbiri ardına yüklenirler.",
+ "Save List": "Listeyi Kaydet",
+ "A small file with the recomps you have installed and their versions, to pick from on the other PC. Your saves and settings aren't in it.": "Yüklü recomp'larınızı ve sürümlerini içeren küçük bir dosya; diğer PC'de içinden seçersiniz. Kayıtlarınız ve ayarlarınız içinde değildir.",
+ "That file isn't a list of recomps.": "Bu dosya bir recomp listesi değil.",
+ "The Versions in the List": "Listedeki Sürümler",
+ "Your Recomps as a List": "Recomp'larınızın Listesi",
+ "{version} isn't available here, so you get the newest one.": "{version} burada yok, bu yüzden en yenisi yüklenir."
 }

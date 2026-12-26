@@ -4305,5 +4305,20 @@
  "Start From": "เริ่มจาก",
  "A ready-made layout, to use as it is or change below.": "รูปแบบสำเร็จรูป ใช้ได้เลยหรือจะปรับด้านล่างก็ได้",
  "Folders": "โฟลเดอร์",
- "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "เรียงตามลำดับนี้ จากด้านนอกเข้าไปด้านใน กดเพื่อเพิ่มหรือเอาออก แต่ละ Recomp จะมีโฟลเดอร์ของตัวเองอยู่ในโฟลเดอร์สุดท้าย"
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "เรียงตามลำดับนี้ จากด้านนอกเข้าไปด้านใน กดเพื่อเพิ่มหรือเอาออก แต่ละ Recomp จะมีโฟลเดอร์ของตัวเองอยู่ในโฟลเดอร์สุดท้าย",
+ "A List of Recomps": "รายการ recomp",
+ "Install 1 recomp": "ติดตั้ง 1 recomp",
+ "Install {n} recomps": "ติดตั้ง {n} recomp",
+ "Install From a List": "ติดตั้งจากรายการ",
+ "Install the Same Ones on Another PC": "ติดตั้งชุดเดียวกันบนพีซีเครื่องอื่น",
+ "Not in the Catalog. If you trust it, add it with its link.": "ไม่มีในแคตตาล็อก ถ้าคุณเชื่อถือ ให้เพิ่มด้วยลิงก์ของมัน",
+ "Off: the newest version of each. On an older version, updates wait until you go to the newest.": "ปิด: เวอร์ชันล่าสุดของแต่ละเกม ถ้าเป็นเวอร์ชันเก่า การอัปเดตจะรอจนกว่าคุณจะไปเวอร์ชันล่าสุด",
+ "Open List…": "เปิดรายการ…",
+ "Pick the recomps to install. They go in {dir}, one after the other.": "เลือก recomp ที่จะติดตั้ง โดยจะติดตั้งลงใน {dir} ทีละเกม",
+ "Save List": "บันทึกรายการ",
+ "A small file with the recomps you have installed and their versions, to pick from on the other PC. Your saves and settings aren't in it.": "ไฟล์เล็กๆ ที่มี recomp ที่คุณติดตั้งไว้และเวอร์ชันของแต่ละเกม ไว้เลือกบนพีซีอีกเครื่อง ไม่มีเซฟและการตั้งค่าของคุณอยู่ในนั้น",
+ "That file isn't a list of recomps.": "ไฟล์นั้นไม่ใช่รายการ recomp",
+ "The Versions in the List": "เวอร์ชันในรายการ",
+ "Your Recomps as a List": "recomp ของคุณเป็นรายการ",
+ "{version} isn't available here, so you get the newest one.": "{version} ไม่มีให้ใช้ที่นี่ คุณจะได้เวอร์ชันล่าสุดแทน"
 }

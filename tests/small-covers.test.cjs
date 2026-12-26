@@ -63,7 +63,7 @@ test('a cover that is not on the site is shown as it is, with nothing else to fa
 function bringList(dpr) {
   const c = context(dpr, { byId: game(COVER), isSaved: () => false });
   vm.runInContext([line(adopt, /^const FROM_WORD = .*$/m), line(adopt, /^const MIG = .*$/m), line(adopt, /^function adoptKey\(.*$/m),
-    fn(adopt, 'adoptRowKey'), fn(adopt, 'migGroups'), fn(adopt, 'migratePage')].join('\n'), c);
+    fn(adopt, 'adoptRowKey'), fn(adopt, 'migGroups'), fn(adopt, 'migratePage'), fn(adopt, 'rlistRow')].join('\n'), c);
   vm.runInContext("MIG.list = [{ id: 'game', sure: true, path: '/games/game', from: 'launcher', tag: 'v1.0' }]", c);
   return pictures(c.migratePage((title, body) => body));
 }

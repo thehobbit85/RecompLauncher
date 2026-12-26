@@ -4056,5 +4056,20 @@
  "A ready-made layout, to use as it is or change below.": "Μια έτοιμη διάταξη, για να τη χρησιμοποιήσεις όπως είναι ή να την αλλάξεις παρακάτω.",
  "Folders": "Φάκελοι",
  "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Με αυτή τη σειρά, από έξω προς τα μέσα. Πάτησε έναν για να τον προσθέσεις ή να τον βγάλεις. Κάθε recomp έχει τον δικό του φάκελο μέσα στον τελευταίο.",
- "Preview": "Προεπισκόπηση"
+ "Preview": "Προεπισκόπηση",
+ "A List of Recomps": "Μια λίστα με recomps",
+ "Install 1 recomp": "Εγκατάσταση 1 recomp",
+ "Install {n} recomps": "Εγκατάσταση {n} recomps",
+ "Install From a List": "Εγκατάσταση από λίστα",
+ "Install the Same Ones on Another PC": "Εγκατάστησε τα ίδια σε άλλο PC",
+ "Not in the Catalog. If you trust it, add it with its link.": "Δεν είναι στον Κατάλογο. Αν το εμπιστεύεσαι, πρόσθεσέ το με τον σύνδεσμό του.",
+ "Off: the newest version of each. On an older version, updates wait until you go to the newest.": "Ανενεργό: η νεότερη έκδοση του καθενός. Σε παλιότερη έκδοση, οι ενημερώσεις περιμένουν μέχρι να πας στη νεότερη.",
+ "Open List…": "Άνοιγμα λίστας…",
+ "Pick the recomps to install. They go in {dir}, one after the other.": "Διάλεξε τα recomps για εγκατάσταση. Πηγαίνουν στο {dir}, το ένα μετά το άλλο.",
+ "Save List": "Αποθήκευση λίστας",
+ "A small file with the recomps you have installed and their versions, to pick from on the other PC. Your saves and settings aren't in it.": "Ένα μικρό αρχείο με τα recomps που έχεις εγκατεστημένα και τις εκδόσεις τους, για να διαλέξεις από αυτό στο άλλο PC. Τα saves και οι ρυθμίσεις σου δεν είναι μέσα.",
+ "That file isn't a list of recomps.": "Αυτό το αρχείο δεν είναι λίστα με recomps.",
+ "The Versions in the List": "Οι εκδόσεις της λίστας",
+ "Your Recomps as a List": "Τα recomps σου σε λίστα",
+ "{version} isn't available here, so you get the newest one.": "Η {version} δεν είναι διαθέσιμη εδώ, οπότε παίρνεις τη νεότερη."
 }
