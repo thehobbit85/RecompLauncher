@@ -2791,44 +2791,57 @@ fn paste_target(from: &Path, dir: &Path, cut: bool, guard: &files::Guard) -> Res
     Ok(to)
 }
 
+/// Copies `from` to `to`, or moves it with `cut`. `to` gets its name once it's whole: half a disc
+/// image, left when the launcher closes or the PC goes off, would look like the game. What such a
+/// paste left is cleared by the next one of that name.
+fn paste(from: &Path, to: &Path, cut: bool, copy: &dyn Fn(&Path, &Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    // Moving on the same drive is instant.
+    if cut && std::fs::rename(from, to).is_ok() {
+        return Ok(());
+    }
+    let mut name = std::ffi::OsString::from(".");
+    name.push(to.file_name().unwrap_or_default());
+    name.push(".part");
+    let part = to.with_file_name(name);
+    let remove = |p: &Path| if p.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
+    let _ = remove(&part);
+    if let Err(e) = copy(from, &part).and_then(|_| install::patient(|| std::fs::rename(&part, to))) {
+        // Half a copy is no use: what was made goes again.
+        let _ = remove(&part);
+        return Err(e);
+    }
+    if cut { remove(from) } else { Ok(()) }
+}
+
+/// A file or a whole folder. An entry that can't be read is an error, not passed over: a move
+/// deletes the original after this.
+fn copy_whole(from: &Path, to: &Path) -> std::io::Result<()> {
+    if !from.is_dir() {
+        return std::fs::copy(from, to).map(|_| ());
+    }
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        copy_whole(&e.path(), &to.join(e.file_name()))?;
+    }
+    Ok(())
+}
+
 /// Copy (or move, with `cut`) a file or folder the player picked in the browser into another folder:
 /// a disc image into their games folder, say. Nothing already there is replaced.
 #[tauri::command(async)]
 async fn fs_paste(from: String, to_dir: String, cut: bool) -> Res<String> {
-    let from = PathBuf::from(&from);
-    let dir = PathBuf::from(&to_dir);
-    let to = paste_target(&from, &dir, cut, &files::Guard::here())?;
-    let (a, b) = (from.clone(), to.clone());
-    tauri::async_runtime::spawn_blocking(move || -> std::io::Result<()> {
-        // Moving on the same drive is instant.
-        if cut && std::fs::rename(&a, &b).is_ok() {
-            return Ok(());
-        }
-        fn copy(a: &Path, b: &Path) -> std::io::Result<()> {
-            if a.is_dir() {
-                std::fs::create_dir_all(b)?;
-                for e in std::fs::read_dir(a)?.flatten() {
-                    copy(&e.path(), &b.join(e.file_name()))?;
-                }
-                Ok(())
-            } else {
-                std::fs::copy(a, b).map(|_| ())
-            }
-        }
-        if let Err(e) = copy(&a, &b) {
-            // Half a copy is no use: what was made goes again.
-            let _ = if b.is_dir() { std::fs::remove_dir_all(&b) } else { std::fs::remove_file(&b) };
-            return Err(e);
-        }
-        if cut {
-            if a.is_dir() { std::fs::remove_dir_all(&a)?; } else { std::fs::remove_file(&a)?; }
-        }
-        Ok(())
+    tauri::async_runtime::spawn_blocking(move || -> Res<String> {
+        // One at a time: the next looks at what's in the folder once the one before is done.
+        static TURN: Mutex<()> = Mutex::new(());
+        let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        let from = PathBuf::from(&from);
+        let to = paste_target(&from, Path::new(&to_dir), cut, &files::Guard::here())?;
+        paste(&from, &to, cut, &copy_whole).map_err(|e| Error::Msg(format!("Couldn't {} it: {e}", if cut { "move" } else { "copy" })))?;
+        Ok(to.to_string_lossy().into())
     })
     .await
     .map_err(|e| Error::Msg(e.to_string()))?
-    .map_err(|e| Error::Msg(format!("Couldn't {} it: {e}", if cut { "move" } else { "copy" })))?;
-    Ok(to.to_string_lossy().into())
 }
 
 /// What's in a folder, with the games in it that have recomps marked.
@@ -15159,6 +15172,47 @@ mod tests {
         let r = super::paste_target(&alias.join(".local"), &home.join("Games"), true, &guard);
         assert!(r.is_err());
         let _ = std::fs::remove_file(&alias);
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_paste_has_its_name_only_once_it_is_whole() {
+        let (home, _) = paste_home("whole");
+        let (from, to) = (home.join("game.iso"), home.join("Games/game.iso"));
+        std::fs::write(&from, "a whole disc").unwrap();
+        let slow = |a: &std::path::Path, b: &std::path::Path| {
+            std::fs::write(b, "half")?;
+            assert!(!to.exists(), "half a disc under the game's name");
+            super::copy_whole(a, b)
+        };
+        super::paste(&from, &to, false, &slow).unwrap();
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), "a whole disc");
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_paste_clears_what_one_that_was_cut_short_left() {
+        let (home, _) = paste_home("left");
+        std::fs::create_dir_all(home.join("Zelda/data")).unwrap();
+        std::fs::write(home.join("Zelda/data/a.bin"), "a").unwrap();
+        std::fs::create_dir_all(home.join("Games/.Zelda.part")).unwrap();
+        std::fs::write(home.join("Games/.Zelda.part/old.bin"), "old").unwrap();
+        super::paste(&home.join("Zelda"), &home.join("Games/Zelda"), false, &super::copy_whole).unwrap();
+        assert_eq!(std::fs::read_to_string(home.join("Games/Zelda/data/a.bin")).unwrap(), "a");
+        assert!(!home.join("Games/Zelda/old.bin").exists() && !home.join("Games/.Zelda.part").exists());
+        let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_paste_that_fails_leaves_nothing() {
+        let (home, _) = paste_home("fails");
+        std::fs::write(home.join("game.iso"), "a whole disc").unwrap();
+        let full = |_: &std::path::Path, b: &std::path::Path| -> std::io::Result<()> {
+            std::fs::write(b, "half")?;
+            Err(std::io::Error::other("the drive is full"))
+        };
+        assert!(super::paste(&home.join("game.iso"), &home.join("Games/game.iso"), false, &full).is_err());
+        assert_eq!(std::fs::read_dir(home.join("Games")).unwrap().count(), 0);
         let _ = std::fs::remove_dir_all(&home);
     }
 
