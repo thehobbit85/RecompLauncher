@@ -3954,6 +3954,8 @@
  "{name} is already running.": "{name} zaten çalışıyor.",
  "Second Screen": "İkinci ekran",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "Küçük ekran oyuncu kartını ve oyunlarını gösterir. Oradaki bir oyuna dokun, burada açılsın.",
+ "Pages Side by Side": "Yan yana sayfalar",
+ "On a wide screen, a game opens beside the list instead of over it": "Geniş ekranda oyun, listenin üstünde değil yanında açılır",
  "Wrong game info": "Yanlış oyun bilgisi",
  "Cover or art": "Kapak veya görseller",
  "What's wrong?": "Yanlış olan ne?",

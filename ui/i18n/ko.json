@@ -3954,6 +3954,8 @@
  "{name} is already running.": "{name}은(는) 이미 실행 중입니다.",
  "Second Screen": "보조 화면",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "작은 화면에 플레이어 카드와 게임이 표시됩니다. 거기서 게임을 탭하면 여기서 열립니다.",
+ "Pages Side by Side": "페이지 나란히 보기",
+ "On a wide screen, a game opens beside the list instead of over it": "넓은 화면에서는 게임이 목록 위가 아니라 옆에 열립니다",
  "Wrong game info": "잘못된 게임 정보",
  "Cover or art": "커버 또는 이미지",
  "What's wrong?": "무엇이 잘못되었나요?",

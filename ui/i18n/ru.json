@@ -3955,6 +3955,8 @@
  "{name} is already running.": "{name} уже запущена.",
  "Second Screen": "Второй экран",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "На меньшем экране видны ваша карточка игрока и ваши игры. Нажмите там на игру, чтобы открыть её здесь.",
+ "Pages Side by Side": "Страницы рядом",
+ "On a wide screen, a game opens beside the list instead of over it": "На широком экране игра открывается рядом со списком, а не поверх него",
  "Wrong game info": "Неверные сведения об игре",
  "Cover or art": "Обложка или изображения",
  "What's wrong?": "Что не так?",

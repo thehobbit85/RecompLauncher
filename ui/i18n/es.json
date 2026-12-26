@@ -3954,6 +3954,8 @@
  "{name} is already running.": "{name} ya se está ejecutando.",
  "Second Screen": "Segunda pantalla",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "La pantalla más pequeña muestra tu tarjeta de jugador y tus juegos. Toca un juego allí para abrirlo aquí.",
+ "Pages Side by Side": "Páginas en paralelo",
+ "On a wide screen, a game opens beside the list instead of over it": "En una pantalla ancha, los juegos se abren junto a la lista en vez de encima",
  "Wrong game info": "Info del juego incorrecta",
  "Cover or art": "Portada o imágenes",
  "What's wrong?": "¿Qué está mal?",

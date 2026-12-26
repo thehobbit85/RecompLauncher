@@ -3954,6 +3954,8 @@
  "{name} is already running.": "{name} กำลังทำงานอยู่แล้ว",
  "Second Screen": "หน้าจอที่สอง",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "หน้าจอที่เล็กกว่าจะแสดงการ์ดผู้เล่นและเกมของคุณ แตะเกมที่นั่นเพื่อเปิดที่นี่",
+ "Pages Side by Side": "แสดงหน้าเคียงข้างกัน",
+ "On a wide screen, a game opens beside the list instead of over it": "บนหน้าจอกว้าง เกมจะเปิดข้างรายการแทนที่จะทับรายการ",
  "Wrong game info": "ข้อมูลเกมไม่ถูกต้อง",
  "Cover or art": "ปกหรือภาพประกอบ",
  "What's wrong?": "อะไรไม่ถูกต้อง?",

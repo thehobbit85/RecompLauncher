@@ -410,6 +410,8 @@
  "{name} is already running.": "{name} is already running.",
  "Second Screen": "Second Screen",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "The smaller screen shows your player card and your games. Tap a game there to open it here.",
+ "Pages Side by Side": "Pages Side by Side",
+ "On a wide screen, a game opens beside the list instead of over it": "On a wide screen, a game opens beside the list instead of over it",
  "This is Disc {disc}. This box needs Disc {box}.": "This is Disc {disc}. This box needs Disc {box}.",
  "Choose another file for {name}, or remove it.": "Choose another file for {name}, or remove it.",
  "+{n}": "+{n}",

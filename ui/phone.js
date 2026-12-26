@@ -69,6 +69,8 @@
     lite: () => (typeof ui().phone_lite === 'boolean' ? ui().phone_lite : weakPhone()),
     still: () => ui().phone_still === true,
     contrast: () => ui().phone_contrast === true,
+    // Two or three pages side by side where they fit (paneCount), unless the player turned that off.
+    panes: () => ui().phone_panes !== false,
   };
   // Optimization mode: flat (no blurs, glows or shadows) and no moving extras, for older phones.
   const lite = () => pref.lite();
@@ -914,6 +916,7 @@
       look: () => panel('look', '', `${srow(t('Theme'), t('OLED is pure black to save battery'), `<div class="ph-pick" style="width:188px">${seg('theme', [esc(t('Dark')), 'OLED', esc(tc('Light|theme'))], THEMES.indexOf(pref.theme()))}</div>`)}
         ${srow(t('Display Size'), t('Bigger or smaller text, buttons and covers'), `<div class="ph-pick" style="width:204px">${seg('size', SIZE_LABELS, SIZE_KEYS.indexOf(pref.size()))}</div>`)}
         ${srow(t('Menu Labels'), t('Show names under the menu icons'), sw('labels', pref.labels()))}
+        ${paneCount(innerWidth, innerHeight) > 1 ? srow(t('Pages Side by Side'), t('On a wide screen, a game opens beside the list instead of over it'), sw('panes', pref.panes())) : ''}
         ${srow(t('Vibrate on Taps'), '', sw('haptics', pref.haptics()))}
         ${window.secondHere && window.secondHere() ? srow(t('Second Screen'), t('The smaller screen shows your player card and your games. Tap a game there to open it here.'), sw('second', ui().second_screen !== 'off')) : ''}`) + panel('menu', t('Menu Bar'), `<div class="ph-srow" style="min-height:0;padding:8px 0 4px"><span class="ph-mut" style="font-size:12.5px">${esc(tf('Pick 3 to 5 tabs. {n} chosen.', { n: tabs.length }))}</span></div>
         ${Object.keys(TABS).map(tabRow).join('')}`),
@@ -1086,7 +1089,7 @@
     const w = innerWidth, h = innerHeight;
     const was = P.panes, flexWas = P.flex, shortWas = P.short;
     P.flex = !bp && edges.foldTop > 0 && edges.foldBottom >= edges.foldTop && h > 600;
-    P.panes = paneCount(w, h);
+    P.panes = pref.panes() ? paneCount(w, h) : 1;
     P.short = !bp && !P.flex && P.panes === 1 && w < 480 && h < 480;
     return was !== P.panes || flexWas !== P.flex || shortWas !== P.short;
   }
@@ -2771,6 +2774,13 @@
     if (key === 'labels') { await save('phone_labels', on); return drawNav(); }
     if (key === 'haptics') return save('phone_haptics', on);
     if (key === 'sounds') return saveSettings({ sounds: on }, true);
+    if (key === 'panes') {
+      const saving = save('phone_panes', on);
+      // The game beside the list would cover Settings.
+      if (!on) closeGame(true, true);
+      fit();
+      return saving;
+    }
     // A handheld's second screen (second.js): on unless turned off.
     if (key === 'second') return saveUi({ second_screen: on ? '' : 'off' }, true);
     if (key === 'padtv') return save('pad_tv', on);

@@ -8,11 +8,13 @@ const vm = require('node:vm');
 
 const phone = fs.readFileSync(path.join(__dirname, '../ui/phone.js'), 'utf8');
 const layoutSrc = ['paneCount', 'layout'].map((n) => phone.match(new RegExp(`^ {2}function ${n}\\(.*\\) \\{[^]*?^ {2}\\}`, 'm'))[0]).join('\n');
+// Pages Side by Side is on unless turned off (phone-one-page.test.cjs).
+const pref = { panes: () => true };
 
 function screen(w, h, folds = {}, bigPicture = false) {
   const P = { panes: 1, short: false, flex: false };
   const edges = Object.assign({ top: 0, right: 0, bottom: 0, left: 0, foldTop: 0, foldBottom: 0, folds: 0 }, folds);
-  const c = vm.createContext({ P, edges, bp: bigPicture ? {} : null, innerWidth: w, innerHeight: h });
+  const c = vm.createContext({ P, edges, pref, bp: bigPicture ? {} : null, innerWidth: w, innerHeight: h });
   vm.runInContext(layoutSrc, c);
   c.layout();
   return P;
@@ -50,7 +52,7 @@ test('Big Picture mode is one screen whatever the size', () => {
 test('A change of layout is reported, so the page beside the list comes or goes', () => {
   const P = { panes: 1, short: false, flex: false };
   const edges = { foldTop: 0, foldBottom: 0, folds: 1 };
-  const c = vm.createContext({ P, edges, bp: null, innerWidth: 856, innerHeight: 950 });
+  const c = vm.createContext({ P, edges, pref, bp: null, innerWidth: 856, innerHeight: 950 });
   vm.runInContext(layoutSrc, c);
   assert.equal(c.layout(), true);
   assert.equal(c.layout(), false);
@@ -58,7 +60,7 @@ test('A change of layout is reported, so the page beside the list comes or goes'
 test('Closing a Flip onto its cover screen is reported too, so Home is drawn again for it', () => {
   const P = { panes: 1, short: false, flex: false };
   const edges = { foldTop: 0, foldBottom: 0, folds: 0 };
-  const c = vm.createContext({ P, edges, bp: null, innerWidth: 393, innerHeight: 873 });
+  const c = vm.createContext({ P, edges, pref, bp: null, innerWidth: 393, innerHeight: 873 });
   vm.runInContext(layoutSrc, c);
   assert.equal(c.layout(), false);
   c.innerWidth = 361;

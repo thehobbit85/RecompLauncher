@@ -3955,6 +3955,8 @@
  "{name} is already running.": "{name} 已在运行。",
  "Second Screen": "第二屏幕",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "较小的屏幕会显示你的玩家卡片和游戏。在那里点按游戏即可在这里打开。",
+ "Pages Side by Side": "并排显示页面",
+ "On a wide screen, a game opens beside the list instead of over it": "在宽屏幕上，游戏会在列表旁边打开，而不是盖住列表",
  "Wrong game info": "游戏信息有误",
  "Cover or art": "封面或图片",
  "What's wrong?": "哪里有误？",
