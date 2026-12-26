@@ -56,6 +56,7 @@ The Windows launcher is code-signed, and every download comes from the developer
 If it shows a box instead of its window, the box says why:
 
 - **"RecompLauncher couldn't open its window, because Microsoft Edge WebView2 is missing or damaged on this PC."** If it's missing, install it from [Microsoft's WebView2 page](https://developer.microsoft.com/microsoft-edge/webview2/consumer/). If it's damaged, repair it in **Settings > Apps > Installed apps > Microsoft Edge WebView2 Runtime > Modify > Repair**. If it isn't listed there, download it from the same page, right-click the file and choose **Run as administrator**. This needs the internet, and Windows may ask for administrator permission. Then open RecompLauncher again.
+- **"RecompLauncher couldn't open its window. This usually means that another program on this PC gets in its way."** Warsaw (Topaz OFD), a security program some banks require, is known to do this. If you have it, stop it while you use RecompLauncher or uninstall it, then open RecompLauncher again. If you don't have it, report it on [GitHub](https://github.com/elripalda/RecompLauncher/issues) and attach `launcher-trail.log` from `%APPDATA%\com.recomplauncher.app`.
 - **"RecompLauncher couldn't start."** Report it on [GitHub](https://github.com/elripalda/RecompLauncher/issues) and attach `launcher-trail.log` from `%APPDATA%\com.recomplauncher.app`.
 
 ## A game won't start
