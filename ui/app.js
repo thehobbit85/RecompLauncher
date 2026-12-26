@@ -4372,7 +4372,7 @@ const extsFor = (origin) => { const o = String(origin || '').toLowerCase().repla
 // project's own file names for it (an Android game's .apk), else a cartridge console's own files
 // (.nes, .sfc…), an N64 ROM in any byte order, or a disc image (.iso, plus the kinds its setup
 // names, like .rvz), and a copied folder where it takes one.
-const DISC_SHOWN = ['iso', 'xiso', 'gcm', 'rvz', 'wbfs', 'wia', 'gcz', 'nkit', 'chd', 'cso', 'ciso', 'img', 'bin', 'cue', 'pbp'];
+const DISC_SHOWN = ['iso', 'xiso', 'gcm', 'rvz', 'wbfs', 'wia', 'gcz', 'ciso', 'tgc', 'nkit', 'chd', 'cso', 'zso', 'img', 'bin', 'cue', 'pbp'];
 function copyFormats(id) {
   const a = byId(id) || { id };
   const su = S.setup[id] && S.setup[id] !== 'loading' ? S.setup[id] : {};

@@ -62,6 +62,19 @@ test('declared disc image types still read as a disc', () => {
   assert.equal(drop, 'Drop your disc image here');
 });
 
+test('every compressed disc image counts as a disc', () => {
+  for (const ext of ['rvz', 'wia', 'wbfs', 'gcz', 'ciso', 'tgc', 'chd', 'cso', 'zso']) {
+    const { formats, drop } = forGame({ setup: { kind: 'iso', copy_extensions: ['iso', ext], inputs: [] } });
+    assert.equal(formats.type, 'disc', ext);
+    assert.equal(drop, 'Drop your disc image here', ext);
+  }
+});
+
+test('a compressed type a project only names in its text is shown too', () => {
+  const setup = { kind: 'iso', needs: 'Your disc image (.iso, .tgc or .zso)', copy_extensions: [], inputs: [] };
+  assert.deepEqual(Array.from(forGame({ setup }).formats.exts), ['iso', 'tgc', 'zso']);
+});
+
 test('a `game` block, which names no types, is worked out as before (a disc image)', () => {
   const { formats } = forGame({ setup: { kind: 'iso', needs: 'Your disc image', copy_extensions: [], inputs: [] }, entry: { boot: { files: { what: 'Your disc' } } } });
   assert.deepEqual(Array.from(formats.exts), ['iso']);
