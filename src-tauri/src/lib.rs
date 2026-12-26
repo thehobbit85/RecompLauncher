@@ -4409,11 +4409,13 @@ static RUN_NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::ne
 struct PlayFrom {
     steam: Option<sysenv::SteamLaunch>,
     host: Option<play_host::Host>,
+    /// Troubleshoot's Clean Start.
+    clean: bool,
 }
 
 impl PlayFrom {
     fn handoff(args: &[String]) -> PlayFrom {
-        PlayFrom { steam: sysenv::steam_launch_from_args(args), host: play_host::Host::from_args(args) }
+        PlayFrom { steam: sysenv::steam_launch_from_args(args), host: play_host::Host::from_args(args), clean: false }
     }
 }
 
@@ -4895,12 +4897,7 @@ fn start_game_with_monitor_context(
         return Err(Error::Msg(format!("{} is missing. Reinstall the game, or pick its program in the game's settings.", exe_rel.display())));
     }
     // Troubleshoot's Clean Start: this once, without the player's launch options and Look.
-    let clean = {
-        let mut c = CLEAN_START.lock().unwrap();
-        let had = c.iter().any(|x| x == id);
-        c.retain(|x| x != id);
-        had
-    };
+    let clean = from.clean;
     // The game picked in a recomp that carries several: its options come after the recomp's own.
     if let Some(pk) = pick.as_ref().filter(|_| !picked_once) {
         args.extend(picked_game_args(&pk.game, &g, prof.as_ref(), &exe, own_road));
@@ -9298,7 +9295,7 @@ fn discord_info(st: &App, id: &str) -> (String, String, String) {
 // With `replace`, any other game that's running is closed first.
 #[tauri::command]
 #[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
-async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Option<bool>, program: Option<String>) -> Res<()> {
+async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Option<bool>, program: Option<String>, clean: Option<bool>) -> Res<()> {
     // Android opens the game's app.
     #[cfg(target_os = "android")]
     {
@@ -9339,7 +9336,8 @@ async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Op
     }
     ready_look(&app, &id).await;
     let monitor = if from_big_picture { big_picture_game_monitor(&app) } else { None };
-    start_game_with_monitor_context(&app, &full, &PlayFrom::default(), from_big_picture, monitor)
+    let from = PlayFrom { clean: clean.unwrap_or(false), ..Default::default() };
+    start_game_with_monitor_context(&app, &full, &from, from_big_picture, monitor)
 }
 
 /// The game being played in each running recomp, by recomp id: its full id when it's one of
@@ -9698,14 +9696,6 @@ impl Check {
         self.v.insert(k, val.into());
         self
     }
-}
-
-/// Starts that skip the player's Look and launch options, once each (Troubleshoot's Clean Start).
-static CLEAN_START: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-#[tauri::command(async)]
-fn clean_start_next(id: String) {
-    CLEAN_START.lock().unwrap().push(id);
 }
 
 /// The program that starts the game: the player's own pick, the profile's, or the one installed.
@@ -14987,7 +14977,7 @@ pub fn run() {
                     // The copy Steam started (Windows) starts the program here too: one way for
                     // both. Steam's launch context is this process's own, so it isn't taken from
                     // the handoff.
-                    let from = PlayFrom { steam: None, host: play_host::Host::from_args(&std::env::args().collect::<Vec<_>>()) };
+                    let from = PlayFrom { steam: None, host: play_host::Host::from_args(&std::env::args().collect::<Vec<_>>()), clean: false };
                     tauri::async_runtime::spawn(play_shortcut(handle, id, from));
                 }
                 None => {
@@ -15067,7 +15057,6 @@ pub fn run() {
             release_builds,
             troubleshoot,
             unblock_game,
-            clean_start_next,
             look_reset_route,
             plugins::plugin_inspect,
             plugins::plugin_install,
