@@ -175,6 +175,7 @@ body.cpu-draw .tv-lpane{backdrop-filter:none}
 .tv-badge{position:absolute;top:12px;right:12px;padding:5px 12px;border-radius:999px;font-size:15px;font-weight:700;color:var(--tvbg);background:#34F2E8}
 .tv-badge.left{left:12px;right:auto;color:var(--tvink,#F4F8FC);background:rgba(var(--tvrgb),.7);backdrop-filter:blur(10px)}
 .tv-badge.soon{background:#f5b83d}
+.tv-badge.ach{display:inline-flex;align-items:center;gap:6px;color:var(--tvink,#F4F8FC);background:rgba(var(--tvrgb),.7);backdrop-filter:blur(10px)}
 .tv-pbar{position:absolute;left:12px;right:12px;bottom:12px;height:6px;border-radius:6px;background:rgba(var(--tvrgb),.6);overflow:hidden}
 .tv-pbar i{display:block;height:100%;background:#34F2E8}
 

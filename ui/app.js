@@ -1464,7 +1464,8 @@ function poster(a, mine, inst, wide, w, rank, move, inPack, name = a.name, inLib
       : st === 'soon' ? `<span class="badge tr soon"${savedSoon(a) ? ` title="${esc(soonNoteText(a))}"` : ''}>${savedSoon(a) ? SAVE_ICON(12, true) : ''}${esc(t('Soon'))}</span>`
         : st === 'installed' && !mine && !inPack ? `<span class="badge tl">${esc(t('Installed'))}</span>`
           : !S.library[a.id] && isSaved(a.id) && !mine ? (inLibrary ? '' : `<span class="badge tl lib">${esc(t('In Library'))}</span>`)
-            : own ? `<span class="badge tl">${esc(t('You have it'))}</span>` : '';
+            : own ? `<span class="badge tl">${esc(t('You have it'))}</span>`
+              : st === 'installed' && S.view === 'library' && window.achMark ? window.achMark(a.id, 'badge tr ach') : '';
   const lb = S.library[a.id] && S.library[a.id].local ? `<span class="badge tl dev">${esc(S.library[a.id].tag === 'own' ? t('Added by You') : t('Local build'))}</span>` : '';
   const prog = job ? `<span class="bar-p"><i data-prog-bar="${esc(a.id)}" style="width:${pct(job)}%"></i></span>` : '';
   const vg = !mine && !prog && verGroup(a);

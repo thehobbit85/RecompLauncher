@@ -126,7 +126,7 @@ test('achievements: the count is your own, from what\'s loaded already, and only
   const A = { allowed: true, list: [{ id: 'a', achievements: 30, points: 300 }, { id: 'b', achievements: 0 }], profile: { games: [{ id: 'a', unlocked: 25 }] } };
   const c = vm.createContext({ A });
   const count = achJs.match(/^ {4}count\(id\) \{[^\n]*\},$/m)[0].trim().replace(/,$/, '');
-  vm.runInContext(fn(achJs, 'games') + `globalThis.AT = { ${count} };`, c);
+  vm.runInContext(fn(achJs, 'games') + achJs.match(/^ {2}let kept = [^]*?^ {2}}/m)[0] + `globalThis.AT = { ${count} };`, c);
   const run = (id) => vm.runInContext(`AT.count(${JSON.stringify(id)})`, c);
   assert.deepEqual(plain(run('a')), { got: 25, total: 30 });
   assert.equal(run('b'), null);
