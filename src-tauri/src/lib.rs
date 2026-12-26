@@ -6747,16 +6747,23 @@ fn group_has_processes(group: u32) -> bool {
     unsafe { kill(-group, 0) == 0 }
 }
 
-/// Ends every process in the setup step's group, those whose parent has already ended too.
+/// Ends every process in the setup step's group, those whose parent has already ended too. A Mac
+/// misses one that's being started at that very moment, as a build does with its next compiler, so
+/// the group is ended again until it's empty.
 #[cfg(unix)]
 fn end_group(group: u32) {
     extern "C" {
         fn kill(pid: std::ffi::c_int, sig: std::ffi::c_int) -> std::ffi::c_int;
     }
     const SIGKILL: std::ffi::c_int = 9;
+    const TRIES: u32 = 20;
     let Ok(group) = std::ffi::c_int::try_from(group) else { return };
-    unsafe {
-        kill(-group, SIGKILL);
+    for _ in 0..TRIES {
+        let was_empty = unsafe { kill(-group, SIGKILL) } != 0;
+        if was_empty {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
     }
 }
 
@@ -7015,9 +7022,9 @@ fn run_prepare_idle(pr: &profile::Prepare, install: &Path, copy: Option<&Path>, 
         if let Some(j) = job.as_ref() {
             win_job::end_all(j);
         }
+        kill_process_tree(&mut child);
         #[cfg(unix)]
         end_group(pid);
-        kill_process_tree(&mut child);
     };
     // Set once the step's own program has ended well but left its build running (handed off to
     // another program) with its `done` files not written yet: the setup waits for them.
@@ -20326,6 +20333,30 @@ mod prepare_env_tests {
         assert_eq!(res, Ok(()));
         assert!(took >= std::time::Duration::from_millis(1500), "waited for it to be written again: {took:?}");
         assert_eq!(now.trim(), "again");
+    }
+
+    /// Only a Mac: Linux ends a group's processes and starts new ones one after the other.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn ending_a_group_reaches_what_it_was_just_starting() {
+        use std::os::unix::process::CommandExt;
+        // Four loops starting one short program after another, as a build does.
+        let build = "for n in 1 2 3 4; do (while :; do sleep 3 & sleep 0.002; kill $! 2>/dev/null; done) & done; wait";
+        // One go could be lucky: ended once only, about every second group has a process left.
+        for _ in 0..20 {
+            let mut c = std::process::Command::new("/bin/sh");
+            c.args(["-c", build]).process_group(0).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+            let mut step = c.spawn().unwrap();
+            let group = step.id();
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            super::end_group(group);
+            let _ = step.wait();
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            let left = super::group_has_processes(group);
+            // Nothing goes on after the test, whatever it found.
+            let _ = std::process::Command::new("kill").args(["-9", "--", &format!("-{group}")]).output();
+            assert!(!left, "a process was left running");
+        }
     }
 
     #[test]
