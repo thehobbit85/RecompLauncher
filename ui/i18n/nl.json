@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "De opgeslagen games blijven vanaf nu op deze pc",
  "Its saves, settings and play time go with it. It's at {path}.": "Opgeslagen games, instellingen en speeltijd gaan mee. Hij staat in {path}.",
  "Its settings file couldn't be found.": "Het instellingenbestand is niet gevonden.",
+ "Its settings file couldn't be read, so nothing was changed.": "Het instellingenbestand kon niet worden gelezen, dus er is niets gewijzigd.",
  "Its settings, your controller and where your copy is": "Instellingen, je controller en waar je exemplaar staat",
  "Its setup is open": "De setup is open",
  "Its setup program is missing. Reinstall the game.": "Het installatieprogramma ontbreekt. Installeer de game opnieuw.",

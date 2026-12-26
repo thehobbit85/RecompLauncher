@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "Từ giờ dữ liệu lưu chỉ ở trên PC này",
  "Its saves, settings and play time go with it. It's at {path}.": "Dữ liệu lưu, cài đặt và thời gian chơi đi cùng trò chơi. Hiện ở {path}.",
  "Its settings file couldn't be found.": "Không tìm thấy tệp cài đặt của trò chơi.",
+ "Its settings file couldn't be read, so nothing was changed.": "Không đọc được tệp cài đặt của trò chơi nên không có gì thay đổi.",
  "Its settings, your controller and where your copy is": "Cài đặt, tay cầm và vị trí bản sao của bạn",
  "Its setup is open": "Trình cài đặt đang mở",
  "Its setup program is missing. Reinstall the game.": "Thiếu chương trình thiết lập. Hãy cài lại trò chơi.",

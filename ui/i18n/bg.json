@@ -1336,6 +1336,7 @@
  "Its saves stay on this PC from now on": "Отсега нататък записите ѝ остават на този компютър",
  "Its saves, settings and play time go with it. It's at {path}.": "Записите, настройките и времето ти за игра се преместват заедно с нея. Намира се в {path}.",
  "Its settings file couldn't be found.": "Файлът с настройките ѝ не бе открит.",
+ "Its settings file couldn't be read, so nothing was changed.": "Файлът с настройките ѝ не можа да се прочете, затова нищо не е променено.",
  "Its settings need a page to open.": "Настройките ѝ трябва да отварят страница.",
  "Its settings, your controller and where your copy is": "Настройките ѝ, контролерът ти и местоположението на копието ти",
  "Its setup is open": "Настройката е отворена",

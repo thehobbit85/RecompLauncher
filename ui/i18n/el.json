@@ -1307,6 +1307,7 @@
  "Its saves stay on this PC from now on": "Οι αποθηκεύσεις του μένουν σε αυτόν τον υπολογιστή από εδώ και πέρα",
  "Its saves, settings and play time go with it. It's at {path}.": "Οι αποθηκεύσεις, οι ρυθμίσεις και ο χρόνος παιχνιδιού του πάνε μαζί του. Είναι στο {path}.",
  "Its settings file couldn't be found.": "Το αρχείο ρυθμίσεών του δεν βρέθηκε.",
+ "Its settings file couldn't be read, so nothing was changed.": "Το αρχείο ρυθμίσεών του δεν μπόρεσε να διαβαστεί, γι' αυτό δεν άλλαξε τίποτα.",
  "Its settings need a page to open.": "Οι ρυθμίσεις του χρειάζονται μια σελίδα για να ανοίξουν.",
  "Its settings, your controller and where your copy is": "Οι ρυθμίσεις του, το χειριστήριό σου και πού είναι το αντίγραφό σου",
  "Its setup is open": "Η ρύθμισή του είναι ανοιχτή",

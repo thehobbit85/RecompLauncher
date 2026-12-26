@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "이제부터 저장 데이터를 이 PC에만 둡니다",
  "Its saves, settings and play time go with it. It's at {path}.": "저장 데이터, 설정, 플레이 시간도 함께 옮겨집니다. 위치: {path}",
  "Its settings file couldn't be found.": "설정 파일을 찾지 못했습니다.",
+ "Its settings file couldn't be read, so nothing was changed.": "설정 파일을 읽지 못해 아무것도 바꾸지 않았습니다.",
  "Its settings, your controller and where your copy is": "설정, 컨트롤러, 게임 사본 위치",
  "Its setup is open": "설치 프로그램이 열려 있음",
  "Its setup program is missing. Reinstall the game.": "설치 프로그램이 없습니다. 게임을 다시 설치하세요.",

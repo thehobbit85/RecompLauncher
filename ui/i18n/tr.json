@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "Bundan sonra kayıtları bu bilgisayarda kalır",
  "Its saves, settings and play time go with it. It's at {path}.": "Kayıtları, ayarları ve oynama süresi de onunla gider. Konumu: {path}.",
  "Its settings file couldn't be found.": "Ayar dosyası bulunamadı.",
+ "Its settings file couldn't be read, so nothing was changed.": "Ayar dosyası okunamadı, bu yüzden hiçbir şey değiştirilmedi.",
  "Its settings, your controller and where your copy is": "Ayarları, oyun kumandanız ve kopyanızın yeri",
  "Its setup is open": "Kurulumu açık",
  "Its setup program is missing. Reinstall the game.": "Kurulum programı eksik. Oyunu yeniden yükleyin.",

@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "今后存档保留在这台电脑上",
  "Its saves, settings and play time go with it. It's at {path}.": "它的存档、设置和游戏时长会随之移动。它位于 {path}。",
  "Its settings file couldn't be found.": "找不到它的设置文件。",
+ "Its settings file couldn't be read, so nothing was changed.": "无法读取它的设置文件，所以没有做任何更改。",
  "Its settings, your controller and where your copy is": "它的设置、你的手柄以及你的副本位置",
  "Its setup is open": "安装程序已打开",
  "Its setup program is missing. Reinstall the game.": "它的安装程序缺失。请重新安装游戏。",

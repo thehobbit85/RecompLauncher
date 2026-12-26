@@ -660,6 +660,7 @@
  "Its saves stay on this PC from now on": "Теперь её сохранения остаются на этом компьютере",
  "Its saves, settings and play time go with it. It's at {path}.": "Её сохранения, настройки и время в игре переносятся вместе с ней. Сейчас она в {path}.",
  "Its settings file couldn't be found.": "Не удалось найти файл настроек.",
+ "Its settings file couldn't be read, so nothing was changed.": "Не удалось прочитать файл настроек, поэтому ничего не изменилось.",
  "Its settings, your controller and where your copy is": "Её настройки, ваш контроллер и расположение вашей копии",
  "Its setup is open": "Установка открыта",
  "Its setup program is missing. Reinstall the game.": "Программа настройки не найдена. Переустановите игру.",
