@@ -237,10 +237,17 @@ input.sw:disabled{opacity:.45;cursor:default}
 .tile:active .poster{transform:translateY(-2px) scale(.98)}
 .tile.on .poster{box-shadow:0 0 0 3px var(--cyan),0 18px 40px -14px rgba(52,242,232,.4)}
 .tile .t{font-weight:700;font-size:14.5px;white-space:nowrap;height:19px;line-height:19px;overflow:hidden;position:relative;z-index:1}
-.tile .t.long{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
-.glide{display:inline-block;transition:transform var(--glide,2s) linear .25s}
-.tile:hover .glide,.tile-b:focus-visible .glide{transform:translateX(var(--shift,0))}
-.tile:hover .t.long,.tile-b:focus-visible .t.long{-webkit-mask-image:none;mask-image:none}
+/* A name too long for its line, here and in Big Picture. Under the pointer or the focus it slides to
+   its end, waits, comes back and stays at its beginning. The mask is on the sliding text and moves
+   against it, so it stays over the line: the right edge fades at the beginning, the left one at the
+   end, both on the way. Both go by the left side, so the name starts there in Arabic too. Without
+   animations the name is at its end at once. */
+.tile .t.long,.tv-stage .long{direction:ltr}
+.glide{--edge:1.8em;--start:calc(var(--edge)*-1) 0;--end:calc(var(--shift)*-1) 0;--slide:glide calc(var(--glide)*3) linear .25s both;
+  --mask:linear-gradient(90deg,transparent,#000 var(--edge),#000 calc(100% - var(--edge)),transparent) var(--start)/calc(100% + var(--shift) + 8px + var(--edge)) 100% no-repeat;
+  display:inline-block;-webkit-mask:var(--mask);mask:var(--mask)}
+.tile:hover .glide,.tile-b:focus-visible .glide{transform:translateX(var(--shift));-webkit-mask-position:var(--end);mask-position:var(--end);animation:var(--slide)}
+@keyframes glide{0%,100%{transform:none;-webkit-mask-position:var(--start);mask-position:var(--start)}33%,67%{transform:translateX(var(--shift));-webkit-mask-position:var(--end);mask-position:var(--end)}}
 .tile .s{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-6px;display:flex;align-items:center;gap:6px;position:relative;z-index:1}
 .tile .s .disc{flex:none;opacity:.8}
 .tile .s>span{min-width:0;overflow:hidden;text-overflow:ellipsis}

@@ -234,7 +234,8 @@
   // tick's spoken label ("Verified developer", inside the picture) is never read as part of the name.
   const nameText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('');
   const nameHtml = (el, text) => esc(text) + (el.dataset.tick || '');
-  // Names never wrap or get cut off: smaller first, then the short name, then a glide when focused.
+  // Names never wrap: smaller first, then the short name, then a glide when focused. The ones under
+  // covers all have one size (docs/design/brand-rules.md), so those are never made smaller.
   // Back to its full name at its own size. Writes only, and only what changed: a page fits all its
   // names with every write first and one measuring after (a write then a read lays the whole page
   // out again, and Home has a hundred names on it).
@@ -252,26 +253,26 @@
     const w = el.clientWidth;
     if (!w) return;
     const base = parseFloat(getComputedStyle(el).fontSize);
-    const shrink = (f) => { let size = parseFloat(el.style.fontSize) || base; while (el.scrollWidth > w + 0.5 && size > f) { size -= 1; el.style.fontSize = size + 'px'; } };
+    const shrink = (f) => { let size = parseFloat(el.style.fontSize) || base; while (tooLong(el) && size > f) { size -= 1; el.style.fontSize = size + 'px'; } };
     shrink(Math.max(floor, base * 0.72));
     const short = shortName(el.dataset.full);
-    if (el.scrollWidth > w + 0.5 && short !== el.dataset.full) { el.innerHTML = nameHtml(el, short); el.style.fontSize = ''; shrink(Math.max(floor, base * 0.72)); }
+    if (tooLong(el) && short !== el.dataset.full) { el.innerHTML = nameHtml(el, short); el.style.fontSize = ''; shrink(Math.max(floor, base * 0.72)); }
     shrink(floor);
-    const over = el.scrollWidth - w;
-    if (over > 0.5) {
+    if (tooLong(el)) {
+      const over = el.scrollWidth - w;
       el.classList.add('long');
       el.innerHTML = `<span class="glide">${nameHtml(el, nameText(el))}</span>`;
       el.style.setProperty('--shift', -Math.ceil(over + 8) + 'px');
       el.style.setProperty('--glide', Math.max(1.2, over / 60).toFixed(2) + 's');
     }
   }
-  const FIT = [['.tv-h1', 48], ['.tv-card .cap b', 16], ['.tv-name', 15]];
+  const FIT = [['.tv-h1', 48], ['.tv-card .cap b', 16], ['.tv-name', Infinity]];
   function fitAll(scope = root) {
     const els = [];
     for (const [sel, floor] of FIT) for (const el of $$(sel, scope)) els.push([el, floor]);
     for (const [el] of els) fitReset(el);
     // One layout for all of them; only the names that don't fit are worked on one at a time.
-    const over = els.filter(([el]) => el.clientWidth && el.scrollWidth > el.clientWidth + 0.5);
+    const over = els.filter(([el]) => el.clientWidth && tooLong(el));
     for (const [el, floor] of over) fitName(el, floor, true);
   }
 
