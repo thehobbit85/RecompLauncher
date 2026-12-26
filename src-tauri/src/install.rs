@@ -72,6 +72,10 @@ pub async fn download_split(
     use std::sync::Mutex;
     const WORKERS: usize = 8;
     const CHUNK: u64 = 8 << 20;
+    // The usual way keeps to a speed limit.
+    if rate_now() > 0 {
+        return Ok(None);
+    }
     // Does it send parts, and how big is it? One byte asked for says both. Where it ends up after
     // redirects is where every chunk is asked for, so each one doesn't go through them again.
     let probe = crate::ech::send(http.get(url).header(reqwest::header::RANGE, "bytes=0-0").timeout(Duration::from_secs(30))).await;
@@ -314,6 +318,51 @@ fn rate_for(limit: u64, playing: bool) -> u64 {
     }
 }
 
+/// Keeps one download to the player's limit (and slower while a game is running).
+pub struct Pace {
+    rate: fn() -> u64,
+    /// The speed it's kept to now, and since when and with how many bytes.
+    kept: u64,
+    at: Instant,
+    bytes: u64,
+}
+
+impl Default for Pace {
+    fn default() -> Self {
+        Self::with(rate_now)
+    }
+}
+
+impl Pace {
+    pub(crate) fn with(rate: fn() -> u64) -> Self {
+        Pace { rate, kept: 0, at: Instant::now(), bytes: 0 }
+    }
+
+    /// `n` more bytes came. Ahead of the limit, it waits the difference, a little at a time so
+    /// pausing and cancelling still answer at once.
+    pub async fn wait(&mut self, n: usize, cancelled: impl Fn() -> bool) {
+        let rate = (self.rate)();
+        // Another limit, or a fresh window now and then, so a short burst after a pause isn't held against it.
+        if rate != self.kept || self.at.elapsed() > Duration::from_secs(4) {
+            *self = Pace { kept: rate, ..Self::with(self.rate) };
+        }
+        if rate == 0 {
+            return;
+        }
+        self.bytes += n as u64;
+        let due = Duration::from_secs_f64(self.bytes as f64 / rate as f64);
+        while self.at.elapsed() < due && !cancelled() {
+            tokio::time::sleep(due.saturating_sub(self.at.elapsed()).clamp(Duration::from_millis(1), Duration::from_millis(200))).await;
+        }
+    }
+}
+
+/// How long a mod's whole download may take: longer with a speed limit on.
+pub fn mod_time() -> Duration {
+    let limited = LIMIT.load(Ordering::Relaxed) > 0;
+    Duration::from_secs(if limited { 6 * 60 * 60 } else { 30 * 60 })
+}
+
 pub async fn download(
     http: &reqwest::Client,
     asset: &Asset,
@@ -501,7 +550,7 @@ async fn download_with_api(
         let mut stream = r.bytes_stream();
         let (mut last, mut mark, mut mark_bytes, mut speed) = (Instant::now() - Duration::from_secs(1), Instant::now(), done, 0u64);
         let mut quiet = Instant::now();
-        let (mut pace_at, mut pace_bytes, mut pace_rate) = (Instant::now(), 0u64, 0u64);
+        let mut pace = Pace::default();
         loop {
             if cancelled() {
                 break 'attempt;
@@ -519,26 +568,11 @@ async fn download_with_api(
                 Err(_) if tries < 6 => { f.flush().await?; if !try_api(tries, &mut src, &mut by_api) { tokio::time::sleep(Duration::from_secs(2)).await; } continue 'attempt; }
                 Err(e) => return Err(e.into()),
             };
-            quiet = Instant::now();
             hash.update(&chunk);
             f.write_all(&chunk).await?;
             done += chunk.len() as u64;
-            // Kept to the player's limit (and slower while a game is running): ahead of it, it waits
-            // the difference, a little at a time so pausing and cancelling still answer at once.
-            let rate = rate_now();
-            if rate > 0 {
-                if pace_rate != rate { pace_rate = rate; pace_at = Instant::now(); pace_bytes = 0; }
-                pace_bytes += chunk.len() as u64;
-                let due = Duration::from_secs_f64(pace_bytes as f64 / rate as f64);
-                while pace_at.elapsed() < due && !cancelled() {
-                    tokio::time::sleep(due.saturating_sub(pace_at.elapsed()).clamp(Duration::from_millis(1), Duration::from_millis(200))).await;
-                }
-                quiet = Instant::now();
-                // A fresh window now and then, so a short burst after a pause isn't held against it.
-                if pace_at.elapsed() > Duration::from_secs(4) { pace_at = Instant::now(); pace_bytes = 0; }
-            } else {
-                pace_rate = 0;
-            }
+            pace.wait(chunk.len(), cancelled).await;
+            quiet = Instant::now();
             if mark.elapsed() >= Duration::from_millis(800) {
                 speed = ((done - mark_bytes) as f64 / mark.elapsed().as_secs_f64()) as u64;
                 mark = Instant::now();
@@ -2109,6 +2143,22 @@ mod tests {
     }
 
     use super::*;
+
+    #[tokio::test]
+    async fn a_download_waits_when_its_ahead_of_the_limit() {
+        let started = Instant::now();
+        let mut pace = Pace::with(|| 1 << 20);
+        pace.wait(200 << 10, || false).await;
+        pace.wait(100 << 10, || false).await;
+        assert!(started.elapsed() >= Duration::from_millis(290));
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_download_doesnt_wait() {
+        let started = Instant::now();
+        Pace::with(|| 1 << 20).wait(60 << 20, || true).await;
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
 
     #[test]
     fn download_speed_follows_the_limit_and_play() {
