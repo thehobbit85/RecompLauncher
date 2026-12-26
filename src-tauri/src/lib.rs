@@ -13137,12 +13137,12 @@ fn ui_ready(app: AppHandle) {
     launched_while_starting(&app);
 }
 
-/// The page drew frames while it was in sight: on Linux, a start by Steam that tried the graphics
-/// card keeps it (see sysenv::GpuCheck).
+/// The page drew frames while it was in sight: on Linux, a start that tried the graphics card keeps
+/// it (see sysenv::GpuCheck).
 #[tauri::command]
 fn ui_drew(st: State<'_, App>) {
     #[cfg(target_os = "linux")]
-    sysenv::gpu_drew(&st.dir);
+    sysenv::gpu_page(&st.dir, sysenv::Page::Works);
     #[cfg(not(target_os = "linux"))]
     let _ = st;
 }
@@ -14544,7 +14544,7 @@ pub fn run() {
                             tokio::time::sleep(rest).await;
                         }
                         #[cfg(target_os = "linux")]
-                        sysenv::gpu_check_shown(&handle.state::<App>().dir);
+                        sysenv::gpu_page(&handle.state::<App>().dir, sysenv::Page::Waiting);
                         show_window(&w);
                         discord::send(discord::Msg::Shown(true));
                         // Sized while it was still hidden, it counted as out of sight: shown now.
