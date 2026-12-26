@@ -2307,6 +2307,7 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
         move_backups(&st.dir, &g, &out);
         st.lib.lock().unwrap().installed.insert(id.clone(), out.clone());
         st.save();
+        remake_direct_shortcuts(&st, &id).await;
         trail::note(format!("{id}: uses the copy already at {} (the old folder stays at {})", out.path.display(), g.path.display()));
         return Ok(out);
     }
@@ -2332,6 +2333,7 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
     move_backups(&st.dir, &g, &out);
     st.lib.lock().unwrap().installed.insert(id.clone(), out.clone());
     st.save();
+    remake_direct_shortcuts(&st, &id).await;
     let _ = app.emit("move", json!({"id": id, "done": 1, "total": 1, "finished": true}));
     Ok(out)
 }
@@ -3372,6 +3374,38 @@ async fn move_shortcuts(st: State<'_, App>, from: String, to: String) -> Res<usi
         return Err(Error::Msg(format!("SHORTCUTS_LEFT|{OLD_SHORTCUTS_STAY}")));
     }
     Ok(moved.new.len())
+}
+
+/// A game's folder is somewhere else now, and its shortcuts that start its program straight away
+/// still name the old one: they're made again. The others go through the launcher, which finds it.
+async fn remake_direct_shortcuts(st: &App, id: &str) {
+    let old = direct_shortcuts(st, id);
+    if old.is_empty() {
+        return;
+    }
+    let made = async {
+        let mut parts = shortcut_parts(st, id).await?;
+        // Direct like the ones it had, whatever Settings makes new ones now.
+        parts.direct = direct_start(st, id, &installed_or_game(st, id)?);
+        let game = id.to_string();
+        // Shortcut folders can be slow (a synced desktop): not on the async workers.
+        let moved = tokio::task::spawn_blocking(move || shortcuts::move_made(&old, &game, |menu| make_shortcut(&game, &parts, menu, false)));
+        moved.await.map_err(|e| Error::Msg(e.to_string()))?
+    };
+    // The game itself is in its new place either way, so this never fails the move.
+    match made.await {
+        Ok(moved) => {
+            st.lib.lock().unwrap().note_shortcuts(id, &moved.new);
+            st.save();
+        }
+        Err(e) => trail::note(format!("{id}: its shortcuts couldn't be made again after its folder moved ({e})")),
+    }
+}
+
+/// The shortcuts the launcher made for a game that start its program straight away.
+fn direct_shortcuts(st: &App, id: &str) -> Vec<shortcuts::Made> {
+    let lib = st.lib.lock().unwrap();
+    lib.shortcuts.get(id).into_iter().flatten().filter(|m| m.direct).cloned().collect()
 }
 
 const GAMES_SHORTCUTS_STAY: &str = "The launcher made shortcuts for its games, and those can't move to another version.";
@@ -13387,8 +13421,8 @@ pub static HANDHELD: AtomicBool = AtomicBool::new(false);
 /// new name each time, so the window shows the new one), or None to go back to the usual cover.
 /// A missing game found again: its folder is now `path` (moved, or on a drive with a new letter).
 /// The folder has to hold the game's program, when the launcher knows which one it is.
-#[tauri::command(async)]
-fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Installed> {
+#[tauri::command]
+async fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Installed> {
     let to = PathBuf::from(&path);
     if !to.is_dir() {
         return Err(Error::Msg("Pick the game's folder.".into()));
@@ -13405,6 +13439,7 @@ fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Installed> {
         g.clone()
     };
     st.save();
+    remake_direct_shortcuts(&st, &id).await;
     Ok(g)
 }
 
@@ -19021,6 +19056,28 @@ mod tests {
         uninstall_game(&st, "g".into(), false, None).unwrap();
         assert!(direct.file.is_file());
         assert!(st.lib.lock().unwrap().shortcuts.is_empty());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_direct_shortcut_starts_a_moved_game_from_its_new_folder() {
+        let (d, st) = one_game("moved-direct");
+        let direct = shortcuts::write_for_test(&d.join("G"), &d.join("g/g"), true);
+        let ours = shortcuts::write_for_test(&d.join("G (launcher)"), &d.join("recomplauncher"), false);
+        st.lib.lock().unwrap().note_shortcuts("g", &[direct, ours.clone()]);
+        let new = d.join("new/g");
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(new.join("g"), b"game").unwrap();
+        let g = Installed { path: new.clone(), exe: Some("g".into()), exe_rules: u8::MAX, ..st.lib.lock().unwrap().installed["g"].clone() };
+        st.lib.lock().unwrap().installed.insert("g".into(), g.clone());
+        let (program, _) = direct_start(&st, "g", &g).unwrap();
+        let make = |_menu: bool| Ok(vec![shortcuts::write_for_test(&d.join("G"), &program, true)]);
+        let moved = shortcuts::move_made(&direct_shortcuts(&st, "g"), "g", make).unwrap();
+        st.lib.lock().unwrap().note_shortcuts("g", &moved.new);
+        let kept = st.lib.lock().unwrap().shortcuts["g"].clone();
+        assert_eq!(kept[0], ours, "the one through the launcher is left alone");
+        assert!(kept[1].target.ends_with("new/g/g"), "{:?}", kept[1].target);
+        assert_eq!(kept.len(), 2);
         let _ = std::fs::remove_dir_all(&d);
     }
 
