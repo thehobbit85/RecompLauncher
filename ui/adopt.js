@@ -319,7 +319,83 @@ function migratePage(group) {
     }
     if (g.have) body += `<p class="set-foot">${esc(tn(g.have, '1 game it found is already in your Library.', '{n} games it found are already in your Library.'))}</p>`;
   }
-  return group(t('Bring Your Games'), body);
+  return group(t('Bring Your Games'), body) + group(t('Your Recomps as a List'), rlistRow());
+}
+
+// ---------- the installed recomps as a list, for another PC ----------
+function rlistRow() {
+  const none = Object.keys(S.library).length ? '' : ' disabled';
+  return `<div class="set-row"><div class="k"><b>${esc(t('Install the Same Ones on Another PC'))}</b><span>${esc(t('A small file with the recomps you have installed and their versions, to pick from on the other PC. Your saves and settings aren\'t in it.'))}</span></div>
+    <span class="acts"><button type="button" class="btn sm" data-act="mig-list-save"${none}>${esc(t('Save List'))}</button><button type="button" class="btn sm" data-act="mig-list-open">${esc(t('Open List…'))}</button></span></div>`;
+}
+// An opened list. rows: its lines ({ id, repo, tag }), each with what the core said about its
+// version here (at), or why it couldn't (why), and the player's own tick (on). same: the versions
+// in the list, not the newest.
+const RLIST = { rows: [], same: true, el: null };
+// The version a row installs: the list's, or null for the newest.
+const rlistTag = (r) => (RLIST.same && r.at && r.at.there ? r.tag : null);
+const rlistCan = (r) => !!r.at && (r.at.newest || !!rlistTag(r));
+const rlistOn = (r) => rlistCan(r) && (r.on === undefined ? !(RLIST.same && r.at.checking) : r.on);
+function rlistSays(r) {
+  if (S.library[r.id]) return t('Already in your Library');
+  if (!byId(r.id)) return t('Not in the Catalog. If you trust it, add it with its link.');
+  if (r.why) return t(r.why);
+  if (!r.at) return t('Checking…');
+  if (!rlistCan(r)) return t('No build for your system');
+  const tag = rlistTag(r);
+  if (tag) return r.at.checking ? `${tag} · ${t('Still being checked')}` : tag;
+  return RLIST.same ? tf('{version} isn\'t available here, so you get the newest one.', { version: r.tag }) : t('Latest version');
+}
+function rlistLine(r, i) {
+  const a = byId(r.id);
+  return `<div class="adopt-row${S.library[r.id] ? ' have' : ''}"><label class="adopt-l">
+    <input type="checkbox" class="sw" role="switch" data-i="${i}"${rlistOn(r) ? ' checked' : ''}${rlistCan(r) ? '' : ' disabled'}>
+    ${(a && a.cover && pic(sharpOf(a.cover, 44), '', origAttr(a.cover))) || '<span class="ph"></span>'}
+    <span class="adopt-k"><b>${esc(a ? a.name : r.repo)}</b><small>${esc(rlistSays(r))}</small></span></label></div>`;
+}
+function rlistDraw() {
+  if (!RLIST.el || !RLIST.el.isConnected) return;
+  const n = RLIST.rows.filter(rlistOn).length;
+  morph($('.modal', RLIST.el), `<h2>${esc(t('Install From a List'))}</h2>
+    <p>${esc(tf('Pick the recomps to install. They go in {dir}, one after the other.', { dir: S.settings.library_dir }))}</p>
+    <div class="adopt-list">${RLIST.rows.map(rlistLine).join('')}</div>
+    <div class="set-row adopt-move"><div class="k"><b>${esc(t('The Versions in the List'))}</b><span>${esc(t('Off: the newest version of each. On an older version, updates wait until you go to the newest.'))}</span></div><button type="button" class="switch" role="switch" aria-checked="${RLIST.same}" aria-label="${esc(t('The Versions in the List'))}" data-x="same"></button></div>
+    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes"${n ? '' : ' disabled'}>${esc(n ? tn(n, 'Install 1 recomp', 'Install {n} recomps') : t('Install'))}</button></div>`);
+}
+async function rlistAsk(rows) {
+  const next = async () => {
+    for (let r = rows.shift(); r; r = rows.shift()) {
+      try { r.at = await invoke('library_list_version', { id: r.id, tag: r.tag }); } catch (e) { r.why = String(e); }
+      rlistDraw();
+    }
+  };
+  // Each one's releases are read from its project: a few at a time.
+  await Promise.all([next(), next(), next(), next()]);
+}
+async function rlistOpen() {
+  const p = await pickFile({ title: t('A List of Recomps'), directory: false, multiple: false, filters: [{ name: t('A List of Recomps'), extensions: ['json'] }] }).catch(fail);
+  if (!p) return;
+  try { RLIST.rows = await invoke('library_list_open', { path: typeof p === 'string' ? p : p.path }); } catch (e) { return fail(e); }
+  RLIST.same = true;
+  RLIST.el = modal('<div></div>', (x, close) => {
+    if (x.dataset.x === 'same') { RLIST.same = !RLIST.same; return rlistDraw(); }
+    if (x.dataset.x !== 'yes') return;
+    const picked = RLIST.rows.filter(rlistOn);
+    close();
+    for (const r of picked) startInstall(r.id, S.settings.library_dir, rlistTag(r) || undefined, false, true);
+  }, t('Install From a List'));
+  $('.modal', RLIST.el).classList.add('adopt');
+  RLIST.el.addEventListener('change', (e) => {
+    if (!e.target.matches('input[type=checkbox]')) return;
+    RLIST.rows[Number(e.target.dataset.i)].on = e.target.checked;
+    rlistDraw();
+  });
+  rlistDraw();
+  await rlistAsk(RLIST.rows.filter((r) => byId(r.id) && !S.library[r.id]));
+}
+async function rlistSave(el) {
+  el.disabled = true;
+  try { toast(tf('Saved {file}.', { file: await invoke('library_list_save') })); } catch (e) { fail(e); } finally { el.disabled = false; }
 }
 
 // Need a Look: one game at a time. The closest recomps first; or search them all, add it from its
@@ -426,6 +502,8 @@ async function migAddReady() {
 window.migratePage = migratePage;
 window.migrateAct = async (act, el) => {
   if (act === 'mig-open') return setSection('bring');
+  if (act === 'mig-list-open') return rlistOpen();
+  if (act === 'mig-list-save') return rlistSave(el);
   if (MIG.busy) return;
   if (act === 'mig-scan') return migScan();
   if (act === 'mig-pick') {

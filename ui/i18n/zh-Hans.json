@@ -4279,5 +4279,20 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，请用“…”→ 更换版本…",
  "Update Plugins Automatically": "自动更新插件",
  "New versions install on their own. One that asks to do more waits for you.": "新版本会自行安装。要求做更多事的版本会等你确认。",
- "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。"
+ "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。",
+ "A List of Recomps": "recomp 列表",
+ "Install 1 recomp": "安装 1 个 recomp",
+ "Install {n} recomps": "安装 {n} 个 recomp",
+ "Install From a List": "从列表安装",
+ "Install the Same Ones on Another PC": "在另一台电脑上安装相同的游戏",
+ "Not in the Catalog. If you trust it, add it with its link.": "不在“目录”中。如果你信任它，请用它的链接添加。",
+ "Off: the newest version of each. On an older version, updates wait until you go to the newest.": "关闭：每个都用最新版本。使用旧版本时，更新会等到你换到最新版本。",
+ "Open List…": "打开列表…",
+ "Pick the recomps to install. They go in {dir}, one after the other.": "选择要安装的 recomp。它们会依次装到 {dir}。",
+ "Save List": "保存列表",
+ "A small file with the recomps you have installed and their versions, to pick from on the other PC. Your saves and settings aren't in it.": "一个小文件，包含你已安装的 recomp 及其版本，可在另一台电脑上从中选择。其中没有你的存档和设置。",
+ "That file isn't a list of recomps.": "该文件不是 recomp 列表。",
+ "The Versions in the List": "列表中的版本",
+ "Your Recomps as a List": "把你的 recomp 存成列表",
+ "{version} isn't available here, so you get the newest one.": "{version} 在这里不可用，因此会安装最新版本。"
 }
