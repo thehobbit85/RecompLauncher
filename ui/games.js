@@ -559,9 +559,9 @@ const SAVE_CMDS = new Set(['saves_check', 'saves_pick', 'saves_play_without_clou
 // Customize's pictures: each game of a pack has its own, kept under its full id. Not among GAME_CMDS,
 // as a recomp that is one game in several editions has one set, under the recomp's id.
 const ART_CMDS = new Set(['art_open', 'art_source', 'art_save']);
-// The id a game's own pictures are kept under: the game's. One in several editions has one set for
-// all of them, under its first entry (own_pics in lib.rs reads it there): its page goes by the
-// edition played, and changing the edition would leave its pictures behind.
+// The id a game's own pictures, name and description are kept under: the game's. One in several
+// editions has one set for all of them, under its first entry (own_pics and own_name in lib.rs read
+// it there): its page goes by the edition played, and changing the edition would leave them behind.
 function artId(id) {
   const s = subOf(id);
   return s && s.game.lead ? s.rid + GAME_SEP + s.game.lead : id;

@@ -1049,7 +1049,7 @@ function usualArt(a, k) {
 // The name the player gave a game themselves (Rename), for this version or every one, or ''.
 function ownName(a, id) {
   const names = (S.settings.ui || {}).names || {}, gk = gameKey(a);
-  return names[id] || (gk && names[gk]) || '';
+  return names[artId(id)] || (gk && names[gk]) || '';
 }
 // A recomp's own name, whatever Show Game Names put in its place (applyCover keeps that in
 // _name). A name the player gave it still wins.
@@ -2394,7 +2394,7 @@ function devShotView(id, i) {
   draw(m);
 }
 // The player's own words about a game (Customize, Info): on its page, above everything about it.
-const ownAbout = (id) => { const ab = (S.settings.ui || {}).abouts || {}; return String(ab[id] || ab[gameKey(byId(id))] || '').trim(); };
+const ownAbout = (id) => { const ab = (S.settings.ui || {}).abouts || {}; return String(ab[artId(id)] || ab[gameKey(byId(id))] || '').trim(); };
 function ownAboutCard(id) {
   const txt = ownAbout(id);
   if (!txt) return '';

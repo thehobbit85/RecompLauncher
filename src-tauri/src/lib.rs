@@ -3807,13 +3807,16 @@ async fn shown_name(st: &App, id: &str, g: &Installed) -> String {
     }
 }
 
-/// The name the player gave a game (Rename), kept under the id its page goes by. A recomp that is one
-/// game in several editions has one page, so its name is the recomp's, whichever edition is asked for
-/// (as own_pics).
+/// The name the player gave a game (Rename), kept under the same id as its pictures (own_pics): the
+/// recomp's when that is one game in several editions, else the game's, under its first edition.
 fn own_name(st: &App, id: &str, pk: Option<&GamePick>) -> Option<String> {
-    let id = pk.filter(|p| !games::is_pack(&p.all)).map_or(id, |p| p.recomp.as_str());
+    let kept = match pk {
+        Some(p) if games::is_pack(&p.all) => games::full(&p.recomp, games::lead(&p.game)),
+        Some(p) => p.recomp.clone(),
+        None => id.to_string(),
+    };
     let l = st.lib.lock().unwrap();
-    let name = l.settings.ui.get("names")?.get(id)?.as_str()?.trim();
+    let name = l.settings.ui.get("names")?.get(&kept)?.as_str()?.trim();
     (!name.is_empty()).then(|| name.to_string())
 }
 
@@ -19150,6 +19153,12 @@ mod tests {
     async fn a_packs_game_goes_by_its_own_name_not_the_packs() {
         assert_eq!(names_shown("pack-own-name", TWO_GAMES, "g--one").await, ["My One", "My One"], "renamed");
         assert_eq!(names_shown("pack-game-name", TWO_GAMES, "g--two").await, ["Two", "Two"], "not renamed");
+    }
+
+    #[tokio::test]
+    async fn a_packs_game_goes_by_one_name_in_every_edition() {
+        let games = format!(r#"{TWO_EDITIONS}, {{ "id": "two", "name": "Two" }}"#);
+        assert_eq!(names_shown("pack-edition-name", &games, "g--oneps").await, ["My One", "My One"]);
     }
 
     #[test]

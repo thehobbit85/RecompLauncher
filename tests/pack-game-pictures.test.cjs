@@ -1,6 +1,6 @@
-// The player's own pictures for one game of a pack (Customize): the game wears them, not the pack and
-// not the pack's other games. games.js, the picture rules of app.js and customize.js run as they are,
-// over a stand-in for the core that keeps pictures as art.rs does.
+// The player's own pictures, name and description for one game of a pack (Customize): the game wears
+// them, not the pack and not the pack's other games. games.js, the picture rules of app.js and
+// customize.js run as they are, over a stand-in for the core that keeps pictures as art.rs does.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,25 +24,42 @@ function start({ packPics = {}, arts = {}, games = THREE, editions = {} } = {}) 
   const installed = { pack: { id: 'pack', name: 'Pack', path: '/games/pack', ...packPics } };
   const asked = [];
   const core = {
+    art_open: () => null,
     // Back to the usual picture. The answer is the installed game, or the kept pictures alone.
     art_save({ id, kind }) {
       delete (installed[id] || arts[id] || {})[`${kind}_file`];
       return installed[id] ? { ...installed[id] } : { ...arts[id], art_only: true };
     },
   };
+  let press = null;
+  const parts = {}, part = () => ({ dataset: {}, classList: { add() {}, toggle() {} }, addEventListener(type, f) { this[type] = f; }, focus() {}, value: '', innerHTML: '' });
   const ids = new Map([['pack', { id: 'pack', name: 'Pack', games }]]);
   const c = vm.createContext({
     S: { library: { pack: { ...installed.pack } }, gameSets: { pack: { games, editions } }, arts: structuredClone(arts), os: 'windows', settings: { ui: {} } },
     T: { core: { invoke: async (cmd, args) => { asked.push([cmd, args.id]); return core[cmd](args); } } },
     window: {}, ids, index: () => ({ ids }), verGroup: () => null, t: (s) => s, N_: (s) => s,
+    // Customize's window: its parts by selector, and its buttons' handler.
+    tf: (s) => s, esc: (s) => s, XMARK: '', addEventListener() {}, MutationObserver: class { observe() {} }, document: {}, toast() {}, render() {}, fail: (e) => { throw e; },
+    modal: (html, f) => { press = f; return part(); }, $: (sel) => (sel === '#cz-stage' ? null : (parts[sel] = parts[sel] || part())), $$: () => [],
+    saveUi: async (u) => { Object.assign(c.S.settings.ui, u); },
   });
-  vm.runInContext([line('invoke'), read('games.js'), between('// The pictures Customize changes', 'const byId = '), line('byId'), between('function isPackPage(', 'const PICK_ICON'), read('customize.js')].join('\n'), c);
+  vm.runInContext([line('invoke'), read('games.js'), between('// The pictures Customize changes', 'const byId = '), line('byId'), line('libApp'), between('function isPackPage(', 'const PICK_ICON'), line('ownAbout'), read('customize.js')].join('\n'), c);
   vm.runInContext('addGameApps(ids); expandLib();', c);
   const run = (code) => vm.runInContext(code, c);
+  const click = (x, k) => press({ dataset: { x, k } }, () => {});
   return {
     asked, S: c.S, clear: (id, kind) => c.window.ownArt.clear(id, kind),
     cover: (id) => run(`byId('${id}').cover`), collage: () => [...run("packWall(byId('pack'))")], library: () => run('libRecs().map((g) => g.id).join()'),
     sentTo: (cmd, id) => run(`gameArgs('${cmd}', { id: '${id}' }).id`),
+    name: (id) => run(`byId('${id}').name`), about: (id) => run(`ownAbout('${id}')`),
+    // The Info tab of Customize for a game: what it opens with. `type` fills it in and saves.
+    async info(id) { await c.window.customizeModal(id); await click('tab', 'name'); return parts['#cz-body'].innerHTML; },
+    async type(id, name, about) {
+      await this.info(id);
+      for (const [sel, value] of [['#cz-n', name], ['#cz-d', about]]) { parts[sel].value = value; parts[sel].input(); }
+      await click('save');
+    },
+    play(edition) { c.S.gameSets.pack.editions = { one: edition }; run('addGameApps(ids); expandLib();'); },
   };
 }
 const MINE = { cover_file: '/covers/mine.jpg' };
@@ -112,4 +129,27 @@ test('and leaves the pack\'s own picture alone', async () => {
   await x.clear('pack--two', 'cover');
   assert.deepEqual(x.asked, [['art_save', 'pack--two']]);
   assert.equal(x.cover('pack'), 'local:/covers/mine.jpg');
+});
+
+test('a name and description typed for a pack\'s game stay when another edition is played', async () => {
+  const x = start({ games: IN_EDITIONS, editions: { one: 'oneps' } });
+  await x.type('pack--oneps', 'My One', 'The one I finished.');
+  assert.deepEqual([x.name('pack--oneps'), x.about('pack--oneps')], ['My One', 'The one I finished.']);
+  x.play('one');
+  assert.deepEqual([x.name('pack--one'), x.about('pack--one')], ['My One', 'The one I finished.']);
+});
+
+test('and Customize opens with them in every edition', async () => {
+  const x = start({ games: IN_EDITIONS, editions: { one: 'one' } });
+  await x.type('pack--one', 'My One', 'The one I finished.');
+  x.play('oneps');
+  const info = await x.info('pack--oneps');
+  assert.match(info, /value="My One"/);
+  assert.match(info, />The one I finished\.<\/textarea>/);
+});
+
+test('the pack and its other games keep their own name', async () => {
+  const x = start({ games: IN_EDITIONS, editions: { one: 'oneps' } });
+  await x.type('pack--oneps', 'My One', '');
+  assert.deepEqual([x.name('pack'), x.name('pack--two')], ['Pack', 'Game two']);
 });
