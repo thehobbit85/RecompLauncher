@@ -5,7 +5,7 @@
 //! once for everyone and keeps working past GitHub's rate limit.
 
 use crate::assets::Asset;
-use crate::Error;
+use crate::{str_of, Error};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -502,13 +502,56 @@ pub fn with_mine(dir: &Path, mut cat: Value) -> Value {
         cat["apps"] = Value::Array(vec![]);
     }
     let apps = cat["apps"].as_array_mut().unwrap();
+    let mut added = vec![];
     for e in list {
-        let id = e.get("id").and_then(Value::as_str).unwrap_or("");
-        if !apps.iter().any(|a| a.get("id").and_then(Value::as_str) == Some(id)) {
+        let id = str_of(&e, "id").to_string();
+        if !apps.iter().any(|a| str_of(a, "id") == id) {
             apps.push(e);
+            added.push(id);
         }
     }
+    for id in added {
+        join_versions(&mut cat, &id);
+    }
     with_known_project_status(dir, cat)
+}
+
+/// A recomp the player added is one more version of its game: it joins the versions of the recomps
+/// with the same game on the same console. The list names no versions for a game with one recomp,
+/// so that one and the player's become its first two.
+fn join_versions(cat: &mut Value, id: &str) {
+    let apps = cat["apps"].as_array().unwrap();
+    let Some(mine) = apps.iter().find(|a| str_of(a, "id") == id && str_of(a, "title").is_empty()) else { return };
+    let (game, origin) = (crate::ghinfo::norm(str_of(mine, "game")), str_of(mine, "origin"));
+    if game.is_empty() {
+        return;
+    }
+    let same = |a: &&Value| str_of(a, "id") != id && (origin.is_empty() || str_of(a, "origin") == origin) && crate::ghinfo::norm(str_of(a, "game")) == game;
+    let others: Vec<&Value> = apps.iter().filter(same).collect();
+    let Some(other) = others.iter().find(|a| !str_of(a, "title").is_empty()).or(others.first()) else { return };
+    // The player named no console and the game is on several: which one it is, nobody said.
+    if others.iter().any(|a| str_of(a, "origin") != str_of(other, "origin")) {
+        return;
+    }
+    let (first, name) = (str_of(other, "id").to_string(), str_of(other, "game").to_string());
+    let title = match str_of(other, "title") {
+        "" => format!("mine-{first}"),
+        listed => listed.to_string(),
+    };
+    for a in cat["apps"].as_array_mut().unwrap() {
+        if [first.as_str(), id].contains(&str_of(a, "id")) {
+            a["title"] = Value::String(title.clone());
+        }
+    }
+    if !cat["titles"].is_array() {
+        cat["titles"] = Value::Array(vec![]);
+    }
+    let titles = cat["titles"].as_array_mut().unwrap();
+    let known = titles.iter_mut().find(|t| str_of(t, "id") == title).and_then(|t| t["pc"].as_array_mut());
+    match known {
+        Some(versions) => versions.push(id.into()),
+        None => titles.push(serde_json::json!({ "id": title, "name": name, "pc": [first, id] })),
+    }
 }
 
 /// owner/repo from a GitHub link (or "owner/repo" itself), or gitlab:group/project from a GitLab
@@ -2685,6 +2728,75 @@ mod slow_list_tests {
         assert_eq!(b.unwrap().data["apps"].as_array().map(Vec::len), Some(500));
         assert_eq!(asked.load(Ordering::SeqCst), 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod added_version_tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The list with the recomps the player added.
+    fn joined(name: &str, list: Value, added: Value) -> Value {
+        let dir = std::env::temp_dir().join(format!("recomp-added-version-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        save_mine(&dir, added.as_array().unwrap()).unwrap();
+        let cat = with_mine(&dir, list);
+        std::fs::remove_dir_all(&dir).unwrap();
+        cat
+    }
+
+    fn title_of<'a>(cat: &'a Value, id: &str) -> &'a str {
+        str_of(app_in_list(cat, id).unwrap(), "title")
+    }
+
+    #[test]
+    fn an_added_recomp_joins_its_games_versions() {
+        let list = json!({
+            "apps": [{ "id": "a", "game": "Sky Racer: Turbo", "origin": "n64", "title": "sky" }, { "id": "b", "game": "Sky Racer: Turbo", "origin": "n64", "title": "sky" }],
+            "titles": [{ "id": "sky", "name": "Sky Racer: Turbo", "pick": "pc:b", "pc": ["a", "b"] }],
+        });
+        let cat = joined("joins", list, json!([{ "id": "mine", "game": "sky racer turbo", "origin": "n64" }]));
+        assert_eq!(title_of(&cat, "mine"), "sky");
+        assert_eq!(cat["titles"], json!([{ "id": "sky", "name": "Sky Racer: Turbo", "pick": "pc:b", "pc": ["a", "b", "mine"] }]));
+    }
+
+    #[test]
+    fn an_added_recomp_and_its_games_only_other_one_are_two_versions() {
+        let cat = joined("only-other", json!({ "apps": [{ "id": "a", "game": "Sky Racer", "origin": "n64" }] }), json!([{ "id": "mine", "game": "Sky Racer", "origin": "n64" }]));
+        assert_eq!(title_of(&cat, "mine"), title_of(&cat, "a"));
+        assert_eq!(cat["titles"][0]["id"], title_of(&cat, "a"));
+        assert_eq!(cat["titles"][0]["pc"], json!(["a", "mine"]));
+    }
+
+    #[test]
+    fn two_added_recomps_of_a_game_are_two_versions() {
+        let cat = joined("two", json!({ "apps": [] }), json!([{ "id": "one", "game": "Sky Racer" }, { "id": "two", "game": "Sky Racer" }]));
+        assert_eq!(title_of(&cat, "one"), title_of(&cat, "two"));
+        assert_eq!(cat["titles"].as_array().map(Vec::len), Some(1));
+    }
+
+    #[test]
+    fn the_same_game_on_another_console_isnt_joined() {
+        let list = json!({ "apps": [{ "id": "a", "game": "Sky Racer", "origin": "n64" }] });
+        let cat = joined("console", list, json!([{ "id": "mine", "game": "Sky Racer", "origin": "ps2" }]));
+        assert_eq!(title_of(&cat, "mine"), "");
+        assert!(cat.get("titles").is_none());
+    }
+
+    #[test]
+    fn without_a_console_it_joins_only_a_game_on_one() {
+        let one = json!({ "id": "a", "game": "Sky Racer", "origin": "n64", "title": "sky" });
+        let other = json!({ "id": "b", "game": "Sky Racer", "origin": "ps2", "title": "sky-2" });
+        let mine = json!([{ "id": "mine", "game": "Sky Racer", "origin": "" }]);
+        assert_eq!(title_of(&joined("one-console", json!({ "apps": [one] }), mine.clone()), "mine"), "sky");
+        assert_eq!(title_of(&joined("two-consoles", json!({ "apps": [one, other] }), mine), "mine"), "");
+    }
+
+    #[test]
+    fn an_added_recomp_without_a_game_stays_on_its_own() {
+        let cat = joined("no-game", json!({ "apps": [{ "id": "a", "name": "A" }] }), json!([{ "id": "mine", "name": "Mine" }]));
+        assert_eq!(title_of(&cat, "mine"), "");
     }
 }
 
