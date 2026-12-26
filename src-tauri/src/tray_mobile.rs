@@ -9,8 +9,11 @@ pub fn quit_launcher(app: AppHandle) {
     app.exit(0);
 }
 
+/// The window's translations for the notifications, keyed by the English.
 #[tauri::command(async)]
-pub fn tray_words(_app: AppHandle, _words: HashMap<String, String>) {}
+pub fn tray_words(_app: AppHandle, words: HashMap<String, String>) {
+    crate::words::set(words);
+}
 
 pub fn refresh(_app: &AppHandle) {}
 

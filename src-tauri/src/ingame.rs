@@ -5,6 +5,7 @@
 #[cfg(mobile)]
 #[allow(unused_imports)]
 use crate::mobile::*;
+use crate::words::{filled, word};
 use crate::{App, Error};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -259,9 +260,9 @@ pub fn take_screenshot(app: &AppHandle) {
                     crate::looks::note_shot(&st.dir, &id, file);
                 }
                 let _ = app2.emit("screenshot", serde_json::json!({"id": id, "file": file}));
-                notify(&app2, "Screenshot saved", &format!("In {name}'s gallery"));
+                notify(&app2, &word("Screenshot saved"), &filled("In {name}'s gallery", &[("name", &name)]));
             }
-            Err(e) => notify(&app2, "Screenshot didn't work", &e.to_string()),
+            Err(e) => notify(&app2, &word("Screenshot didn't work"), &word(&e.to_string())),
         }
         if overlay_up {
             show_overlay(&app2);

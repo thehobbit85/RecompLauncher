@@ -118,7 +118,7 @@ async fn act(app: AppHandle, p: Push) {
                 let ver = v.get("version").and_then(Value::as_str).unwrap_or("").to_string();
                 let hidden = app.get_webview_window("main").map(|w| !w.is_visible().unwrap_or(true)).unwrap_or(true);
                 if hidden {
-                    crate::ingame::notify(&app, &format!("RecompLauncher {ver} is out"), "Open RecompLauncher to update.");
+                    crate::say_launcher_is_out(&app, &ver);
                 }
                 let _ = app.emit("launcher-update", v);
             }

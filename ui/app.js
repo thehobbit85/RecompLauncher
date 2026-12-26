@@ -13396,7 +13396,25 @@ T.event.listen('bigpicture', () => { if (window.startTV && !document.body.classL
 T.event.listen('followed', () => { if (S.view === 'home') render(true); });
 // The icon by the clock: its menu in the launcher's language, and where its items go.
 const TRAY_WORDS = [N_('Open RecompLauncher'), N_('Playing'), N_('Library'), N_('Catalog'), N_('Screenshots'), N_('Settings'), N_('Big Picture mode'), N_('Quit RecompLauncher'), N_('RecompLauncher is still running'), N_('It\'s by the clock. Right-click its icon to quit.')];
-const trayWords = () => invoke('tray_words', { words: Object.fromEntries(TRAY_WORDS.map((k) => [k, t(k)])) }).catch(() => {});
+// What the core says in a notification, where no page can translate it.
+const NOTICE_WORDS = [
+  N_('Installing {name}'), N_('Sent from recomplauncher.com.'),
+  N_('{name} is out'), N_('A game you saved can be installed now. It\'s in your Library.'), N_('Open RecompLauncher to update.'),
+  N_('New from {name}'), N_('{name} is out.'),
+  N_('New recomp for a game you own'), N_('{name} is out, and you already have {game}.'),
+  N_('New recomps for games you own: {n}'), N_('{name} and more are out.'),
+  N_('Quick menu'), N_('Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play.'),
+  N_('Screenshot saved'), N_('In {name}\'s gallery'), N_('Screenshot didn\'t work'),
+  N_('Getting the shader ready'), N_('Once, for the shader you picked. The game starts in a moment.'), N_('The shader is off this time'),
+  N_('{name} is still setting up ({pct}%). RecompLauncher keeps going in the tray.'),
+  N_('Recomps still setting up: {n}. RecompLauncher keeps going in the tray.'),
+  // The core's own reasons a screenshot or a shader didn't work: their English is in the core.
+  'No screen to capture.', 'Screenshots come to Linux in a later build.', 'In-game screenshot capture is not available on Mac yet.',
+  'This game doesn\'t work with shaders.',
+  'The game\'s folder has its own ReShade settings, so the launcher\'s shader is off. Take ReShade out of the folder to use shaders.',
+  'Shaders on Linux use vkBasalt. Install it from your distro\'s packages (it\'s usually called vkbasalt), then start the game again.',
+];
+const trayWords = () => invoke('tray_words', { words: Object.fromEntries(TRAY_WORDS.concat(NOTICE_WORDS).map((k) => [k, t(k)])) }).catch(() => {});
 T.event.listen('tray', ({ payload: p }) => {
   const tv = document.body.classList.contains('tv-on');
   if (p === 'bp') { if (!tv && window.enterTV) window.enterTV(); return; }
