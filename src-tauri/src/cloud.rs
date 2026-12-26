@@ -172,7 +172,7 @@ fn forget(app: &AppHandle) {
 }
 
 /// Cloud saves paused on the site (it answered 423), or not reachable for them (403, a block in
-/// front of the site): no more uploads until the launcher starts again, and saves stay on this PC.
+/// front of the site): no more uploads until it answers for saves again, and saves stay on this PC.
 static PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub(crate) fn paused() -> bool {
     PAUSED.load(std::sync::atomic::Ordering::Relaxed)
@@ -285,11 +285,25 @@ fn unreadable(asked: &str, why: &str) -> Error {
 /// `asked`: the address the request was gated by (net.rs).
 async fn answer(app: &AppHandle, r: reqwest::Response, asked: &str) -> Res<Value> {
     let signed_out = r.status().as_u16() == 401;
+    let was_paused = paused();
     let said = read_answer(r, asked).await;
+    // Not paused any more: the copies that waited meanwhile go up.
+    if was_paused && !paused() {
+        retry_pending_later(app);
+    }
     if signed_out {
         forget(app);
     }
     said
+}
+
+/// What an answer says about cloud saves being paused: they are (423, or a call for them stopped
+/// before the site), they aren't (the site did what a call for them asked), or nothing.
+fn says_paused(code: u16, cloud: bool, done: bool) -> Option<bool> {
+    if code == 423 || (code == 403 && cloud) {
+        return Some(true);
+    }
+    (cloud && done).then_some(false)
 }
 
 /// What the site said, or why it's no use. A success that isn't a JSON object, or was cut off, is
@@ -307,13 +321,15 @@ async fn read_answer(r: reqwest::Response, asked: &str) -> Res<Value> {
     };
     let v = read.as_ref().unwrap_or(&Value::Null);
     let said = v.get("error").and_then(Value::as_str).map(str::trim).filter(|w| !w.is_empty() && w.len() <= 300).map(String::from);
+    let done = code < 400 && read.is_ok() && v.get("ok") != Some(&Value::Bool(false));
+    if let Some(paused) = says_paused(code, cloud, done) {
+        PAUSED.store(paused, std::sync::atomic::Ordering::Relaxed);
+    }
     if code == 423 {
-        PAUSED.store(true, std::sync::atomic::Ordering::Relaxed);
         return Err(Error::Msg(said.unwrap_or_else(|| PAUSED_TEXT.into())));
     }
     // Cloud saves blocked before the site (Cloudflare): not a sign-in problem.
     if code == 403 && cloud {
-        PAUSED.store(true, std::sync::atomic::Ordering::Relaxed);
         return Err(Error::Msg(said.unwrap_or_else(|| "Cloud saves aren't available right now. Your saves on this PC are safe.".into())));
     }
     if code == 401 {
@@ -1440,7 +1456,7 @@ pub async fn upload_pending(app: &AppHandle) {
             }
             match upload(app, &id, &name).await {
                 Ok(()) => {}
-                // Paused on the site: the rest wait for the next start.
+                // Paused on the site: the rest wait until it answers for saves again.
                 Err(_) if paused() => break,
                 // Full: none of them go until there's room.
                 Err(e) if is_full(&e) => break,
@@ -2970,6 +2986,22 @@ mod account_tests {
             read_answer(r, &asked).await
         });
         (said, asked)
+    }
+
+    #[test]
+    fn cloud_saves_are_paused_until_the_site_answers_for_them_again() {
+        assert_eq!(says_paused(423, true, false), Some(true));
+        assert_eq!(says_paused(403, true, false), Some(true), "blocked in front of the site");
+        assert_eq!(says_paused(200, true, true), Some(false));
+    }
+
+    #[test]
+    fn an_answer_about_something_else_leaves_a_pause_as_it_is() {
+        assert_eq!(says_paused(200, false, true), None);
+        assert_eq!(says_paused(403, false, false), None);
+        // For saves, but no use: a page instead of the answer, the site having trouble.
+        assert_eq!(says_paused(200, true, false), None);
+        assert_eq!(says_paused(503, true, false), None);
     }
 
     #[test]
