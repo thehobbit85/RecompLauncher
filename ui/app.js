@@ -9645,7 +9645,8 @@ function askData() {
 }
 window.askData = askData;
 
-async function playGame(id, program) {
+// `clean`: this start only, without the player's Look and launch options (Try a Clean Start).
+async function playGame(id, program, clean) {
   // Its files are being deleted: starting it now would fail halfway.
   if (S.uninstalling.has(parentId(id))) return;
   if (S.missing && S.missing.has(parentId(id))) return missingModal(parentId(id));
@@ -9660,11 +9661,11 @@ async function playGame(id, program) {
   try {
     // New setup options its project added: asked first, so Not now can still play right away.
     if (await askNewOpts(id)) return;
-    await playGame2(id, program);
+    await playGame2(id, program, clean);
   } finally { STARTING.delete(id); }
 }
 window.playGame = playGame;
-async function playGame2(id, program) {
+async function playGame2(id, program, clean) {
   // A look just picked in TV mode is saved before the game starts with it.
   if (window.tvFlushLooks) await window.tvFlushLooks();
   // Cloud saves: asked once per game, and a newer save from another PC put in place first.
@@ -9672,7 +9673,7 @@ async function playGame2(id, program) {
   const other = [...S.running].find((x) => x !== id && parentId(x) !== parentId(id) && !subOf(x));
   const go2 = async (replace) => {
     try {
-      await invoke('play', { id, replace, bigPicture: document.body.classList.contains('tv-on'), program: program || null });
+      await invoke('play', { id, replace, bigPicture: document.body.classList.contains('tv-on'), program: program || null, clean: !!clean });
       // Android doesn't say when the game closes: the launcher coming back is the end (more.js).
       if (S.os === 'android' && window.droidPlayed) window.droidPlayed(id);
     } catch (err) {
@@ -11694,7 +11695,7 @@ const TS_FIX = {
   files: [N_('Open Its Folder'), (id) => invoke('open_folder', { id })],
   dxruntime: [N_('Get It'), () => invoke('open_url', { url: 'https://www.microsoft.com/en-us/download/details.aspx?id=35' })],
   lookroute: [N_('Try Both Ways'), async (id) => { await invoke('look_reset_route', { id }); toast(t('Done. Press Play to try the Look again.')); }],
-  clean: [N_('Try a Clean Start'), async (id) => { await invoke('clean_start_next', { id }); playGame(id); }],
+  clean: [N_('Try a Clean Start'), (id) => playGame(id, null, true)],
 };
 // What Troubleshoot can say (from troubleshoot in lib.rs), so they get translated.
 const TS_TEXT = [
