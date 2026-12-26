@@ -60,8 +60,9 @@ fn game_in(dir: &Path, raw: Option<&Value>, name: &str) -> String {
 
 /// The manifest in today's SDK, for the developer to copy into their release: `game` (and its
 /// `update`) as the inputs `game` and `update`, first in the list, `{game}` written as
-/// `{input:game}`, and what's ignored now left out (`prepare.version`, `prepare.timeout`,
-/// `requires`, `min`). None when it's in today's SDK already.
+/// `{input:game}`, shared Switch keys as the pick they're read as (inputs::read), and what's
+/// ignored now left out (`prepare.version`, `prepare.timeout`, `requires`, `min`). None when it's
+/// in today's SDK already.
 pub fn converted(raw: &Value) -> Option<Value> {
     let mut v = raw.clone();
     let o = v.as_object_mut()?;
@@ -73,6 +74,12 @@ pub fn converted(raw: &Value) -> Option<Value> {
         for k in ["version", "timeout"] {
             changed |= pr.remove(k).is_some();
         }
+    }
+    let inputs = o.get_mut("inputs").and_then(Value::as_array_mut).into_iter().flatten();
+    for i in inputs.filter(|i| old_key(i)).filter_map(Value::as_object_mut) {
+        i.remove("shared");
+        i.entry("formats").or_insert(serde_json::json!([{ "type": "file", "extensions": ["keys"] }]));
+        changed = true;
     }
     let Some(game) = o.remove("game") else { return changed.then_some(v) };
     let g: profile::GameCopy = serde_json::from_value(game).ok()?;
@@ -89,6 +96,20 @@ pub fn converted(raw: &Value) -> Option<Value> {
     }
     o.insert("inputs".into(), Value::Array(list));
     Some(v)
+}
+
+/// Whether an input is an older file's shared Switch key.
+fn old_key(input: &Value) -> bool {
+    input["role"] == "key" && crate::inputs::SWITCH_KEYS.iter().any(|k| input["shared"] == *k)
+}
+
+/// The launcher still reads those, so only the schema and the website's check would say it.
+fn old_keys_item(v: &Value) -> Option<Item> {
+    v.get("inputs")?.as_array()?.iter().find(|i| old_key(i))?;
+    Some(warn(
+        "Shared Switch keys are an older form",
+        "The launcher reads them as a .keys file the player picks for this game, but the format's schema no longer accepts the line. Leave out \"shared\" and say which file it takes: \"formats\": [{\"type\": \"file\", \"extensions\": [\"keys\"]}]. Your file in today's format is below: use it in your next release.",
+    ))
 }
 
 /// An input as a developer writes it: what isn't its default left out.
@@ -378,6 +399,7 @@ pub fn dev_check(st: State<'_, App>, id: String) -> Res<Report> {
                     if v.get("game").is_some() {
                         items.push(warn("\"game\" is read as the input \"game\"", "Named inputs are the one way to ask for files now, with every option game had, and RecompLauncher 1.0 stops reading game. Your file in today's format is below: use it in your next release."));
                     }
+                    items.extend(old_keys_item(&v));
                     if let Some(o) = v.as_object() {
                         let unknown: Vec<&String> = o.keys().filter(|k| !TOP_KEYS.contains(&k.as_str()) && !IGNORED_KEYS.contains(&k.as_str())).collect();
                         let old: Vec<&String> = o.keys().filter(|k| IGNORED_KEYS.contains(&k.as_str())).collect();
@@ -1388,6 +1410,30 @@ mod tests {
         assert!(crate::inputs::validate(&p).is_ok());
         // Already in today's SDK: nothing to suggest.
         assert!(super::converted(&serde_json::json!({ "format": 1, "start": { "program": ["g"] } })).is_none());
+    }
+
+    // A file asking for a Switch's prod.keys, and for the Wii U key, which is still shared.
+    fn asks_for_keys(prod: Value) -> Value {
+        let wiiu = serde_json::json!({ "id": "wiiu", "label": "Wii U common key", "role": "key", "shared": "wiiu.common-key" });
+        serde_json::json!({ "format": 1, "inputs": [prod, wiiu] })
+    }
+
+    #[test]
+    fn shared_switch_keys_are_an_older_form_and_a_key_input_is_not() {
+        let old = asks_for_keys(serde_json::json!({ "id": "prod", "label": "prod.keys", "role": "key", "shared": "switch.prod-keys" }));
+        let item = super::old_keys_item(&old).unwrap();
+        assert_eq!((item.level, item.text.as_str()), ("warn", "Shared Switch keys are an older form"));
+        let now = asks_for_keys(serde_json::json!({ "id": "prod", "label": "prod.keys", "role": "key", "formats": [{ "type": "file", "extensions": ["keys"] }] }));
+        assert!(super::old_keys_item(&now).is_none());
+    }
+
+    #[test]
+    fn shared_switch_keys_are_converted_to_a_key_input() {
+        let old = asks_for_keys(serde_json::json!({ "id": "prod", "label": "prod.keys", "role": "key", "shared": "switch.prod-keys" }));
+        let v = super::converted(&old).unwrap();
+        assert_eq!(v["inputs"][0], serde_json::json!({ "id": "prod", "label": "prod.keys", "role": "key", "formats": [{ "type": "file", "extensions": ["keys"] }] }));
+        assert_eq!(v["inputs"][1], old["inputs"][1]);
+        assert!(super::converted(&v).is_none());
     }
 
     use super::*;

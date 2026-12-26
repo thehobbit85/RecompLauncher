@@ -170,7 +170,7 @@
  "Still building…": "Всё ещё идёт сборка…",
  "This game still needs your files, so they stay.": "Этой игре всё ещё нужны ваши файлы, поэтому они остаются.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "Шаг настройки этой игры — программа для Windows, и для работы на Linux ей нужен Proton. В разделе Настройки → Общие → GE-Proton он ставится одним нажатием, затем настройте игру заново.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "Ваш файл, где game перенесён в inputs, а то, что лаунчер теперь пропускает, убрано. Используйте его в следующем релизе.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "Ваш файл, где устаревшие части изменены или убраны. Используйте его в следующем релизе.",
  "Back up your saves": "Резервная копия сохранений",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "Храните копии сохранений в аккаунте RecompStore и продолжайте играть на любом компьютере",
  "Backdrop": "Фон",

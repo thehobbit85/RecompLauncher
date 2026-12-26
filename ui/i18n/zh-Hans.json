@@ -170,7 +170,7 @@
  "Still building…": "仍在构建…",
  "This game still needs your files, so they stay.": "此游戏仍需要你的文件，所以保留它们。",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "此游戏的配置步骤是 Windows 程序，在 Linux 上需要 Proton 才能运行。在“设置”→“常规”→“GE-Proton”中按一下即可安装，然后重新配置游戏。",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "你的文件：game 已移到 inputs 中，并去掉了启动器现在忽略的内容。请在下一个版本中使用它。",
+ "Your file with its older parts changed or left out. Use it in your next release.": "你的文件：旧的写法已改为新的，或已去掉。请在下一个版本中使用它。",
  "Back up your saves": "备份你的存档",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "将存档备份到 RecompStore 账户，在任何电脑上继续游玩",
  "Backdrop": "背景",

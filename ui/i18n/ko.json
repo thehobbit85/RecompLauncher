@@ -170,7 +170,7 @@
  "Still building…": "아직 빌드 중…",
  "This game still needs your files, so they stay.": "이 게임은 아직 파일이 필요하므로 그대로 둡니다.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "이 게임의 설정 단계는 Windows 프로그램이라서 Linux에서 실행하려면 Proton이 필요합니다. 설정 → 일반 → GE-Proton에서 한 번만 누르면 설치되니, 그다음 게임을 다시 설정하세요.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "game을 inputs로 옮기고 런처가 이제 무시하는 항목을 뺀 파일입니다. 다음 릴리스에 사용하세요.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "예전 방식의 부분을 바꾸거나 뺀 파일입니다. 다음 릴리스에 사용하세요.",
  "Back up your saves": "저장 데이터 백업",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "저장 데이터를 RecompStore 계정에 백업하고 어느 PC에서나 이어서 플레이하세요",
  "Backdrop": "배경",

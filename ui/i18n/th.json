@@ -170,7 +170,7 @@
  "Still building…": "ยังคงสร้างอยู่…",
  "This game still needs your files, so they stay.": "เกมนี้ยังต้องใช้ไฟล์ของคุณ จึงเก็บไฟล์ไว้",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "ขั้นตอนการตั้งค่าของเกมนี้เป็นโปรแกรม Windows และต้องใช้ Proton เพื่อทำงานบน Linux ไปที่ การตั้งค่า → ทั่วไป → GE-Proton เพื่อติดตั้งได้ในกดเดียว แล้วตั้งค่าเกมอีกครั้ง",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "ไฟล์ของคุณที่ย้าย game ไปไว้ใน inputs และตัดสิ่งที่ launcher ไม่ใช้แล้วออก ใช้ในรีลีสถัดไปของคุณ",
+ "Your file with its older parts changed or left out. Use it in your next release.": "ไฟล์ของคุณที่เปลี่ยนหรือตัดส่วนที่เป็นแบบเก่าออกแล้ว ใช้ในรีลีสถัดไปของคุณ",
  "Back up your saves": "สำรองเซฟของคุณ",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "สำรองเซฟของคุณไว้ในบัญชี RecompStore แล้วเล่นต่อได้บนพีซีทุกเครื่อง",
  "Backdrop": "พื้นหลัง",

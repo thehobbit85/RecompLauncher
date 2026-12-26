@@ -170,7 +170,7 @@
  "Still building…": "Compilazione ancora in corso…",
  "This game still needs your files, so they stay.": "Questo gioco ha ancora bisogno dei tuoi file, quindi restano.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "La fase di configurazione di questo gioco è un programma Windows e serve Proton per eseguirla su Linux. Impostazioni → Generale → GE-Proton lo installa con un solo pulsante, poi configura di nuovo il gioco.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "Il tuo file con game spostato in inputs e senza ciò che il launcher ora ignora. Usalo nella tua prossima release.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "Il tuo file con le parti vecchie modificate o tolte. Usalo nella tua prossima release.",
  "Back up your saves": "Fai il backup dei salvataggi",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "Fai il backup dei salvataggi su un account RecompStore e continua a giocare con quelli su qualsiasi PC",
  "Backdrop": "Sfondo",
