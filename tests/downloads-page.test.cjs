@@ -137,7 +137,7 @@ function desktopPage(hist, library, more = {}) {
     pct: () => 0, DOWN: '', dlLine: (id) => `line of ${id}`, dlTarget: () => 'Update to v2', buildLine: () => 'Building the game · 3%', buildPct: () => 3,
     updateBuildDue: (id) => (more.due || []).includes(id),
   });
-  const consts = ['INFO_I', 'BUILT_I', 'BUILT_TIP', 'OPEN_I', 'CHEV_D', 'XS', 'when', 'clockOf', 'canPause'].map(topConst).join('\n');
+  const consts = ['INFO_I', 'BUILT_I', 'BUILT_TIP', 'OPEN_I', 'CHEV_D', 'XS', 'when', 'clockOf', 'canPause', 'canCancel'].map(topConst).join('\n');
   const code = consts + topFn('latestPerGame') + topFn('dayOf') + topFn('withNewVer') + topFn('didWhat') + topFn('unpackStep') + topFn('progLabel') + topFn('progress') + topFn('buildsNow') + topFn('dlTitle') + topFn('checkedAgo') + topFn('checkAllState') + topBlock('CHECK_ALL_P') + topConst('checkAllIcon') + topFn('checkAllBtn') + topFn('pageDownloads');
   vm.runInContext(code, c);
   return c.pageDownloads();
@@ -196,6 +196,13 @@ test('a download waiting its turn is a quiet row that says what it will be, Queu
   const html = desktopPage([], {}, { jobs: MOVING });
   assert.match(html, /<b>Odyssey Recomp<\/b><span class="dl-sub"><span>Update to v2<\/span><\/span><\/div><span class="dl-state">Queued<\/span><button type="button" class="btn sm sq" data-act="cancel" data-id="odyssey" aria-label="Cancel"/);
   assert.doesNotMatch(html, /data-prog="odyssey"/);
+});
+
+test('a row can be cancelled while its download runs, and not once its saves are backed up or it is unpacked', () => {
+  const cross = (phase) => desktopPage([], {}, { jobs: { mine: { id: 'mine', phase } } }).match(/<button[^>]*data-act="cancel"[^>]*>/)[0];
+  assert.doesNotMatch(cross('download'), /disabled/);
+  assert.match(cross('backup'), / disabled>/);
+  assert.match(cross('unpack'), / disabled>/);
 });
 
 test('an update held back for a build says it waits for the build before it', () => {
