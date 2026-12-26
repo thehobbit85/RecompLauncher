@@ -10377,8 +10377,9 @@ fn open_shots(app: AppHandle, st: State<'_, App>, id: Option<String>) -> Res<()>
 }
 
 /// From the quick menu: "resume", "screenshot", "close" (the game), "launcher" (show the window).
+/// `id` is the game the menu names, which isn't always the only one running.
 #[tauri::command(async)]
-fn overlay_action(app: AppHandle, action: String) {
+fn overlay_action(app: AppHandle, action: String, id: String) {
     // Only from the quick menu while it's up: a hidden menu acting on a stray press must never
     // close a game or jump to the screenshots.
     if !app.state::<App>().overlay_open.load(Ordering::Relaxed) && action != "resume" {
@@ -10388,23 +10389,22 @@ fn overlay_action(app: AppHandle, action: String) {
         "screenshot" => ingame::take_screenshot(&app),
         "close" => {
             ingame::hide_overlay(&app);
-            let st = app.state::<App>();
-            let ids: Vec<String> = st.running.lock().unwrap().keys().cloned().collect();
-            for id in ids {
-                if let Some(tx) = st.running.lock().unwrap().remove(&id) {
-                    let _ = tx.send(());
-                }
-            }
+            close_from_menu(&app.state::<App>(), &id);
         }
         "launcher" => {
             ingame::hide_overlay(&app);
             show_main(&app);
             // Straight to the game's screenshots; the game keeps running.
-            let id = app.state::<App>().running.lock().unwrap().keys().next().cloned();
             let _ = app.emit("goto", json!({"view": "shots", "id": id}));
         }
         _ => ingame::hide_overlay(&app),
     }
+}
+
+/// Close Game in the quick menu: only the game it names. One running beside it (Play Both) may have
+/// progress that isn't saved yet.
+fn close_from_menu(st: &App, id: &str) {
+    stop_game(st, id);
 }
 
 /// What the quick menu should show, for a page that has only just loaded: the event sent when it
@@ -14742,6 +14742,18 @@ mod stop_tests {
         stop_game(&st, "pack--one");
         assert!(rx.try_recv().is_ok());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn close_game_in_the_quick_menu_leaves_the_other_running_game_open() {
+        let st = tests::app_in(&std::env::temp_dir(), Library::default());
+        let (tx, mut named) = tokio::sync::oneshot::channel();
+        st.running.lock().unwrap().insert("named".into(), tx);
+        let (tx, mut other) = tokio::sync::oneshot::channel();
+        st.running.lock().unwrap().insert("other".into(), tx);
+        close_from_menu(&st, "named");
+        assert_eq!(named.try_recv(), Ok(()));
+        assert_eq!(other.try_recv(), Err(tokio::sync::oneshot::error::TryRecvError::Empty));
     }
 }
 
