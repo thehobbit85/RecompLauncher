@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Ore e minuti, come 12:30. Quello che giochi da ora in poi si aggiunge. Cambia solo ciò che mostra questo PC: il tuo account tiene il tempo contato dal launcher.",
  "Play time": "Tempo di gioco",
  "Type it as hours and minutes, like 12:30.": "Scrivilo in ore e minuti, come 12:30.",
- "When the launcher counted it wrong": "Quando il launcher l'ha contato male"
+ "When the launcher counted it wrong": "Quando il launcher l'ha contato male",
+ "Background Music": "Musica di sottofondo",
+ "Music": "Musica",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Un tuo file musicale, riprodotto a basso volume in modalità Big Picture quando nessun gioco è aperto",
+ "That music file can't be played here. Try another one.": "Questo file musicale non può essere riprodotto qui. Provane un altro.",
+ "That music file is too big (100 MB at most).": "Quel file musicale è troppo grande (al massimo 100 MB).",
+ "That music file isn't there any more.": "Quel file musicale non c'è più."
 }

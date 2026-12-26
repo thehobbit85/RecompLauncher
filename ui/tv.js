@@ -2010,6 +2010,7 @@
           <button type="button" class="tv-item" data-f data-key="s:lang" data-tvact="lang" data-val="${esc(langName())}"><span class="k">${esc(t('Language'))}<small>${esc(langName())}</small></span><span class="tv-pill on">${esc(t('Change'))}</span></button>
           ${clockRow()}
           ${S.noSound ? '' : sw('sounds', t('Sounds'), t('The start-up sound and a soft click as you move around'), S.settings.sounds !== false)}
+          ${droid || S.noSound ? '' : (() => { const file = (S.settings.ui || {}).tv_music || ''; return `<button type="button" class="tv-item" data-f data-key="s:music" data-tvact="music" data-sw="${file ? 1 : 0}"><span class="k">${esc(t('Background Music'))}<small>${esc(file ? file.split(/[\\/]/).pop() : t('A music file of your own, played quietly in Big Picture mode while no game runs'))}</small></span><span class="switch" aria-checked="${!!file}"></span></button>`; })()}
           ${sw('pad_stick', t('Move with the left stick'), t('Turn it off if your stick drifts. The d-pad still works.'), S.settings.pad_stick !== false)}
           ${droid ? '' : sw('pad_desktop', t('Controller as a Mouse'), t('On: the desktop view ignores your controller\'s buttons, so a mouse mapping doesn\'t press things twice. Big Picture mode always uses the controller.'), S.settings.pad_desktop === false)}
           ${droid ? '' : `${head(t('Starting up'))}
@@ -4502,6 +4503,7 @@
       case 'monitor': sfx('open'); return tvMonitorSheet();
       case 'proton': return tvProtonSheet();
       case 'bgpic': sfx('open'); await pickBackdrop(); TV.panelKey = null; return draw(true);
+      case 'music': sfx('select'); await musicPick(); return draw(true);
       case 'devname': return tvDevName();
       case 'homerows': return tvRowsSheet();
       case 'layout': sfx('open'); return tvLayoutSheet();
@@ -4821,6 +4823,46 @@
       default: return false;
     }
     return true;
+  }
+
+  // ---------- background music ----------
+  // A file of the player's own (Settings, Background Music), looped quietly while Big Picture is in
+  // front and no game runs. The core reads it, and it plays from a blob: address: WebKit won't play
+  // an <audio> from the app's own (see sounds above).
+  const MUSIC_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', ogg: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav' };
+  const MUSIC = { file: '', el: null };
+  const musicMay = () => TV.on && !TV.booting && !S.running.size && !S.away && windowInFront();
+  async function musicLoad(file) {
+    if (MUSIC.el) { MUSIC.el.pause(); URL.revokeObjectURL(MUSIC.el.src); }
+    MUSIC.file = file;
+    MUSIC.el = null;
+    if (!file) return;
+    try {
+      const bytes = new Uint8Array(await invoke('music_read'));
+      if (MUSIC.file !== file) return;
+      const el = new Audio(URL.createObjectURL(new Blob([bytes], { type: MUSIC_TYPES[file.split('.').pop().toLowerCase()] })));
+      el.loop = true;
+      el.volume = 0.25;
+      el.onerror = () => { if (MUSIC.el === el) { MUSIC.el = null; toast(t('That music file can\'t be played here. Try another one.'), true); } };
+      MUSIC.el = el;
+      tvMusic();
+    } catch (e) { fail(e); }
+  }
+  // Every second: the picked file, playing or paused. Out of Big Picture it's let go.
+  function tvMusic() {
+    const file = (TV.on && !android() && !S.noSound && (S.settings.ui || {}).tv_music) || '';
+    if (file !== MUSIC.file) return musicLoad(file);
+    if (!MUSIC.el) return;
+    if (!musicMay()) MUSIC.el.pause();
+    else if (MUSIC.el.paused) MUSIC.el.play().catch(() => {});
+  }
+  setInterval(tvMusic, 1000);
+  // Turned on, it asks for the file; turned off, it forgets it.
+  async function musicPick() {
+    if ((S.settings.ui || {}).tv_music) return saveUi({ tv_music: '' });
+    const p = await pickFile({ title: t('Background Music'), directory: false, multiple: false, filters: [{ name: t('Music'), extensions: Object.keys(MUSIC_TYPES) }] }).catch(fail);
+    const file = p && (typeof p === 'string' ? p : p.path);
+    if (file) return saveUi({ tv_music: String(file) });
   }
 
   // ---------- the screensaver ----------

@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Saat ve dakika, örneğin 12:30. Bundan sonra oynadıklarınız buna eklenir. Yalnızca bu bilgisayarda gösterileni değiştirir: hesabınız, başlatıcının saydığı süreyi tutar.",
  "Play time": "Oynama süresi",
  "Type it as hours and minutes, like 12:30.": "Saat ve dakika olarak yazın, örneğin 12:30.",
- "When the launcher counted it wrong": "Başlatıcı yanlış saydığında"
+ "When the launcher counted it wrong": "Başlatıcı yanlış saydığında",
+ "Background Music": "Arka Plan Müziği",
+ "Music": "Müzik",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Kendi müzik dosyanız; hiçbir oyun açık değilken Big Picture modunda kısık sesle çalar",
+ "That music file can't be played here. Try another one.": "Bu müzik dosyası burada çalınamıyor. Başka birini deneyin.",
+ "That music file is too big (100 MB at most).": "O müzik dosyası çok büyük (en fazla 100 MB).",
+ "That music file isn't there any more.": "O müzik dosyası artık yok."
 }

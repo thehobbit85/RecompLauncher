@@ -4285,5 +4285,11 @@
  "Your Recomps as a List": "Tus recomps en una lista",
  "{version} isn't available here, so you get the newest one.": "{version} no está disponible aquí, así que recibes la más reciente.",
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Horas y minutos, como 12:30. Lo que juegues a partir de ahora se suma. Solo cambia lo que muestra esta PC: tu cuenta conserva el tiempo que contó el lanzador.",
- "When the launcher counted it wrong": "Cuando el lanzador lo contó mal"
+ "When the launcher counted it wrong": "Cuando el lanzador lo contó mal",
+ "Background Music": "Música de fondo",
+ "Music": "Música",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Un archivo de música tuyo, que suena bajito en el modo Big Picture mientras no haya ningún juego abierto",
+ "That music file can't be played here. Try another one.": "Ese archivo de música no se puede reproducir aquí. Prueba con otro.",
+ "That music file is too big (100 MB at most).": "Ese archivo de música es demasiado grande (100 MB como máximo).",
+ "That music file isn't there any more.": "Ese archivo de música ya no está."
 }

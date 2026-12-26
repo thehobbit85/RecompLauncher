@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "填寫小時和分鐘，例如 12:30。之後玩的時間會累加上去。只改變這台電腦上的顯示：您的帳號仍保留啟動器統計的時間。",
  "Play time": "遊戲時間",
  "Type it as hours and minutes, like 12:30.": "請按小時和分鐘填寫，例如 12:30。",
- "When the launcher counted it wrong": "當啟動器統計有誤時"
+ "When the launcher counted it wrong": "當啟動器統計有誤時",
+ "Background Music": "背景音樂",
+ "Music": "音樂",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "您自己的音樂檔案，在大螢幕模式下沒有遊戲執行時輕聲播放",
+ "That music file can't be played here. Try another one.": "該音樂檔案無法在這裡播放。請換一個試試。",
+ "That music file is too big (100 MB at most).": "該音樂檔案太大（最多 100 MB）。",
+ "That music file isn't there any more.": "那個音樂檔案已經不在了。"
 }

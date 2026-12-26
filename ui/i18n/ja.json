@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "12:30 のように時間と分で入力します。これから遊んだ分は加算されます。変わるのはこの PC の表示だけで、アカウントにはランチャーが数えた時間が残ります。",
  "Play time": "プレイ時間",
  "Type it as hours and minutes, like 12:30.": "12:30 のように時間と分で入力してください。",
- "When the launcher counted it wrong": "ランチャーの計測が正しくないときに"
+ "When the launcher counted it wrong": "ランチャーの計測が正しくないときに",
+ "Background Music": "BGM",
+ "Music": "音楽",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "自分の音楽ファイルを、ゲームが動いていない間 Big Picture モードで小さな音で流します",
+ "That music file can't be played here. Try another one.": "その音楽ファイルはここでは再生できません。別のファイルをお試しください。",
+ "That music file is too big (100 MB at most).": "その音楽ファイルは大きすぎます（100 MB まで）。",
+ "That music file isn't there any more.": "その音楽ファイルはもうありません。"
 }

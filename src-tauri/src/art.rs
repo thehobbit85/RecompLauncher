@@ -15,6 +15,10 @@ use tauri::State;
 
 pub const KINDS: [&str; 4] = ["cover", "hero", "logo", "icon"];
 const MOST: u64 = 30 * 1024 * 1024;
+/// The biggest file Big Picture's background music may be: the window holds it whole while it plays.
+const MOST_MUSIC: u64 = 100 * 1024 * 1024;
+/// What Big Picture's picker offers (MUSIC_TYPES in ui/tv.js). Nothing else is read for it.
+const MUSIC: [&str; 5] = ["mp3", "m4a", "ogg", "flac", "wav"];
 
 fn covers(st: &App) -> PathBuf {
     st.dir.join("covers")
@@ -189,6 +193,28 @@ fn keep_backdrop(covers: &Path, bytes: &[u8], stamp: u64) -> Res<PathBuf> {
         let _ = std::fs::remove_file(old);
     }
     Ok(file)
+}
+
+/// Big Picture's background music: the file the player picked in its settings (`tv_music`), which
+/// stays where it is. The window plays the bytes from a blob: address, as Linux's and the Mac's web
+/// view won't play an <audio> from the app's own (tvMusic in ui/tv.js).
+#[tauri::command(async)]
+pub fn music_read(st: State<'_, App>) -> Res<tauri::ipc::Response> {
+    let picked = st.lib.lock().unwrap().settings.ui.get("tv_music").and_then(Value::as_str).map(PathBuf::from);
+    Ok(tauri::ipc::Response::new(read_music(&picked.unwrap_or_default())?))
+}
+
+fn read_music(file: &Path) -> Res<Vec<u8>> {
+    let gone = || Error::Msg("That music file isn't there any more.".into());
+    let is_music = file.extension().is_some_and(|e| MUSIC.iter().any(|m| e.eq_ignore_ascii_case(m)));
+    if !is_music {
+        return Err(gone());
+    }
+    let size = std::fs::metadata(file).map_err(|_| gone())?.len();
+    if size > MOST_MUSIC {
+        return Err(Error::Msg("That music file is too big (100 MB at most).".into()));
+    }
+    Ok(std::fs::read(file)?)
 }
 
 /// What Customize needs to open a picture the player framed before: { src, data, x, y, zoom }.
@@ -447,6 +473,29 @@ mod tests {
         assert_eq!(std::fs::read_dir(covers.join("backdrop")).unwrap().count(), 1);
         assert!(covers.join("backdrop-cover-1.png").is_file());
         let _ = std::fs::remove_dir_all(covers.parent().unwrap());
+    }
+
+    #[test]
+    fn background_music_is_read_from_where_it_is_and_a_huge_file_isnt() {
+        let dir = std::env::temp_dir().join(format!("rl-music-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let song = dir.join("song.mp3");
+        std::fs::write(&song, b"notes").unwrap();
+        assert_eq!(super::read_music(&song).unwrap(), b"notes");
+        std::fs::File::create(&song).unwrap().set_len(super::MOST_MUSIC + 1).unwrap();
+        assert!(super::read_music(&song).is_err());
+        assert!(super::read_music(&dir.join("gone.mp3")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nothing_but_music_is_read_as_background_music() {
+        let dir = std::env::temp_dir().join(format!("rl-not-music-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let notes = dir.join("notes.txt");
+        std::fs::write(&notes, b"mine").unwrap();
+        assert!(super::read_music(&notes).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

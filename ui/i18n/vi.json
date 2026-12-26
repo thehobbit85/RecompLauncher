@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Giờ và phút, ví dụ 12:30. Thời gian bạn chơi từ giờ sẽ được cộng thêm. Chỉ thay đổi những gì PC này hiển thị: tài khoản của bạn vẫn giữ thời gian mà trình khởi chạy đã đếm.",
  "Play time": "Thời gian chơi",
  "Type it as hours and minutes, like 12:30.": "Nhập theo giờ và phút, ví dụ 12:30.",
- "When the launcher counted it wrong": "Khi trình khởi chạy đếm sai"
+ "When the launcher counted it wrong": "Khi trình khởi chạy đếm sai",
+ "Background Music": "Nhạc nền",
+ "Music": "Nhạc",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Một tệp nhạc của bạn, phát nhỏ trong chế độ Big Picture khi không có trò chơi nào chạy",
+ "That music file can't be played here. Try another one.": "Không phát được tệp nhạc đó ở đây. Hãy thử tệp khác.",
+ "That music file is too big (100 MB at most).": "Tệp nhạc đó quá lớn (tối đa 100 MB).",
+ "That music file isn't there any more.": "Tệp nhạc đó không còn nữa."
 }

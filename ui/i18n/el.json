@@ -4077,5 +4077,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Ώρες και λεπτά, όπως 12:30. Ό,τι παίξεις από εδώ και πέρα προστίθεται. Αλλάζει μόνο αυτό που δείχνει αυτός ο υπολογιστής: ο λογαριασμός σου κρατά τον χρόνο που μέτρησε ο launcher.",
  "Play time": "Χρόνος παιχνιδιού",
  "Type it as hours and minutes, like 12:30.": "Γράψ' το σε ώρες και λεπτά, όπως 12:30.",
- "When the launcher counted it wrong": "Όταν ο launcher τον μέτρησε λάθος"
+ "When the launcher counted it wrong": "Όταν ο launcher τον μέτρησε λάθος",
+ "Background Music": "Μουσική υπόκρουση",
+ "Music": "Μουσική",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Ένα δικό σου αρχείο μουσικής, που παίζει σιγά στη λειτουργία Big Picture όσο δεν τρέχει παιχνίδι",
+ "That music file can't be played here. Try another one.": "Αυτό το αρχείο μουσικής δεν μπορεί να παίξει εδώ. Δοκίμασε ένα άλλο.",
+ "That music file is too big (100 MB at most).": "Αυτό το αρχείο μουσικής είναι πολύ μεγάλο (100 MB το πολύ).",
+ "That music file isn't there any more.": "Αυτό το αρχείο μουσικής δεν είναι πια εκεί."
 }

@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Години й хвилини, наприклад 12:30. Подальша гра додається до нього. Змінюється лише те, що показує цей ПК: в обліковому записі лишається час, який нарахував лаунчер.",
  "Play time": "Час у грі",
  "Type it as hours and minutes, like 12:30.": "Введіть години й хвилини, наприклад 12:30.",
- "When the launcher counted it wrong": "Якщо лаунчер порахував його неправильно"
+ "When the launcher counted it wrong": "Якщо лаунчер порахував його неправильно",
+ "Background Music": "Фонова музика",
+ "Music": "Музика",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Твій музичний файл, що тихо грає в режимі Big Picture, поки не запущено гру",
+ "That music file can't be played here. Try another one.": "Цей музичний файл тут не відтворюється. Спробуй інший.",
+ "That music file is too big (100 MB at most).": "Цей музичний файл завеликий (не більше 100 МБ).",
+ "That music file isn't there any more.": "Цього музичного файлу більше немає."
 }

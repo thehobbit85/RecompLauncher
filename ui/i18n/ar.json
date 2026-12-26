@@ -4326,5 +4326,11 @@
  "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "بالساعات والدقائق، مثل 12:30. ما تلعبه من الآن يُضاف إليه. يغيّر فقط ما يعرضه هذا الكمبيوتر: يحتفظ حسابك بالوقت الذي حسبه المشغّل.",
  "Play time": "وقت اللعب",
  "Type it as hours and minutes, like 12:30.": "اكتبه بالساعات والدقائق، مثل 12:30.",
- "When the launcher counted it wrong": "عندما يخطئ المشغّل في حسابه"
+ "When the launcher counted it wrong": "عندما يخطئ المشغّل في حسابه",
+ "Background Music": "موسيقى الخلفية",
+ "Music": "موسيقى",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "ملف موسيقى خاص بك، يُشغَّل بهدوء في وضع Big Picture ما دامت لا توجد لعبة تعمل",
+ "That music file can't be played here. Try another one.": "لا يمكن تشغيل ملف الموسيقى هذا هنا. جرّب ملفًا آخر.",
+ "That music file is too big (100 MB at most).": "ملف الموسيقى هذا كبير جدًا (100 MB كحد أقصى).",
+ "That music file isn't there any more.": "ملف الموسيقى هذا لم يعد موجودًا."
 }
