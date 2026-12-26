@@ -1,8 +1,8 @@
-//! Closing the launcher, asked by the player: the window's X, the tray's Quit and Big Picture's
-//! Quit all come here. When something is under way that closing would cut short (unfinished.rs),
-//! the window asks first (closing.js); otherwise the launcher closes at once.
+//! Closing the launcher, asked by the player: the window's X, the tray's Quit, Big Picture's Quit
+//! and Cmd+Q on a Mac all come here. When something is under way that closing would cut short
+//! (unfinished.rs), the window asks first (closing.js); otherwise the launcher closes at once.
 //!
-//! Only those three. `--quit` and a shortcut's launcher whose game has ended close it themselves,
+//! Only those four. `--quit` and a shortcut's launcher whose game has ended close it themselves,
 //! and the launcher's own update has a question of its own (unfinished::update_asks). The PC
 //! closes it too as it shuts down or signs out: Windows and macOS end the launcher without closing
 //! its window first. KDE does close every window first, as the X would, and holds up the sign-out
@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager};
 pub enum Way {
     /// The window's X, and whatever else closes a window (Alt+F4, the taskbar).
     Window,
-    /// Quit in the tray's menu and in Big Picture.
+    /// Quit in the tray's menu, in Big Picture and in a Mac's menu bar.
     Quit,
 }
 
@@ -68,6 +68,37 @@ pub fn asked(app: &AppHandle, way: Way) {
             tauri::async_runtime::spawn(async move { ask(app, way).await });
         }
         _ => app.exit(0),
+    }
+}
+
+/// The Mac's menu bar.
+#[cfg(target_os = "macos")]
+pub mod mac_menu {
+    use super::{asked, Way};
+    use tauri::menu::{Menu, MenuItem};
+    use tauri::{AppHandle, Wry};
+
+    /// Not the tray's "quit": Tauri tells the tray about this menu's picks too, and the player would
+    /// be asked twice.
+    const QUIT: &str = "mac-quit";
+
+    /// Tauri's own menu bar with another Quit. The system's Quit ends the launcher without a word to
+    /// it before, so there's no asking first.
+    pub fn make(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+        let menu = Menu::default(app)?;
+        let bar = menu.items()?;
+        // Quit is the last one in the launcher's menu, the first of the bar.
+        if let Some(launcher) = bar.first().and_then(|first| first.as_submenu()) {
+            launcher.remove_at(launcher.items()?.len() - 1)?;
+            launcher.append(&MenuItem::with_id(app, QUIT, "Quit RecompLauncher", true, Some("Cmd+Q"))?)?;
+        }
+        Ok(menu)
+    }
+
+    pub fn picked(app: &AppHandle, id: &str) {
+        if id == QUIT {
+            asked(app, Way::Quit);
+        }
     }
 }
 
