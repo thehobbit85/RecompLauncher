@@ -12313,7 +12313,8 @@ pub(crate) fn trusted_update_url(raw: &str, base: &str) -> bool {
 
 /// What `update_launcher` answers when it handed the download to the browser instead of installing
 /// it: the update window closes and says so. A real install answers nothing, because the launcher
-/// is quitting and the window stays busy until it's gone. UPDATE_ASKS is the third answer.
+/// is quitting and the window stays busy until it's gone. The others are UPDATE_ASKS and
+/// UPDATE_CANCELLED.
 const UPDATE_OPENED: &str = "opened";
 
 /// Download the newer launcher, check it, and start it: the installer on Windows, the AppImage in
@@ -12322,7 +12323,7 @@ const UPDATE_OPENED: &str = "opened";
 #[tauri::command]
 async fn update_launcher(app: AppHandle, st: State<'_, App>, big_picture: Option<bool>, anyway: Option<bool>) -> Res<Option<&'static str>> {
     let result = update_launcher_inner(&app, &st, big_picture, anyway).await;
-    if result.is_err() {
+    if result.is_err() || matches!(result, Ok(Some(unfinished::UPDATE_CANCELLED))) {
         let _ = app.emit("self-update", json!({"failed": true}));
     }
     result
@@ -12345,10 +12346,11 @@ async fn update_launcher_inner(app: &AppHandle, st: &App, _big_picture: Option<b
         if unfinished::update_asks(st, anyway) {
             return Ok(Some(unfinished::UPDATE_ASKS));
         }
+        let agreed = unfinished::now(st);
         // An AppImage reports missing/invalid metadata in the launcher and can be retried there.
         // A missing image on disk is an error too, not a reason to open a browser.
         let big_picture = _big_picture.unwrap_or_else(|| BIG_PICTURE.load(Ordering::Relaxed));
-        return appimage_update::update(app, st, Path::new(&target), &v, big_picture).await.map(|()| None);
+        return appimage_update::update(app, st, Path::new(&target), &v, big_picture, &agreed).await;
     }
     let file_url = str_of(&v, "url").to_string();
     let ok_host = trusted_update_url(&file_url, &catalog::base());
@@ -12365,6 +12367,7 @@ async fn update_launcher_inner(app: &AppHandle, st: &App, _big_picture: Option<b
     if unfinished::update_asks(st, anyway) {
         return Ok(Some(unfinished::UPDATE_ASKS));
     }
+    let agreed = unfinished::now(st);
     let mut r = update_download::response(&st.http, &file_url).await?;
     if !r.status().is_success() {
         return Err(Error::Msg(format!("The download answered {}", r.status().as_u16())));
@@ -12380,7 +12383,6 @@ async fn update_launcher_inner(app: &AppHandle, st: &App, _big_picture: Option<b
             let _ = app.emit("self-update", json!({"done": bytes.len(), "total": total}));
         }
     }
-    let _ = app.emit("self-update", json!({"done": bytes.len(), "total": total, "installing": true}));
     let want = str_of(&v, "sha256").to_lowercase();
     if !want.is_empty() {
         use sha2::{Digest, Sha256};
@@ -12396,6 +12398,10 @@ async fn update_launcher_inner(app: &AppHandle, st: &App, _big_picture: Option<b
         trail::note(format!("The update file for {to_ver} is another version; not offered again"));
         return Err(Error::Msg(format!("The update file for RecompLauncher {to_ver} looks wrong: it's a different version inside. It won't be offered again until it's fixed, and nothing on your PC needs changing.")));
     }
+    if !unfinished::update_goes_on(app, &agreed).await {
+        return Ok(Some(unfinished::UPDATE_CANCELLED));
+    }
+    let _ = app.emit("self-update", json!({"done": bytes.len(), "total": total, "installing": true}));
     if let Some(bundle) = mac_app {
         let dmg = std::env::temp_dir().join(format!("RecompLauncher-{to_ver}.dmg"));
         std::fs::write(&dmg, &bytes).map_err(|e| Error::Msg(format!("Couldn't save the new version: {e}")))?;
@@ -14615,7 +14621,7 @@ pub fn run() {
             convert_copy,
             convert_cancel, looks_info, set_look, look_picture, ui_data,
             reset_settings, tray::tray_words, tray::quit_launcher,
-            #[cfg(desktop)] closing::closing_shown, #[cfg(desktop)] closing::closing_close, #[cfg(desktop)] closing::closing_tray, unfinished::closing_work,
+            #[cfg(desktop)] closing::closing_shown, #[cfg(desktop)] closing::closing_close, #[cfg(desktop)] closing::closing_tray, unfinished::closing_work, unfinished::update_answer,
             ach::ach_access, ach::ach_status, ach::ach_apply, ach::ach_profile, prof::prof_card, prof::prof_board, prof::prof_places, prof::prof_locker, prof::prof_change, prof::prof_picture, prof::prof_report, ach::ach_games, ach::ach_board, ach::ach_game_web, ach::ach_report, ach::ach_tracker_get, ach::ach_game, ach::ach_send_now, ach::ach_set_disc, ach::ach_set_folder, ach::ach_sound, ach::ach_log, ach::ach_peek, ach::ach_rule, ach::ach_reset, ach::ach_reset_game, ach::ach_test_toast, ach::ach_toast_take, ach::ach_toast_done, cloud::account_start, cloud::account_poll, cloud::account_cancel, cloud::account_state, cloud::account_signout,
             cloud::saves_check, saves_pull_pack, cloud::saves_pick, cloud::saves_play_without_cloud, cloud::saves_cloud, cloud::saves_cloud_follow_all, download_history, report_counts, play_reports, want_count, cloud::saves_info, cloud::saves_status, cloud::saves_peek, cloud::saves_upload_now, cloud::cloud_retry, cloud::saves_overview, cloud::saves_backup, cloud::saves_restore, cloud::saves_cloud_delete, cloud::saves_share, cloud::saves_switch, cloud::saves_set_place, cloud::saves_set_override, cloud::saves_add_place, cloud::saves_remove_place, cloud::saves_open, saves_set_root, saves_open_root, missing_files, missing_made, dll_check, dll_aside, gpu_choice, prefer_fast_gpu, copy_check, wine_tools, deck_scores, shown_scores, team_notes, trending, ig_info, ig_view, usage::pc_specs, system_requirements, install_room, usage::recomp_request,
             adopt::adopt_scan, adopt::migrate_scan, adopt::migrate_pick, adopt::adopt_pick, adopt::adopt_add, adopt::adopt_check, adopt::set_project, usage::usage_hello, usage::usage_event, usage::data_ids, usage::reset_ids, ping::usage_open, ping::usage_mode, usage::run_report, cloud::inbox, cloud::inbox_done, cloud::betas, cloud::beta_join, cloud::beta_leave, launcher_notes, scan_info, devtools::dev_add, devtools::add_any, devtools::dev_check, devtools::dev_starter, fs_places, fs_list, fs_extract, gb_install

@@ -231,6 +231,32 @@ test('work that ended before the question came up lets the update go on', async 
   assert.deepEqual(p.sent.at(-1), ['update_launcher', true]);
 });
 
+// The core's question once the update is downloaded, over `work` that began meanwhile. Gives back
+// what the core hears after `answer`.
+async function askedAfterDownload(work, answer) {
+  const p = page();
+  p.context.invoke = async (cmd, args) => { p.sent.push([cmd, args.goOn]); };
+  p.updating(work);
+  await settle();
+  answer(p);
+  await settle();
+  return { ...p, question: p.desk[0] };
+}
+
+test('a setup begun while the update downloaded is asked about before the launcher closes', async () => {
+  const p = await askedAfterDownload([SETUP], (q) => q.click('b0'));
+  assert.match(p.question, /Close RecompLauncher to Update\?/);
+  assert.match(p.question, /Zelda is still setting up \(80%\)\. If you close now, it has to start again\./);
+  assert.deepEqual(p.sent, [['update_answer', true]]);
+});
+
+test('Cancel and a closed question both keep the launcher open after the download', async () => {
+  const cancelled = await askedAfterDownload([GAME], (q) => q.click('b1'));
+  assert.deepEqual(cancelled.sent, [['update_answer', false]]);
+  const closed = await askedAfterDownload([GAME], (q) => q.gone());
+  assert.deepEqual(closed.sent, [['update_answer', false]]);
+});
+
 test('Big Picture asks before an update in a sheet, Update Anyway last', async () => {
   const p = updating({ tvOn: true });
   await settle();
