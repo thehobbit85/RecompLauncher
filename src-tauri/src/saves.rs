@@ -563,6 +563,10 @@ pub struct Manifest {
     pub hash: String,
     pub spots: Vec<String>,
     pub files: Vec<FileInfo>,
+    /// Some saves were there and aren't in it: a file that couldn't be read, or a folder too big to
+    /// look through.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub incomplete: bool,
 }
 
 /// The saves as they are now: each file's checksum, the set's, and the places that were too big to
@@ -1184,6 +1188,9 @@ fn copied(app_dir: &Path, id: &str) {
     set_state(app_dir, id, &st);
 }
 
+/// A fixed text, so the window can translate it.
+pub const UNREADABLE: &str = "Some save files couldn't be read. Try syncing again.";
+
 /// Writes a copy of the saves as they are now. None when there are none, or nothing changed since
 /// the last copy.
 pub fn backup(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed) -> Result<Option<Copy>, Error> {
@@ -1202,10 +1209,14 @@ fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use
         copied(app_dir, id);
         return Ok(None);
     }
-    let (entries, infos, hash, _) = current(spots, g);
+    let (entries, infos, hash, too_big) = current(spots, g);
     if entries.is_empty() {
         copied(app_dir, id);
         return Ok(None);
+    }
+    // Another program holds every one of them: a copy of nothing would say the saves are gone.
+    if infos.is_empty() {
+        return Err(Error::Msg(UNREADABLE.into()));
     }
     let mut st = state(app_dir, id);
     let all = list(app_dir, id, g);
@@ -1216,7 +1227,7 @@ fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use
         copied(app_dir, id);
         return Ok(None);
     }
-    let copy = write_copy(app_dir, id, spots, g, &entries, &infos, &hash, in_use)?;
+    let copy = write_copy(app_dir, id, spots, g, &entries, &infos, &hash, &too_big, in_use)?;
     st.last_hash = hash;
     st.after_play = false;
     set_state(app_dir, id, &st);
@@ -1227,7 +1238,7 @@ fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use
 /// never one in `in_use`: the copy being put back may be the oldest of all. The game's note is left
 /// alone, as what's copied doesn't have to be the save the game reads now.
 #[allow(clippy::too_many_arguments)]
-fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: &[Entry], infos: &[FileInfo], hash: &str, in_use: &[PathBuf]) -> Result<Copy, Error> {
+fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: &[Entry], infos: &[FileInfo], hash: &str, too_big: &[usize], in_use: &[PathBuf]) -> Result<Copy, Error> {
     let all = list(app_dir, id, g);
     let d = dir_of(app_dir, id, g);
     fs::create_dir_all(&d)?;
@@ -1242,6 +1253,7 @@ fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: 
         hash: hash.into(),
         spots: spots.iter().map(|s| s.template.clone()).collect(),
         files: infos.to_vec(),
+        incomplete: !too_big.is_empty() || infos.len() < entries.len(),
     };
     let file = d.join(format!("{when}.zip"));
     let part = d.join(format!("{when}.part"));
@@ -1369,7 +1381,7 @@ fn lost_for_good(man: &Manifest, places: &[Spot], skip: &HashSet<usize>, here: &
 fn keep_whats_in_its_folders(app_dir: &Path, id: &str, zip_file: &Path, man: &Manifest, places: &[Spot], skip: &HashSet<usize>, g: &Installed) -> Result<Option<PathBuf>, Error> {
     let written: Vec<usize> = (0..places.len()).filter(|i| !skip.contains(i)).collect();
     let folders: Vec<Spot> = written.iter().map(|&i| places[i].clone()).collect();
-    let (entries, here, hash, _) = current(&folders, g);
+    let (entries, here, hash, too_big) = current(&folders, g);
     if let Some(file) = lost_for_good(man, places, skip, &here, g) {
         return Err(Error::Msg(format!("{CURRENT_NOT_KEPT}\n{}", file.display())));
     }
@@ -1382,7 +1394,7 @@ fn keep_whats_in_its_folders(app_dir: &Path, id: &str, zip_file: &Path, man: &Ma
     let made_before = list(app_dir, id, g).into_iter().find(|c| c.hash == hash && is_of(&d.join(&c.name), &folders));
     let copy = match made_before {
         Some(copy) => copy,
-        None => write_copy(app_dir, id, &folders, g, &entries, &here, &hash, &[zip_file.to_path_buf()]).map_err(|why| Error::Msg(format!("{CURRENT_NOT_KEPT}\n{why}")))?,
+        None => write_copy(app_dir, id, &folders, g, &entries, &here, &hash, &too_big, &[zip_file.to_path_buf()]).map_err(|why| Error::Msg(format!("{CURRENT_NOT_KEPT}\n{why}")))?,
     };
     Ok(Some(d.join(copy.name)))
 }
@@ -1461,6 +1473,7 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
         // (never the game's whole folder), and places outside the game's folder. Not a place inside
         // the game's folder that only the copy names (older launchers guessed those), or one that
         // holds programs: those can be part of the game (a runtime it downloaded).
+        // Nor when the copy is incomplete: the PC that made it can still have them.
         let named = |t: &str| spots_now.iter().any(|s| s.template == t && matches!(s.from, "developer" | "catalog" | "player"));
         let may_clear: Vec<bool> = same
             .iter()
@@ -1469,7 +1482,7 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
                 let t = &s.template;
                 let whole = t.trim_end_matches(['/', '\\']) == "{install}";
                 let in_game = t.starts_with("{install}") || t.starts_with("{data}");
-                !whole && (!in_game || named(t)) && !roots.get(i).map(|r| holds_programs(r)).unwrap_or(true)
+                !man.incomplete && !whole && (!in_game || named(t)) && !roots.get(i).map(|r| holds_programs(r)).unwrap_or(true)
             })
             .collect();
         // The newest copy is the one of today's saves.
@@ -3201,6 +3214,97 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
+    /// Holds a save the way another program does, until it's dropped. None where that can't be done:
+    /// as root on Linux, everything can be read.
+    fn unreadable(file: &Path) -> Option<Box<dyn std::any::Any>> {
+        #[cfg(windows)]
+        let held = {
+            use std::os::windows::fs::OpenOptionsExt;
+            fs::OpenOptions::new().read(true).share_mode(0).open(file).unwrap()
+        };
+        #[cfg(unix)]
+        let held = {
+            use std::os::unix::fs::PermissionsExt;
+            struct Closed(PathBuf);
+            impl Drop for Closed {
+                fn drop(&mut self) {
+                    let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o644));
+                }
+            }
+            fs::set_permissions(file, fs::Permissions::from_mode(0o000)).unwrap();
+            Closed(file.to_path_buf())
+        };
+        fs::File::open(file).is_err().then(|| Box::new(held) as Box<dyn std::any::Any>)
+    }
+
+    /// The copy goes to another PC, which has a save in the folder this one couldn't look through.
+    #[test]
+    fn a_copy_that_left_a_folder_out_takes_nothing_away_there() {
+        let d = tmp("restore-left-out-folder");
+        let (one, two) = (game(&d.join("one")), game(&d.join("two")));
+        let places = spots(&["{install}/saves".into(), "{install}/worlds".into()], &[], &one);
+        for g in [&one, &two] {
+            fs::create_dir_all(g.path.join("saves")).unwrap();
+            fs::create_dir_all(g.path.join("worlds")).unwrap();
+            fs::write(g.path.join("saves/slot.sav"), g.path.display().to_string()).unwrap();
+            fs::write(g.path.join("worlds/home.sav"), "home").unwrap();
+        }
+        for n in 0..=SPOT_MAX / MAX_FILE {
+            fs::File::create(one.path.join(format!("worlds/part-{n}.dat"))).unwrap().set_len(MAX_FILE).unwrap();
+        }
+        let copy = backup(&d.join("app-one"), "g", &places, &one).unwrap().unwrap();
+        let archive = dir_of(&d.join("app-one"), "g", &one).join(copy.name);
+
+        restore(&d.join("app-two"), "g", &archive, &places, &two).unwrap();
+
+        assert_eq!(fs::read_to_string(two.path.join("saves/slot.sav")).unwrap(), one.path.display().to_string());
+        assert_eq!(fs::read_to_string(two.path.join("worlds/home.sav")).unwrap(), "home");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_copy_that_left_a_save_out_takes_nothing_away() {
+        let d = tmp("restore-left-out-file");
+        let (one, two) = (game(&d.join("one")), game(&d.join("two")));
+        let places = spots(&["{install}/saves".into()], &[], &one);
+        for g in [&one, &two] {
+            fs::create_dir_all(g.path.join("saves")).unwrap();
+            fs::write(g.path.join("saves/one.sav"), g.path.display().to_string()).unwrap();
+            fs::write(g.path.join("saves/two.sav"), "two").unwrap();
+        }
+        let Some(held) = unreadable(&one.path.join("saves/two.sav")) else { return };
+        let copy = backup(&d.join("app-one"), "g", &places, &one).unwrap().unwrap();
+        drop(held);
+        let archive = dir_of(&d.join("app-one"), "g", &one).join(copy.name);
+
+        restore(&d.join("app-two"), "g", &archive, &places, &two).unwrap();
+
+        assert_eq!(fs::read_to_string(two.path.join("saves/one.sav")).unwrap(), one.path.display().to_string());
+        assert_eq!(fs::read_to_string(two.path.join("saves/two.sav")).unwrap(), "two");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// It would go up as the newest save, and the other PCs would take it over theirs.
+    #[test]
+    fn no_copy_is_made_of_saves_that_cant_be_read() {
+        let d = tmp("backup-unreadable");
+        let app = d.join("app");
+        let g = game(&d.join("game"));
+        let places = spots(&["{install}/saves".into()], &[], &g);
+        fs::create_dir_all(g.path.join("saves")).unwrap();
+        fs::write(g.path.join("saves/slot.sav"), "save").unwrap();
+        crate::cloud::set_after_play(&app, "g", true);
+        let Some(held) = unreadable(&g.path.join("saves/slot.sav")) else { return };
+
+        let result = backup(&app, "g", &places, &g);
+        drop(held);
+
+        assert_eq!(result.unwrap_err().to_string(), UNREADABLE);
+        assert!(list(&app, "g", &g).is_empty());
+        assert!(state(&app, "g").after_play, "the session still waits for its copy");
+        let _ = fs::remove_dir_all(&d);
+    }
+
     /// A save file past the size any copy takes can't be kept, so it isn't written over.
     #[test]
     fn restore_leaves_a_file_in_an_old_folder_thats_too_big_to_copy() {
@@ -3260,7 +3364,7 @@ mod tests {
         names.iter().for_each(|n| fs::write(g.path.join(n), "then").unwrap());
         let entries = names.map(|n| Entry { spot: 0, rel: n.into(), abs: g.path.join(n), size: 4 });
         let infos: Vec<FileInfo> = entries.iter().map(|e| FileInfo { spot: 0, rel: e.rel.clone(), size: 4, sha256: sha_file(&e.abs).unwrap() }).collect();
-        let copy = write_copy(&app, "g", &whole, &g, &entries, &infos, &set_hash(&infos), &[]).unwrap();
+        let copy = write_copy(&app, "g", &whole, &g, &entries, &infos, &set_hash(&infos), &[], &[]).unwrap();
         let archive = dir_of(&app, "g", &g).join(copy.name);
         names.iter().for_each(|n| fs::write(g.path.join(n), "now").unwrap());
         g.files.push("settings.ini".into());
@@ -3348,6 +3452,7 @@ mod tests {
             hash: "x".into(),
             spots: places.iter().map(|p| p.to_string()).collect(),
             files: files.iter().map(|(spot, rel, b)| FileInfo { spot: *spot, rel: rel.to_string(), size: b.len() as u64, sha256: String::new() }).collect(),
+            incomplete: false,
         };
         let mut zip = zip::ZipWriter::new(fs::File::create(&path).unwrap());
         let o = zip::write::SimpleFileOptions::default();

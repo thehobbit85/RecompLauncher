@@ -1879,7 +1879,7 @@ async fn check_saves(app: AppHandle, id: String, how: Check) -> Res<Value> {
     let (g2, spots2) = (g.clone(), spots.clone());
     let (entries, infos, local, too_big) = blocking(move || saves::current(&spots2, &g2)).await?;
     if entries.len() != infos.len() {
-        return Err(Error::Msg("Some save files couldn't be read. Try syncing again.".into()));
+        return Err(Error::Msg(saves::UNREADABLE.into()));
     }
     // A save place was too big to look through, so what this PC has there is unknown, not missing.
     // A cloud copy put in place now could be older than the saves there and replace them. That
