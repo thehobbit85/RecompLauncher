@@ -1227,10 +1227,15 @@ fn backup_beside(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, in_use
     }
     let mut st = state(app_dir, id);
     let all = list(app_dir, id, g);
-    // In a restore the newest copy can be the one just made of a folder the game doesn't use anymore.
+    // For a restore an older copy of it will do too: trying one copy after another would copy each of
+    // them again and push the others out. Not one just made of a folder the game doesn't use anymore.
     let d = dir_of(app_dir, id, g);
-    let has_it = |c: &Copy| c.hash == hash && (in_use.is_empty() || is_of(&d.join(&c.name), spots));
-    if st.last_hash == hash && all.first().is_some_and(has_it) {
+    let kept = if in_use.is_empty() {
+        st.last_hash == hash && all.first().is_some_and(|c| c.hash == hash)
+    } else {
+        all.iter().find(|c| c.hash == hash).is_some_and(|c| is_of(&d.join(&c.name), spots))
+    };
+    if kept {
         copied(app_dir, id);
         return Ok(None);
     }
@@ -1281,9 +1286,12 @@ fn write_copy(app_dir: &Path, id: &str, spots: &[Spot], g: &Installed, entries: 
         crate::manage::finish_copy(z)?;
     }
     fs::rename(&part, &file)?;
-    let all: Vec<PathBuf> = list(app_dir, id, g).into_iter().map(|c| d.join(c.name)).collect();
+    let all = list(app_dir, id, g);
     let too_many = all.len().saturating_sub(KEEP);
-    for old in all.iter().rev().filter(|p| !in_use.contains(p)).take(too_many) {
+    // A save that a newer copy holds too goes before one that's kept only once.
+    let mut oldest: Vec<&Copy> = all.iter().rev().collect();
+    oldest.sort_by_key(|c| !all.iter().any(|n| n.when > c.when && n.hash == c.hash));
+    for old in oldest.iter().map(|c| d.join(&c.name)).filter(|p| !in_use.contains(p)).take(too_many) {
         let _ = fs::remove_file(old);
     }
     let size = fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
@@ -1462,7 +1470,7 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
         return Err(Error::Msg(format!("{CURRENT_NOT_KEPT}\n{}", file.display())));
     }
     // What's there now, kept first.
-    // Kept means a copy of it exists: a new one now, or the newest one already matches (backup
+    // Kept means a copy of it exists: a new one now, or one that's there already matches (backup
     // makes no new copy then). Nothing found (or too much to copy) is not kept.
     let found_now = !found.is_empty();
     let kept = match backup_beside(app_dir, id, spots_now, g, &in_use) {
@@ -1493,8 +1501,8 @@ pub fn restore(app_dir: &Path, id: &str, zip_file: &Path, spots_now: &[Spot], g:
                 !whole && (!in_game || named(t)) && !roots.get(i).map(|r| holds_programs(r)).unwrap_or(true)
             })
             .collect();
-        // The newest copy is the one of today's saves.
-        in_use.extend(list(app_dir, id, g).first().map(|c| dir_of(app_dir, id, g).join(&c.name)));
+        // One of the copies is of today's saves.
+        in_use.extend(list(app_dir, id, g).iter().map(|c| dir_of(app_dir, id, g).join(&c.name)));
         clear_the_rest(&same, &may_clear, &wanted, &in_use, g);
     }
     let mut n = 0;
@@ -3383,6 +3391,71 @@ mod tests {
         assert!(oldest.is_file());
         let kept = saves_in_copies(&app, &g, "progress.sav");
         assert_eq!((kept.len(), kept[0].as_str()), (KEEP, "today"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// As many copies as the launcher keeps, of saves that all differ. The newest is of today's save.
+    fn all_the_copies_it_keeps(d: &Path) -> (PathBuf, Installed, Vec<Spot>) {
+        let (app, g) = (d.join("app"), game(&d.join("game")));
+        let places = spots(&["{install}/saves".into()], &[], &g);
+        fs::create_dir_all(g.path.join("saves")).unwrap();
+        for n in 0..KEEP {
+            fs::write(g.path.join("saves/progress.sav"), format!("save {n}")).unwrap();
+            backup(&app, "g", &places, &g).unwrap().unwrap();
+        }
+        (app, g, places)
+    }
+
+    /// A player looking for the right save goes by the dates, so the copies stay as they are.
+    #[test]
+    fn trying_the_copies_one_after_another_leaves_them_as_they_are() {
+        let d = tmp("restore-in-turn");
+        let (app, g, places) = all_the_copies_it_keeps(&d);
+        let names = || list(&app, "g", &g).into_iter().map(|c| c.name).collect::<Vec<_>>();
+        let before = names();
+
+        for name in &before {
+            restore(&app, "g", &dir_of(&app, "g", &g).join(name), &places, &g).unwrap();
+        }
+
+        assert_eq!(names(), before);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn playing_each_copy_for_a_look_pushes_none_out() {
+        let d = tmp("restore-in-turn-played");
+        let (app, g, places) = all_the_copies_it_keeps(&d);
+        let mut before = saves_in_copies(&app, &g, "progress.sav");
+
+        for copy in list(&app, "g", &g) {
+            restore(&app, "g", &dir_of(&app, "g", &g).join(copy.name), &places, &g).unwrap();
+            // The session after it, in which the game saves nothing.
+            backup(&app, "g", &places, &g).unwrap();
+        }
+
+        let mut after = saves_in_copies(&app, &g, "progress.sav");
+        before.sort();
+        after.sort();
+        assert_eq!(after, before);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The copy goes into its own old folder, so today's saves are the same before every restore.
+    #[test]
+    fn restoring_the_same_copy_again_copies_todays_saves_once() {
+        let d = tmp("restore-old-again-today");
+        let app = d.join("app");
+        let (g, archive) = copy_from_old_folder(&d);
+        fs::create_dir_all(g.path.join("new")).unwrap();
+        fs::write(g.path.join("new/today.sav"), "today").unwrap();
+        let now = spots(&["{install}/new".into(), "{install}/more".into()], &[], &g);
+
+        for _ in 0..3 {
+            restore(&app, "g", &archive, &now, &g).unwrap();
+        }
+
+        assert_eq!(saves_in_copies(&app, &g, "today.sav"), ["today"]);
         let _ = fs::remove_dir_all(&d);
     }
 
