@@ -2629,10 +2629,8 @@ mod slow_list_tests {
         if isolated("a_forced_ask_that_fails_leaves_the_old_copy_its_age") {
             return;
         }
-        // Nothing listens there any more, so the site can't be reached.
-        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        std::env::set_var("RL_API", format!("http://{}", l.local_addr().unwrap()));
-        drop(l);
+        let (port, _held) = crate::net::refusing_port();
+        std::env::set_var("RL_API", format!("http://127.0.0.1:{port}"));
         let dir = temp("reviews-failed");
         let file = dir.join("cache/play-scores.json");
         save(&file, &json!({"pc": {"zelda": {"score": 72}}}));

@@ -626,6 +626,16 @@ pub async fn send_picture(rb: reqwest::RequestBuilder, url: &str) -> Option<reqw
     }
 }
 
+/// A port on this PC that refuses every connection while the two sockets are kept: it's the near end
+/// of a connection of its own. A port let go can be given to another test's server, and one that's
+/// taken but not listened on gets no answer at all on a Mac.
+#[cfg(test)]
+pub(crate) fn refusing_port() -> (u16, (std::net::TcpListener, std::net::TcpStream)) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let near = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+    (near.local_addr().unwrap().port(), (listener, near))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -660,11 +670,8 @@ mod tests {
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
         let e = http.get(format!("http://{at}/pc-catalog.json")).timeout(Duration::from_millis(300)).send().await.unwrap_err();
         assert_eq!(why_failed(&e), "it took too long");
-        // Nothing listening there any more.
-        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let free = gone.local_addr().unwrap();
-        drop(gone);
-        let e = http.get(format!("http://{free}/pc-catalog.json")).timeout(Duration::from_secs(5)).send().await.unwrap_err();
+        let (port, _held) = refusing_port();
+        let e = http.get(format!("http://127.0.0.1:{port}/pc-catalog.json")).timeout(Duration::from_secs(5)).send().await.unwrap_err();
         assert!(why_failed(&e).starts_with("couldn't connect"), "{}", why_failed(&e));
     }
 
@@ -835,10 +842,8 @@ mod tests {
     #[tokio::test]
     async fn a_refused_connection_never_reached_the_site_and_a_quiet_one_did() {
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
-        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let free = gone.local_addr().unwrap();
-        drop(gone);
-        let e = http.get(format!("http://{free}/pc-catalog.json")).timeout(Duration::from_secs(5)).send().await.unwrap_err();
+        let (port, _held) = refusing_port();
+        let e = http.get(format!("http://127.0.0.1:{port}/pc-catalog.json")).timeout(Duration::from_secs(5)).send().await.unwrap_err();
         assert_eq!(Failed::of(&e), Failed::NoLink);
         // It took the connection and said nothing: the request got there.
         let quiet = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -1222,11 +1227,6 @@ mod connection_failure_tests {
         port
     }
 
-    fn closed_port() -> u16 {
-        let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        l.local_addr().unwrap().port()
-    }
-
     fn get_error(url: &str) -> reqwest::Error {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
         rt.block_on(reqwest::Client::new().get(url).send()).unwrap_err()
@@ -1248,7 +1248,8 @@ mod connection_failure_tests {
 
     #[test]
     fn a_refused_connection_is_not_a_secure_connection_failure() {
-        let e = get_error(&format!("https://127.0.0.1:{}/", closed_port()));
+        let (port, _held) = refusing_port();
+        let e = get_error(&format!("https://127.0.0.1:{port}/"));
         assert!(e.is_connect());
         assert!(!tls_failed(&e));
         assert!(!stopped_on_the_way(&e));
@@ -1285,7 +1286,8 @@ mod connection_failure_tests {
     fn a_cut_connection_that_went_past_the_proxy_does_not_blame_it() {
         let _turn = super::proxy_tests::SETTING.lock().unwrap_or_else(|p| p.into_inner());
         // A proxy is set, but an address on this PC never goes through it.
-        set_proxy("custom", &format!("http://127.0.0.1:{}", closed_port()), "", "").unwrap();
+        let (port, _held) = refusing_port();
+        set_proxy("custom", &format!("http://127.0.0.1:{port}"), "", "").unwrap();
         let e = get_error(&format!("https://127.0.0.1:{}/", cutting_server()));
         let msg = crate::Error::from(e).to_string();
         set_proxy("system", "", "", "").unwrap();
@@ -1349,9 +1351,7 @@ mod proxy_tests {
         let _turn = SETTING.lock().unwrap_or_else(|p| p.into_inner());
         // Nothing listens on this port: the request through it fails at once (not a hang), and
         // the error names the proxy.
-        let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = dead.local_addr().unwrap().port();
-        drop(dead);
+        let (port, _held) = refusing_port();
         set_proxy("custom", &format!("http://127.0.0.1:{port}"), "", "").unwrap();
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
         let c = with_proxy(reqwest::Client::builder()).connect_timeout(Duration::from_secs(5)).build().unwrap();
