@@ -2875,7 +2875,6 @@
  "Choose the files this game needs.": "請選擇這款遊戲需要的檔案。",
  "Close running games and stop setup before removing shared keys.": "移除共用金鑰前，請關閉執行中的遊戲並停止設定。",
  "Close running games and stop setup before replacing shared keys.": "取代共用金鑰前，請關閉執行中的遊戲並停止設定。",
- "Close the game first to back up and upload its restored save.": "請先關閉遊戲，再備份並上傳它還原後的存檔。",
  "Connect your save backup drive before changing the project.": "變更專案前，請連接您的存檔備份磁碟機。",
  "Copy only if both versions support the same save format.": "僅在兩個版本支援相同存檔格式時才複製。",
  "Copy the newer save": "複製較新的存檔",

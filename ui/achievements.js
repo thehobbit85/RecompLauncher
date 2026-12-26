@@ -25,10 +25,6 @@ function achConsole(c) {
     return r;
   };
 
-  async function access(fresh) {
-    try { A.allowed = !!(await invoke('ach_access', { fresh: !!fresh })).allowed; } catch (e) { A.allowed = false; }
-    if (S.view === 'game') refreshGame();
-  }
   async function load(id, fresh) {
     try { A.games[id] = await invoke('ach_game', { id, fresh: !!fresh }); } catch (e) { A.games[id] = { allowed: false }; }
     if (A.games[id] && A.games[id].allowed === false) A.allowed = false;

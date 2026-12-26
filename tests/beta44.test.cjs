@@ -29,10 +29,6 @@ test('the message for a link that can\'t be read is translated', () => {
   assert.match(app, /N_\('We couldn\\'t read that project\. Check the link, or make sure it has a release with your builds\.'\)/);
 });
 
-test('a project\'s own setup file arriving refreshes Easy Setup', () => {
-  assert.match(app, /T\.event\.listen\('profiles-fresh', \(\) => loadCatalog\(false\)\.then\(\(\) => loadEasy\(true\)\)\.then\(\(\) => render\(true\)\)/);
-});
-
 test('the developer check names whose file the launcher uses: the release\'s copy, or our profile', () => {
   assert.match(app, /release: t\('Your release\\'s file, as recomplauncher\.com read it'\), ours: t\('RecompLauncher\\'s profile for this game'\)/);
   assert.doesNotMatch(app, /'built-in': t\(|repo: t\('The recomplauncher\.json in its project'\)/);

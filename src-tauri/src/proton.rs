@@ -247,7 +247,6 @@ pub fn tools_dir() -> Option<PathBuf> {
 pub async fn install_ge(
     http: &reqwest::Client,
     cache: &Path,
-    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     report: &(dyn Fn(crate::install::Progress) + Send + Sync),
 ) -> Result<String, crate::Error> {
     use crate::Error;
@@ -308,7 +307,7 @@ pub async fn install_ge(
         None => None,
     };
     let asset = crate::assets::Asset { name: format!("{name}.tar.gz"), size: 0, digest: None, browser_download_url: format!("{REPO}/releases/download/{tag}/{name}.tar.gz"), url: None };
-    let dl = crate::install::download(http, &asset, &cache.join("ge-proton"), "ge-proton", cancel, report).await?;
+    let dl = crate::install::download(http, &asset, &cache.join("ge-proton"), "ge-proton", Default::default(), report).await?;
     report(crate::install::Progress::new("ge-proton", "unpack", 0, 0));
     let (file, to2, tag2) = (dl.file.clone(), to.clone(), tag.clone());
     tokio::task::spawn_blocking(move || -> Result<(), Error> {

@@ -6980,7 +6980,7 @@ async function devAdd() {
 async function devCheck(id, loud) {
   S.dev[id] = 'loading';
   if (S.view === 'game' && S.arg === id && S.tab === 'dev') showTab('dev');
-  try { S.dev[id] = await invoke('dev_check', { id }); } catch (e) { S.dev[id] = { error: String(e && e.message ? e.message : e), items: [], level: 0, source: 'none' }; }
+  try { S.dev[id] = await invoke('dev_check', { id }); } catch (e) { S.dev[id] = { error: String(e && e.message ? e.message : e), items: [], source: 'none' }; }
   // Its files can change with nothing in its record to show it.
   if (S.supAt) delete S.supAt[id];
   await renewSupport();
@@ -8215,8 +8215,6 @@ T.event.listen('catalog-fresh', async () => {
   if (approvedReleases() === before) return;
   await afterCatalog();
 });
-// A Forgejo project's own setup file came in: Easy Setup can show for it now.
-T.event.listen('profiles-fresh', () => loadCatalog(false).then(() => loadEasy(true)).then(() => render(true)).catch(() => {}));
 // A game the player added by its link is on the list now: their copy moved over to the list's one.
 T.event.listen('mine-merged', async (e) => {
   const list = (e && e.payload) || [];
@@ -12660,7 +12658,6 @@ async function act(el, e) {
       try { S.library[id] = await invoke('set_cover', { id, path: typeof p === 'string' ? p : p.path }); } catch (err) { return fail(err); }
       byId(id); toast(t('Cover changed.')); return render(true);
     }
-    case 'cover-reset': try { S.library[id] = await invoke('set_cover', { id, path: null }); } catch (err) { return fail(err); } byId(id); return render(true);
     case 'hero': {
       // A wide picture behind the game's page.
       const p = await pickFile({ title: t('A picture for the background'), directory: false, multiple: false, filters: [{ name: t('Pictures'), extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }] }).catch(fail);
@@ -12669,7 +12666,6 @@ async function act(el, e) {
       byId(id); toast(t('Background changed.')); return render(true);
     }
     case 'customize': return window.customizeModal && window.customizeModal(id);
-    case 'hero-reset': try { S.library[id] = await invoke('set_cover', { id, path: null, hero: true }); } catch (err) { return fail(err); } byId(id); return render(true);
     case 'start-page': { await saveUi({ start_page: el.dataset.k || '' }); return render(true); }
     case 'ui-scale': return setUiScale(Number(el.dataset.k));
     case 'theme': { const k = el.dataset.k; await saveUi({ theme: k === 'light' ? 'light' : '', oled: k === 'oled' }); return render(true); }
@@ -12757,11 +12753,6 @@ async function act(el, e) {
       // Turned off with the controller itself: its highlight goes too, as it does when the mouse moves.
       if (k === 'pad_desktop') { await saveSettings({ pad_desktop: S.settings.pad_desktop === false }); if (S.settings.pad_desktop === false) padLetGo(); return; }
       return saveSettings({ [k]: !S.settings[k] });
-    }
-    case 'libdir': {
-      const p = await pickFile({ title: t('Where new games install'), directory: true, defaultPath: S.settings.library_dir }).catch(fail);
-      if (p) saveSettings({ library_dir: typeof p === 'string' ? p : p.path });
-      return;
     }
   }
 }

@@ -2875,7 +2875,6 @@
  "Choose the files this game needs.": "Choisissez les fichiers dont ce jeu a besoin.",
  "Close running games and stop setup before removing shared keys.": "Fermez les jeux en cours et arrêtez la configuration avant de retirer les clés partagées.",
  "Close running games and stop setup before replacing shared keys.": "Fermez les jeux en cours et arrêtez la configuration avant de remplacer les clés partagées.",
- "Close the game first to back up and upload its restored save.": "Fermez d'abord le jeu pour faire une copie de sauvegarde de sa sauvegarde restaurée et l'envoyer.",
  "Connect your save backup drive before changing the project.": "Branchez votre disque de copies de sauvegarde avant de changer de projet.",
  "Copy only if both versions support the same save format.": "Ne copiez que si les deux versions prennent en charge le même format de sauvegarde.",
  "Copy the newer save": "Copier la sauvegarde plus récente",

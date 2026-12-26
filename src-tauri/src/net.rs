@@ -466,7 +466,7 @@ pub fn wait_left(url: &str) -> u64 {
 }
 
 tokio::task_local! {
-    /// Set for what the player asked for straight away (Upload Now, Check Again): the site is asked
+    /// Set for what the player asked for straight away (Sync Now, Check Again): the site is asked
     /// even while it rests.
     static NOW: bool;
 }

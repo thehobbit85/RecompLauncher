@@ -2875,7 +2875,6 @@
  "Choose the files this game needs.": "เลือกไฟล์ที่เกมนี้ต้องใช้",
  "Close running games and stop setup before removing shared keys.": "ปิดเกมที่กำลังเล่นและหยุดการตั้งค่าก่อนนำคีย์ที่ใช้ร่วมกันออก",
  "Close running games and stop setup before replacing shared keys.": "ปิดเกมที่กำลังเล่นและหยุดการตั้งค่าก่อนแทนที่คีย์ที่ใช้ร่วมกัน",
- "Close the game first to back up and upload its restored save.": "ปิดเกมก่อนเพื่อสำรองและอัปโหลดเซฟที่กู้คืนแล้ว",
  "Connect your save backup drive before changing the project.": "เชื่อมต่อไดรฟ์สำรองเซฟของคุณก่อนเปลี่ยนโปรเจกต์",
  "Copy only if both versions support the same save format.": "คัดลอกเฉพาะเมื่อทั้งสองเวอร์ชันรองรับรูปแบบเซฟเดียวกัน",
  "Copy the newer save": "คัดลอกเซฟที่ใหม่กว่า",
