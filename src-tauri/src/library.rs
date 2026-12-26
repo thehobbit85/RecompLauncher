@@ -652,6 +652,16 @@ impl Library {
         out
     }
 
+    /// A project's new id answers for its old one from now on: shortcuts and Steam entries made before
+    /// still carry that.
+    pub(crate) fn move_project_id(&mut self, old: &str, new: &str) {
+        self.project_aliases.remove(new);
+        for target in self.project_aliases.values_mut() {
+            if target == old { *target = new.to_string(); }
+        }
+        if new != old { self.project_aliases.insert(old.to_string(), new.to_string()); }
+    }
+
     /// A project's new id takes over the play history kept for its old one, so a renamed
     /// project's uninstalled time isn't left behind under an id nothing uses any more.
     pub(crate) fn move_play_history(&mut self, old: &str, new: &str) {
