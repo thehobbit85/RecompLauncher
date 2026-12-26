@@ -65,6 +65,7 @@ function world({ answers = [], core = {}, library, ui = {}, saves = 'maybe', clo
     saveShareTitle: () => '',
     saveShareOn: () => false,
     savesChanged: () => calls.push(['savesChanged']),
+    moveHandTime: async (from, to) => calls.push(['moveHandTime', { from, to }]),
     refreshState: async () => {}, render: () => {}, keepOut: async () => {},
     window: {},
     subOf: () => false, parentId: (x) => x, gamesOf: () => [], hasGames: () => false,
@@ -165,7 +166,8 @@ function switching(core, answers = [], cloud = true) {
 test('the first start switches: saves, shortcuts, the uninstall Uninstall does, then play time', async () => {
   const c = switching({ saves_switch: { result: 'copied' } });
   assert.equal(await c.beforePlay('longshot'), true);
-  assert.deepEqual(commands(c), ['cloud', 'saves_switch', 'savesChanged', 'move_shortcuts', 'uninstall', 'take_play_time']);
+  assert.deepEqual(commands(c), ['cloud', 'saves_switch', 'savesChanged', 'move_shortcuts', 'uninstall', 'take_play_time', 'moveHandTime']);
+  assert.deepEqual({ ...c.calls.at(-1)[1] }, { from: 'hookshot', to: 'longshot' });
   const args = c.calls.find(([cmd]) => cmd === 'uninstall')[1];
   assert.deepEqual({ ...args }, { id: 'hookshot', deleteFiles: true, keepSaves: true });
   assert.equal(pending(c), undefined);

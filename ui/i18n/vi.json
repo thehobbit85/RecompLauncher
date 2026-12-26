@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Để chơi ấn bản khác, vào \"…\" → Đổi ấn bản…",
  "Update Plugins Automatically": "Tự động cập nhật plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Phiên bản mới tự cài đặt. Phiên bản muốn làm nhiều hơn sẽ chờ bạn.",
- "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau."
+ "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau.",
+ "Set Play Time…": "Đặt thời gian chơi…",
+ "Set play time for {name}": "Đặt thời gian chơi của {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Giờ và phút, ví dụ 12:30. Thời gian bạn chơi từ giờ sẽ được cộng thêm. Chỉ thay đổi những gì PC này hiển thị: tài khoản của bạn vẫn giữ thời gian mà trình khởi chạy đã đếm.",
+ "Play time": "Thời gian chơi",
+ "Type it as hours and minutes, like 12:30.": "Nhập theo giờ và phút, ví dụ 12:30.",
+ "When the launcher counted it wrong": "Khi trình khởi chạy đếm sai"
 }

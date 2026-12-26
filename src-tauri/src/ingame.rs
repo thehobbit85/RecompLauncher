@@ -278,7 +278,11 @@ pub fn notify(app: &AppHandle, title: &str, body: &str) {
 pub fn overlay_payload(app: &AppHandle) -> Option<serde_json::Value> {
     let (id, name, _, started) = current(app)?;
     let st = app.state::<App>();
-    let played = st.lib.lock().unwrap().installed.get(&id).map(|g| g.played_secs).unwrap_or(0);
+    let played = {
+        let l = st.lib.lock().unwrap();
+        let counted = l.installed.get(&id).map(|g| g.played_secs).unwrap_or(0);
+        counted.saturating_add_signed(l.hand_secs(&id))
+    };
     Some(serde_json::json!({
         "id": id, "name": name, "session": crate::library::now().saturating_sub(started), "played": played,
         "shots": list_shots(&name).len()

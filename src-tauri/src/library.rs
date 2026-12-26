@@ -719,6 +719,14 @@ impl Library {
         }
     }
 
+    /// What the player's own number (Set Play Time, `handSecs` in ui/games.js) adds to the seconds
+    /// counted for a game, or takes off, a recomp's games with it. Only for showing.
+    pub fn hand_secs(&self, id: &str) -> i64 {
+        let Some(all) = self.settings.ui.get("play_by_hand").and_then(serde_json::Value::as_object) else { return 0 };
+        let its_games = crate::games::full(id, "");
+        all.iter().filter(|(k, _)| k.as_str() == id || k.starts_with(&its_games)).filter_map(|(_, secs)| secs.as_i64()).sum()
+    }
+
     /// Forgets this PC's play time for an installed game (issue #487: some setups start the game
     /// and count as play). A recomp's id clears it and all its games; one game of several clears
     /// that game and takes its time off the recomp's, so the two still add up.
@@ -1637,6 +1645,17 @@ mod tests {
         g.games.insert("second".into(), crate::games::Played { played_secs: 100, last_played: 400, sessions: vec![[300, 100]], ..Default::default() });
         l.installed.insert("series".into(), g);
         l
+    }
+
+    #[test]
+    fn a_number_set_by_hand_counts_for_its_recomp_and_never_goes_to_the_account() {
+        let mut l = series_with_two_games();
+        let sent = |l: &Library| serde_json::to_value(l.play_entries(None, 0)).unwrap();
+        let counted = sent(&l);
+        l.settings.ui = serde_json::json!({ "play_by_hand": { "series--first": 3600, "series--second": -40, "serie": 7 } });
+        assert_eq!(l.hand_secs("series--first"), 3600);
+        assert_eq!(l.hand_secs("series"), 3560);
+        assert_eq!(sent(&l), counted);
     }
 
     #[test]

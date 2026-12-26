@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Щоб грати в інше, відкрийте «…» → Змінити видання…",
  "Update Plugins Automatically": "Оновлювати плагіни автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Нові версії встановлюються самі. Версія, яка хоче робити більше, чекає на вас.",
- "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше."
+ "This version isn't available right now. Try again later.": "Ця версія зараз недоступна. Спробуй пізніше.",
+ "Set Play Time…": "Вказати час у грі…",
+ "Set play time for {name}": "Вказати час у грі для {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Години й хвилини, наприклад 12:30. Подальша гра додається до нього. Змінюється лише те, що показує цей ПК: в обліковому записі лишається час, який нарахував лаунчер.",
+ "Play time": "Час у грі",
+ "Type it as hours and minutes, like 12:30.": "Введіть години й хвилини, наприклад 12:30.",
+ "When the launcher counted it wrong": "Якщо лаунчер порахував його неправильно"
 }

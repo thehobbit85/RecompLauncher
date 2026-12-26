@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "別のエディションで遊ぶには、「…」→ エディションを変更…",
  "Update Plugins Automatically": "プラグインを自動でアップデート",
  "New versions install on their own. One that asks to do more waits for you.": "新しいバージョンは自動でインストールされます。より多くのことを求めるバージョンは、あなたの確認を待ちます。",
- "This version isn't available right now. Try again later.": "このバージョンは現在利用できません。しばらくしてからもう一度お試しください。"
+ "This version isn't available right now. Try again later.": "このバージョンは現在利用できません。しばらくしてからもう一度お試しください。",
+ "Set Play Time…": "プレイ時間を設定…",
+ "Set play time for {name}": "{name} のプレイ時間を設定",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "12:30 のように時間と分で入力します。これから遊んだ分は加算されます。変わるのはこの PC の表示だけで、アカウントにはランチャーが数えた時間が残ります。",
+ "Play time": "プレイ時間",
+ "Type it as hours and minutes, like 12:30.": "12:30 のように時間と分で入力してください。",
+ "When the launcher counted it wrong": "ランチャーの計測が正しくないときに"
 }

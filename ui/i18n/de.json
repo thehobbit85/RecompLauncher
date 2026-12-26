@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Um eine andere zu spielen: „…“ → Edition wechseln…",
  "Update Plugins Automatically": "Plugins automatisch aktualisieren",
  "New versions install on their own. One that asks to do more waits for you.": "Neue Versionen werden von selbst installiert. Eine, die mehr darf als bisher, wartet auf dich.",
- "This version isn't available right now. Try again later.": "Diese Version ist gerade nicht verfügbar. Versuch es später noch mal."
+ "This version isn't available right now. Try again later.": "Diese Version ist gerade nicht verfügbar. Versuch es später noch mal.",
+ "Set Play Time…": "Spielzeit eintragen…",
+ "Set play time for {name}": "Spielzeit für {name} eintragen",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Stunden und Minuten, zum Beispiel 12:30. Was du ab jetzt spielst, kommt dazu. Es ändert nur, was dieser PC anzeigt: Dein Konto behält die Zeit, die der Launcher gezählt hat.",
+ "Play time": "Spielzeit",
+ "Type it as hours and minutes, like 12:30.": "Gib sie in Stunden und Minuten ein, zum Beispiel 12:30.",
+ "When the launcher counted it wrong": "Wenn der Launcher sie falsch gezählt hat"
 }

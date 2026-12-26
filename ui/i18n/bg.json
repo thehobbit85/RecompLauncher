@@ -4019,5 +4019,11 @@
  "{wrapper} stopped with code {code} before the game started. It's set in this game's launch options: check them, or remove it there to play without it.": "{wrapper} спря с код {code} преди стартирането на играта. Провери опциите за стартиране или премахни програмата оттам, за да играеш без нея.",
  "Update Plugins Automatically": "Обновявай приставките автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Новите версии се инсталират сами. Версия, която иска допълнителни разрешения, те изчаква.",
- "This version isn't available right now. Try again later.": "Тази версия не е достъпна в момента. Опитай отново по-късно."
+ "This version isn't available right now. Try again later.": "Тази версия не е достъпна в момента. Опитай отново по-късно.",
+ "Set Play Time…": "Задай времето за игра…",
+ "Set play time for {name}": "Задай времето за игра на {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Часове и минути, например 12:30. Това, което играеш оттук нататък, се добавя. Променя се само показаното на този компютър: в профила ти остава времето, отчетено от стартера.",
+ "Play time": "Време за игра",
+ "Type it as hours and minutes, like 12:30.": "Напиши го в часове и минути, например 12:30.",
+ "When the launcher counted it wrong": "Когато стартерът го е отчел грешно"
 }

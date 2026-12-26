@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Başka birini oynamak için \"…\" → Baskıyı değiştir…",
  "Update Plugins Automatically": "Eklentileri Otomatik Güncelle",
  "New versions install on their own. One that asks to do more waits for you.": "Yeni sürümler kendiliğinden yüklenir. Daha fazlasını yapmak isteyen bir sürüm seni bekler.",
- "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin."
+ "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+ "Set Play Time…": "Oynama Süresini Ayarla…",
+ "Set play time for {name}": "{name} için oynama süresini ayarla",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Saat ve dakika, örneğin 12:30. Bundan sonra oynadıklarınız buna eklenir. Yalnızca bu bilgisayarda gösterileni değiştirir: hesabınız, başlatıcının saydığı süreyi tutar.",
+ "Play time": "Oynama süresi",
+ "Type it as hours and minutes, like 12:30.": "Saat ve dakika olarak yazın, örneğin 12:30.",
+ "When the launcher counted it wrong": "Başlatıcı yanlış saydığında"
 }

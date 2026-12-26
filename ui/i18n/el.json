@@ -4029,5 +4029,11 @@
  "To play another, use \"…\" → Change Edition…": "Για να παίξεις άλλη, πήγαινε «…» → Αλλαγή έκδοσης…",
  "Update Plugins Automatically": "Αυτόματη ενημέρωση πρόσθετων",
  "New versions install on their own. One that asks to do more waits for you.": "Οι νέες εκδόσεις εγκαθίστανται μόνες τους. Όποια ζητά να κάνει περισσότερα σε περιμένει.",
- "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα."
+ "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.",
+ "Set Play Time…": "Ορισμός χρόνου παιχνιδιού…",
+ "Set play time for {name}": "Ορισμός χρόνου παιχνιδιού για {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Ώρες και λεπτά, όπως 12:30. Ό,τι παίξεις από εδώ και πέρα προστίθεται. Αλλάζει μόνο αυτό που δείχνει αυτός ο υπολογιστής: ο λογαριασμός σου κρατά τον χρόνο που μέτρησε ο launcher.",
+ "Play time": "Χρόνος παιχνιδιού",
+ "Type it as hours and minutes, like 12:30.": "Γράψ' το σε ώρες και λεπτά, όπως 12:30.",
+ "When the launcher counted it wrong": "Όταν ο launcher τον μέτρησε λάθος"
 }

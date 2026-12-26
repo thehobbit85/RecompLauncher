@@ -9155,6 +9155,7 @@ function gameMenu(id) {
         { act: 'report-info', id, label: t('Report Wrong Game Info…'), icon: 'page' },
         ...devReportItem(x),
       ] },
+      ...(hasOwnPlaytime(id) ? [{ act: 'play-set', id, label: t('Set Play Time…'), icon: 'history' }] : []),
       ...(hasOwnPlaytime(id) ? [{ act: 'play-reset', id, label: t('Reset Play Time…'), icon: 'history' }] : []),
     ] : links.length ? ['-', ...links] : []),
     ...(g && st !== 'uninstalling' ? ['-', { act: 'uninstall', id, label: t('Uninstall…'), cls: 'danger', icon: 'bin' }] : []),
@@ -9213,6 +9214,7 @@ async function resetPlaytime(id) {
   if (v !== 'yes') return;
   let r = {};
   try { r = (await invoke('playtime_reset', { id })) || {}; } catch (err) { return fail(err); }
+  await moveHandTime(id);
   await refreshState();
   if (r.account) await playSync([]);
   render(true);
@@ -9220,6 +9222,40 @@ async function resetPlaytime(id) {
   if (r.account === false) return toast(tf('{name}\'s play time is reset on this PC. Your account couldn\'t be reached, so it still counts the old time: clear it on recomplauncher.com, under Account.', { name: g.name }), true);
   toast(tf('{name}\'s play time is reset.', { name: g.name }));
 }
+// "12:30" (hours and minutes) or "12" (hours) in seconds; null for anything else.
+function typedTime(text) {
+  const m = /^(\d{1,5})(?::([0-5]\d))?$/.exec(String(text || '').trim());
+  return m && Number(m[1]) * 3600 + Number(m[2] || 0) * 60;
+}
+// The player's own number for a game the launcher counted wrong, like one whose own launcher
+// starts it and closes. The same in Big Picture, typed on its keyboard.
+async function setPlaytime(id) {
+  const g = S.library[id];
+  if (!g || !hasOwnPlaytime(id)) return;
+  const shown = recompPlaytime(id).played_secs;
+  const start = `${Math.floor(shown / 3600)}:${String(Math.floor(shown % 3600 / 60)).padStart(2, '0')}`;
+  const title = tf('Set play time for {name}', { name: g.name });
+  const save = async (text) => {
+    const secs = typedTime(text);
+    if (secs == null) { toast(t('Type it as hours and minutes, like 12:30.'), true); return false; }
+    await setHandTime(id, secs);
+    render(true);
+    if (window.tvRefresh) window.tvRefresh();
+    return true;
+  };
+  if (document.body.classList.contains('tv-on')) {
+    const text = await window.tvType({ title, hint: '12:30', max: 8, keys: ':', start, ok: t('Save') });
+    return text ? save(text) : false;
+  }
+  const m = modal(`<h2>${esc(title)}</h2><p>${esc(t('Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.'))}</p>
+    <input class="field" id="pt-set" type="text" value="${esc(start)}" placeholder="12:30" maxlength="8" spellcheck="false" autocomplete="off" aria-label="${esc(t('Play time'))}">
+    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Save'))}</button></div>`, async (x, close) => {
+    if (await save($('#pt-set', m).value)) close();
+  }, title);
+  const f = $('#pt-set', m); f.focus(); f.select();
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('[data-x="yes"]', m).click(); });
+}
+window.setPlaytime = setPlaytime;
 window.resetPlaytime = resetPlaytime;
 window.hasOwnPlaytime = hasOwnPlaytime;
 function confirmUninstall(id) {
@@ -12421,6 +12457,7 @@ async function act(el, e) {
       } catch (err) { fail(err); }
       return;
     case 'uninstall': return confirmUninstall(parentId(id));
+    case 'play-set': return setPlaytime(id);
     case 'play-reset': return resetPlaytime(id);
     case 'start-with': return playGame(id, (START_WITH[id] || [])[Number(el.dataset.k)]);
     case 'url': e.preventDefault(); return invoke('open_url', { url: el.dataset.url }).catch(fail);

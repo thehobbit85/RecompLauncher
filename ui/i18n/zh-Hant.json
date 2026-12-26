@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，請用「…」→ 更換版本…",
  "Update Plugins Automatically": "自動更新外掛程式",
  "New versions install on their own. One that asks to do more waits for you.": "新版本會自行安裝。要求做更多事的版本會等你確認。",
- "This version isn't available right now. Try again later.": "此版本目前無法使用。請稍後再試。"
+ "This version isn't available right now. Try again later.": "此版本目前無法使用。請稍後再試。",
+ "Set Play Time…": "設定遊戲時間…",
+ "Set play time for {name}": "設定 {name} 的遊戲時間",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "填寫小時和分鐘，例如 12:30。之後玩的時間會累加上去。只改變這台電腦上的顯示：您的帳號仍保留啟動器統計的時間。",
+ "Play time": "遊戲時間",
+ "Type it as hours and minutes, like 12:30.": "請按小時和分鐘填寫，例如 12:30。",
+ "When the launcher counted it wrong": "當啟動器統計有誤時"
 }
