@@ -891,6 +891,15 @@ function noSavesLine(x) {
   if (x.found) return t('Saves found, copied after you play');
   return (S.library[x.id] || {}).played_secs > 0 ? t('Played, but no saves found yet') : t('Not played yet');
 }
+// What the lists of every game's saves say about its newest one, by the core's word for where they
+// stand (sync_state). A game's cloud saves can be on with the save still only here, so the switch
+// alone doesn't say it. Any other word: it's on this PC.
+const CLOUD_WORDS = {
+  'up-to-date': { tone: 'on', label: N_('In the cloud') },
+  waiting: { tone: 'wait', label: N_('Waiting to upload') },
+  conflict: { tone: 'wait', label: N_('Choose a save') },
+  problem: { tone: 'wait', label: N_('Can\'t upload') },
+};
 // The Saves page's heading, the same while its list is read and once it's in.
 const savesHead = () => `<div class="head"><div><h1>${esc(t('Saves'))}</h1><p>${esc(t('After every session the launcher keeps a copy of each game\'s saves. Pick a game to restore an older one.'))}</p></div></div>`;
 // While the list is read: the page in its own shape, with soft pulsing bars where its numbers, folder
@@ -928,7 +937,8 @@ function pageSaves() {
   const cover = (a) => (a.cover ? pic(sharpOf(a.cover, 52)) : '');
   const slot = (x, i) => {
     const a = x.a || { id: x.id, name: x.g.name }, n = x.newest;
-    const cloud = x.cloudOn === true ? (x.pending ? `<span class="tag wait">${esc(t('Going up'))}</span>` : `<span class="tag on">${esc(t('In the cloud'))}</span>`) : `<span class="tag">${esc(t('This PC'))}</span>`;
+    const word = CLOUD_WORDS[x.state];
+    const cloud = word ? `<span class="tag ${word.tone}">${esc(t(word.label))}</span>` : `<span class="tag">${esc(t('This PC'))}</span>`;
     return `<div class="slot" style="--i:${i}"><button type="button" class="slot-main" data-act="saves-game" data-id="${esc(x.id)}"><span class="slot-art">${cover(a)}</span>
         <span class="slot-txt"><b>${esc(a.name)}</b><span title="${esc(whenText(n.when))}">${esc(tf('Last saved {when}', { when: ago(n.when) }))}${n.device ? ' · ' + esc(n.device) : ''}</span></span>
         <span class="slot-meta">${cloud}<span class="slot-n">${esc(tn(x.copies, '1 copy', '{n} copies'))}<small>${esc(fmtB(x.size))}</small></span></span></button>

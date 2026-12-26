@@ -42,7 +42,7 @@ function savesPage(games, dpr = 1) {
     saveCopies: () => 10,
     saveCopiesRow: () => '',
     CARD_ICON: '<svg width="20" height="20"></svg>',
-    CLOUD_ICON: '<svg></svg>',
+    CLOUD_ICON: '<svg></svg>', CLOUD_WORDS: {},
   };
   const pageSaves = runInNewContext(`${HELPERS}\n${PAGE}\npageSaves`, context);
   return pageSaves();

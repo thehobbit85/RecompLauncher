@@ -746,8 +746,8 @@
   }
   function svBadge(x) {
     if (x.state === 'conflict') return `<span class="ph-svb warn">${esc(t('Sync Now'))}</span>`;
-    if (x.cloudOn === true && x.pending && (S.account || {}).signedIn) return `<span class="ph-svb">${esc(t('Going up'))}</span>`;
-    if (x.cloudOn === true && (S.account || {}).signedIn) return `<span class="ph-svb ok">${ic('cloud', 'xs')}${esc(t('In the Cloud'))}</span>`;
+    if (x.state === 'waiting') return `<span class="ph-svb">${esc(t('Going up'))}</span>`;
+    if (x.state === 'up-to-date') return `<span class="ph-svb ok">${ic('cloud', 'xs')}${esc(t('In the Cloud'))}</span>`;
     return `<span class="ph-svb">${esc(t('Only on This Phone'))}</span>`;
   }
   // A game in Saves with no copies yet. "Not played yet" only when it really hasn't been played: a game that
