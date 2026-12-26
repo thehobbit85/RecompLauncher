@@ -67,7 +67,8 @@ A recomp whose `origin` is empty, `other` or `arcade` takes any file that matche
   The disc scan uses the member names and sizes, and the archive's console folder when needed.
   An archived `.rvz` or `.gcm` counts as GameCube unless its folder is a Wii one, since its header,
   which says which, isn't read. A Genesis `.bin` is only found in an archive with at most four `.bin`
-  files: reading a header can mean unpacking what comes before it, and more files aren't one game.
+  files, and a `.md` in one with at most four `.md` files: reading a header can mean unpacking what
+  comes before it, and more files aren't one game.
 - **Extracted games** (PS3, PS4, PS5, Switch) are found as one folder, and what's inside them
   isn't looked through.
 - **Skipped folders:** names starting with `.`, `node_modules` and `windows`. A linked folder is
