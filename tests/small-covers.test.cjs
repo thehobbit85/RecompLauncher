@@ -136,7 +136,7 @@ test('Big Picture profiles show the copy its posters use, for a cover only the w
 function storage() {
   const c = context(1, {
     TV: { sizes: { sizes: { game: 2e9 }, drives: [] }, on: true, view: 'storage' },
-    installed: () => [{ a: { id: 'game', name: 'Game', cover: COVER }, g: { id: 'game', path: '/games/game' } }],
+    libInstalls: () => [{ id: 'game', path: '/games/game' }], libApp: () => ({ id: 'game', name: 'Game', cover: COVER }),
     invoke: async () => ({}), fmtB: (n) => `${n} B`, backdrop: () => '', gameBar: () => '', region: (h) => h, pageHead: () => '', hints: () => '', draw() {},
   });
   vm.runInContext(inner(tv, 'pageStorage'), c);
