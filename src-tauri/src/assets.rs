@@ -241,10 +241,11 @@ fn score(name: &str, os: &str, arch: &str) -> i32 {
     if w.iter().any(|x| matches!(x.as_str(), "setup" | "installer" | "install")) {
         s -= 15;
     }
-    // Some releases ship a playtest build beside the public one for the same system: the public
-    // one is the build. A release with only a playtest build still installs it.
+    // Some releases ship a playtest build beside the public one for the same system: the public one
+    // is the build, whatever file type or processor either name says. A release with only a playtest
+    // build still installs it, and not the server beside it (below).
     if w.iter().any(|x| x == "playtest") {
-        s -= 5;
+        s -= 55;
     }
     s += match (os, k) {
         ("windows", "zip") => 12,
