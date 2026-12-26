@@ -3824,11 +3824,9 @@ mod connection_fallback_tests {
     #[tokio::test]
     async fn connection_failures_recover_through_the_asset_api_and_verify_the_bytes() {
         let dir = TempDir::new();
-        // Pick an unused local port for a connection-refused response.
-        let refused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let original = format!("http://{}/download", refused.local_addr().unwrap());
+        let (port, _held) = crate::net::refusing_port();
+        let original = format!("http://127.0.0.1:{port}/download");
         let (api, server) = download_site(vec![COMPLETE]);
-        drop(refused);
         // A previously interrupted download resumes with Range; a full API response must reset
         // that partial hash instead of appending the file twice.
         let tag = &hex::encode(Sha256::digest(format!("6|{original}").as_bytes()))[..10];
