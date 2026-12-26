@@ -9905,6 +9905,7 @@ async function playGame2(id, program, clean) {
   // Cloud saves: asked once per game, and a newer save from another PC put in place first.
   if (window.beforePlay && !(await beforePlay(id))) return;
   const other = [...S.running].find((x) => x !== id && parentId(x) !== parentId(id) && !subOf(x));
+  // `replace`: the running game to close first, or null.
   const go2 = async (replace) => {
     try {
       await invoke('play', { id, replace, bigPicture: document.body.classList.contains('tv-on'), program: program || null, clean: !!clean });
@@ -9946,10 +9947,10 @@ async function playGame2(id, program, clean) {
       if (/program/i.test(String(err))) { S.nextTab = 'installed'; go('game', id); }
     }
   };
-  if (!other) return go2(false);
+  if (!other) return go2(null);
   const on = S.library[other] || { name: other }, me = S.library[id] || { name: id };
   modal(`<h2>${esc(tf('Close {name}?', { name: on.name }))}</h2><p>${esc(tf('{name} is still running. The launcher closes it and starts {other}. Anything you haven\'t saved in it is lost.', { name: on.name, other: me.name }))}</p>
-    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Keep playing it'))}</button><button type="button" class="btn" data-x="both">${esc(t('Play Both'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Close it and play'))}</button></div>`, (x, close) => { if (x.dataset.x === 'yes') { close(); go2(true); } if (x.dataset.x === 'both') { close(); go2(false); } }, t('Switch games'));
+    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Keep playing it'))}</button><button type="button" class="btn" data-x="both">${esc(t('Play Both'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Close it and play'))}</button></div>`, (x, close) => { if (x.dataset.x === 'yes') { close(); go2(other); } if (x.dataset.x === 'both') { close(); go2(null); } }, t('Switch games'));
 }
 
 async function askProgram(id) {

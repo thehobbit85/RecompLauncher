@@ -9411,10 +9411,10 @@ fn discord_info(st: &App, id: &str) -> (String, String, String) {
 }
 
 // Async so it runs inside the async runtime, which starting and watching a process needs.
-// With `replace`, any other game that's running is closed first.
+// `replace` is the running game the player agreed to close first.
 #[tauri::command]
 #[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
-async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Option<bool>, program: Option<String>, clean: Option<bool>) -> Res<()> {
+async fn play(app: AppHandle, id: String, replace: Option<String>, big_picture: Option<bool>, program: Option<String>, clean: Option<bool>) -> Res<()> {
     // Android opens the game's app.
     #[cfg(target_os = "android")]
     {
@@ -9437,26 +9437,25 @@ async fn play(app: AppHandle, id: String, replace: Option<bool>, big_picture: Op
         }
         ONCE_EXE.lock().unwrap().get_or_insert_with(HashMap::new).insert(id.clone(), rel);
     }
-    if replace.unwrap_or(false) {
-        let st = app.state::<App>();
-        let others: Vec<String> = st.running.lock().unwrap().keys().filter(|k| **k != id).cloned().collect();
-        for o in &others {
-            if let Some(tx) = st.running.lock().unwrap().remove(o) {
-                let _ = tx.send(());
-            }
-        }
-        // Give them a moment to close.
-        for _ in 0..50 {
-            if others.iter().all(|o| !st.pids.lock().unwrap().contains_key(o)) {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        }
+    if let Some(other) = replace {
+        close_first(&app.state::<App>(), &other).await;
     }
     ready_look(&app, &id).await;
     let monitor = if from_big_picture { big_picture_game_monitor(&app) } else { None };
     let from = PlayFrom { clean: clean.unwrap_or(false), ..Default::default() };
     start_game_with_monitor_context(&app, &full, &from, from_big_picture, monitor)
+}
+
+/// Closes one running game and gives it a moment to go. Any other game that's running stays open.
+async fn close_first(st: &App, id: &str) {
+    stop_game(st, id);
+    let id = recomp_of(st, id);
+    for _ in 0..50 {
+        if !st.pids.lock().unwrap().contains_key(&id) {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
 }
 
 /// The game being played in each running recomp, by recomp id: its full id when it's one of
@@ -15371,6 +15370,21 @@ mod switch_waits_tests {
 #[cfg(test)]
 mod stop_tests {
     use super::*;
+
+    #[tokio::test]
+    async fn closing_one_game_to_play_another_leaves_the_rest_running() {
+        let dir = std::env::temp_dir().join(format!("rl-close-first-{}", std::process::id()));
+        let st = tests::app_in(&dir, Library::default());
+        let (stop_named, mut named) = tokio::sync::oneshot::channel();
+        let (stop_other, mut other) = tokio::sync::oneshot::channel();
+        st.running.lock().unwrap().insert("named".into(), stop_named);
+        st.running.lock().unwrap().insert("other".into(), stop_other);
+        close_first(&st, "named").await;
+        assert!(named.try_recv().is_ok());
+        assert!(other.try_recv().is_err());
+        assert!(st.running.lock().unwrap().contains_key("other"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn closing_one_game_of_several_stops_the_recomp_it_runs_in() {
