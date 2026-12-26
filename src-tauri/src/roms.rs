@@ -1342,9 +1342,10 @@ fn archived_disc(p: &Path, entries: &[(String, u64)]) -> Option<&'static str> {
     })
 }
 
-/// The most .bin files an archive can have for their starts to be read. In a 7z each one read can
-/// mean unpacking up to `SEVENZ_HEAD_REACH`, and an archive with more than a few isn't one Genesis game.
-const MOST_BINS_READ: usize = 4;
+/// The most .bin files an archive can have for their starts to be read, and the most .md files. In a
+/// 7z each one read can mean unpacking up to `SEVENZ_HEAD_REACH`, and an archive with more than a few
+/// isn't one Genesis game.
+const MOST_HEADS_READ: usize = 4;
 
 /// The console of a file inside the archive `p`, when it's a cartridge ROM. `head` is the file's start.
 fn archived_rom(p: &Path, name: &str, head: impl FnOnce() -> Option<Vec<u8>>) -> Option<&'static str> {
@@ -1360,10 +1361,9 @@ fn archived_rom(p: &Path, name: &str, head: impl FnOnce() -> Option<Vec<u8>>) ->
 /// unpacked too. A Mega Drive game never sits behind this much.
 const SEVENZ_HEAD_REACH: u64 = 64 * 1024 * 1024;
 
-/// A .md in an archive that isn't a Mega Drive game (a README, a license), by its header.
-fn markdown_in_archive(p: &Path, ext: &str, name: &str) -> bool {
-    let is_md = Path::new(name).extension().is_some_and(|e| e.eq_ignore_ascii_case("md"));
-    is_md && !archive_head(p, ext, name).is_some_and(|head| mega_drive_header(&head))
+/// A .md in an archive that isn't a Mega Drive game (a README, a license), by its start (`head`).
+fn markdown_in_archive(name: &str, head: impl FnOnce() -> Option<Vec<u8>>) -> bool {
+    ext_of(Path::new(name)) == "md" && !head().is_some_and(|h| mega_drive_header(&h))
 }
 
 /// The start of a file in a zip or 7z, as far as a Mega Drive header goes.
@@ -1412,9 +1412,11 @@ fn is_set_name(stem: &str) -> bool {
 fn identify_archive(p: &Path, ext: &str, size: impl FnOnce() -> Option<u64>) -> Option<RomFile> {
     let entries = archive_entries(p, ext)?;
     let names: Vec<&str> = entries.iter().map(|(n, _)| n.as_str()).collect();
-    let bins = names.iter().filter(|n| ext_of(Path::new(n)) == "bin").count();
-    let bin_head = |n: &str| if bins > MOST_BINS_READ { None } else { archive_head(p, ext, n) };
-    let roms: Vec<&str> = names.iter().filter(|n| !markdown_in_archive(p, ext, n)).filter_map(|n| archived_rom(p, n, || bin_head(n))).collect();
+    let few = |kind: &str| names.iter().filter(|n| ext_of(Path::new(n)) == kind).count() <= MOST_HEADS_READ;
+    let (few_bins, few_mds) = (few("bin"), few("md"));
+    let head = |n: &str, read: bool| if read { archive_head(p, ext, n) } else { None };
+    let games = names.iter().filter(|n| !markdown_in_archive(n, || head(n, few_mds)));
+    let roms: Vec<&str> = games.filter_map(|n| archived_rom(p, n, || head(n, few_bins))).collect();
     let stem = p.file_stem()?.to_str()?.to_string();
     let system = match roms.as_slice() {
         [console] => console,
@@ -3896,14 +3898,14 @@ pub(crate) mod tests {
         assert_eq!((elsewhere, no_header), (None, None));
     }
 
-    /// What a 7z in a Genesis folder counts as, with `roms` Genesis ROMs and then `others` more .bin
-    /// files in one solid block. `name` is the test's own folder.
-    fn system_of_packed_bins(name: &str, roms: usize, others: usize) -> Option<String> {
+    /// What a 7z in a Genesis folder counts as, with `roms` Genesis ROMs and then `others` more files
+    /// in one solid block, all of the type `kind`. `name` is the test's own folder.
+    fn system_of_packed(kind: &str, name: &str, roms: usize, others: usize) -> Option<String> {
         let d = tmp(name);
-        let names: Vec<String> = (0..roms + others).map(|i| format!("{i}.bin")).collect();
+        let names: Vec<String> = (0..roms + others).map(|i| format!("{i}.{kind}")).collect();
         for (i, n) in names.iter().enumerate() {
-            let bin = if i < roms { mega_drive_rom() } else { vec![0; 8192] };
-            fs::write(d.join(n), bin).unwrap();
+            let bytes = if i < roms { mega_drive_rom() } else { vec![0; 8192] };
+            fs::write(d.join(n), bytes).unwrap();
         }
         let p = d.join("Genesis/Harbor Racer.7z");
         fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -3915,25 +3917,48 @@ pub(crate) mod tests {
 
     #[test]
     fn a_7z_with_one_genesis_bin_among_a_few_is_a_genesis_copy() {
-        assert_eq!(system_of_packed_bins("cart-7z-few", 1, MOST_BINS_READ - 1).as_deref(), Some("genesis"));
+        assert_eq!(system_of_packed("bin", "cart-7z-few", 1, MOST_HEADS_READ - 1).as_deref(), Some("genesis"));
     }
 
     #[test]
     fn a_7z_with_two_genesis_bins_isnt_a_copy() {
-        assert_eq!(system_of_packed_bins("cart-7z-two", 2, 0), None);
+        assert_eq!(system_of_packed("bin", "cart-7z-two", 2, 0), None);
     }
 
     #[test]
     fn the_bins_of_a_7z_with_many_arent_read() {
         // The first one is a Genesis ROM, so the archive would count as a copy if it had been read.
-        assert_eq!(system_of_packed_bins("cart-7z-many", 1, MOST_BINS_READ), None);
+        assert_eq!(system_of_packed("bin", "cart-7z-many", 1, MOST_HEADS_READ), None);
+    }
+
+    #[test]
+    fn a_7z_with_one_mega_drive_md_among_a_few_is_a_genesis_copy() {
+        assert_eq!(system_of_packed("md", "md-7z-few", 1, MOST_HEADS_READ - 1).as_deref(), Some("genesis"));
+    }
+
+    #[test]
+    fn the_mds_of_a_7z_with_many_arent_read() {
+        // The first one is a Mega Drive ROM, so the archive would count as a copy if it had been read.
+        assert_eq!(system_of_packed("md", "md-7z-many", 1, MOST_HEADS_READ), None);
+    }
+
+    #[test]
+    fn a_rom_packed_with_many_readmes_is_still_the_rom() {
+        let d = tmp("many-readmes");
+        let p = d.join("Harbor Racer.zip");
+        let readmes: Vec<String> = (0..=MOST_HEADS_READ).map(|i| format!("docs/{i}.md")).collect();
+        let names: Vec<&str> = ["Harbor Racer.gba"].into_iter().chain(readmes.iter().map(String::as_str)).collect();
+        write_zip(&p, &names);
+        let found = identify(&p, 1).map(|r| r.system);
+        let _ = fs::remove_dir_all(&d);
+        assert_eq!(found.as_deref(), Some("gba"));
     }
 
     #[test]
     fn a_zipped_cue_with_many_tracks_in_a_genesis_folder_is_still_a_disc() {
         let d = tmp("cart-zipped-tracks");
         let p = d.join("Genesis/Harbor Racer.zip");
-        let tracks: Vec<String> = (0..=MOST_BINS_READ).map(|i| format!("Harbor Racer (Track {i}).bin")).collect();
+        let tracks: Vec<String> = (0..=MOST_HEADS_READ).map(|i| format!("Harbor Racer (Track {i}).bin")).collect();
         let names: Vec<&str> = ["Harbor Racer.cue"].into_iter().chain(tracks.iter().map(String::as_str)).collect();
         write_zip(&p, &names);
         let found = identify(&p, 1).map(|r| r.system);
