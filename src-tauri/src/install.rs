@@ -51,6 +51,58 @@ pub struct Downloaded {
     pub sha256: String,
     /// GitHub gave a checksum and the file matches it.
     pub verified: bool,
+    /// Held for as long as this is: no other download is put at `file` meanwhile.
+    pub place: Option<Place>,
+}
+
+/// The files of finished downloads that aren't installed yet. Many releases call theirs the same
+/// ("windows.zip"), and the next game's download can be done while this one still backs up its saves.
+static IN_USE: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+/// Where a finished download is put, its own until this is dropped.
+pub struct Place {
+    file: PathBuf,
+    /// The folder made for it, when another download had its name.
+    folder: Option<PathBuf>,
+}
+
+impl Place {
+    /// `name` in `dir`, or in a folder there for `id` (whose download it is) while another one has
+    /// that name. The file's own name stays: a release that is a bare .exe is installed under it.
+    fn take(dir: &Path, name: &str, id: &str) -> std::io::Result<Self> {
+        let mut in_use = IN_USE.lock().unwrap();
+        let folder = in_use.contains(&dir.join(name)).then(|| dir.join(crate::library::folder_name(id)));
+        if let Some(own) = &folder {
+            fs::create_dir_all(own)?;
+        }
+        let file = folder.as_deref().unwrap_or(dir).join(name);
+        in_use.push(file.clone());
+        Ok(Place { file, folder })
+    }
+
+    /// A file that's already there. None while another game is about to install it: it takes the file
+    /// away afterwards.
+    fn hold(file: &Path) -> Option<Self> {
+        let mut in_use = IN_USE.lock().unwrap();
+        if in_use.iter().any(|f| f == file) {
+            return None;
+        }
+        in_use.push(file.to_path_buf());
+        Some(Place { file: file.to_path_buf(), folder: None })
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let mut in_use = IN_USE.lock().unwrap();
+        if let Some(i) = in_use.iter().position(|f| *f == self.file) {
+            in_use.swap_remove(i);
+        }
+        if let Some(own) = &self.folder {
+            // Only an empty folder can be removed this way: a download that's kept stays.
+            let _ = fs::remove_dir(own);
+        }
+    }
 }
 
 /// The name a download is saved under: letters any drive takes.
@@ -126,7 +178,6 @@ pub async fn download_split(
     }
     fs::create_dir_all(dir)?;
     let safe = saved_name(name);
-    let file = dir.join(&safe);
     let part = dir.join(format!("{safe}.split.part"));
     {
         let f = std::fs::File::create(&part)?;
@@ -276,9 +327,11 @@ pub async fn download_split(
     })
     .await
     .map_err(|e| Error::Msg(e.to_string()))??;
+    let place = Place::take(dir, &safe, id)?;
+    let file = place.file.clone();
     let _ = fs::remove_file(&file);
     fs::rename(&part, &file)?;
-    Ok(Some(Downloaded { file, sha256, verified: false }))
+    Ok(Some(Downloaded { file, sha256, verified: false, place: Some(place) }))
 }
 
 /// Download `asset` into `dir`, reporting progress, then check it against GitHub's checksum.
@@ -381,6 +434,7 @@ async fn downloaded_before(asset: &Asset, dir: &Path, id: &str, report: &(dyn Fn
     if asset.size > 0 && size != asset.size {
         return None;
     }
+    let place = Place::hold(&file)?;
     report(Progress::new(id, "verify", size, size));
     let read = file.clone();
     let sha256 = tokio::task::spawn_blocking(move || crate::profile::sha256_file(&read)).await.ok()?.ok()?;
@@ -388,7 +442,7 @@ async fn downloaded_before(asset: &Asset, dir: &Path, id: &str, report: &(dyn Fn
         return None;
     }
     crate::trail::note(format!("{}: downloaded before and still right, so not downloaded again", asset.name));
-    Some(Downloaded { file, sha256, verified: true })
+    Some(Downloaded { file, sha256, verified: true, place: Some(place) })
 }
 
 /// A download that couldn't connect, as the player sees it: named for the server that really
@@ -418,7 +472,6 @@ async fn download_with_api(
 ) -> Result<Downloaded, Error> {
     fs::create_dir_all(dir)?;
     let safe = saved_name(&asset.name);
-    let file = dir.join(&safe);
     // The part file is named for this exact file (its size and download address), so a stopped
     // download of another release with the same file name is never carried on from.
     let tag = &hex::encode(Sha256::digest(format!("{}|{}", asset.size, asset.browser_download_url).as_bytes()))[..10];
@@ -645,12 +698,14 @@ async fn download_with_api(
             return Err(Error::Msg(format!("{} didn't download right (its checksum doesn't match GitHub's). Try again.", asset.name)));
         }
     }
+    let place = Place::take(dir, &safe, id)?;
+    let file = place.file.clone();
     tokio::fs::rename(&part, &file).await?;
     if let Some(when) = uploaded {
         // Only the file's date: a drive that can't set it still has the right file.
         let _ = std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(when));
     }
-    Ok(Downloaded { file, sha256: got, verified: want.is_some() })
+    Ok(Downloaded { file, sha256: got, verified: want.is_some(), place: Some(place) })
 }
 
 /// A Last-Modified answer ("Wed, 27 Aug 2025 00:55:54 GMT") as a time. GitHub's is the upload date.
@@ -4010,6 +4065,52 @@ mod connection_fallback_tests {
         assert!(request.contains("\r\nrange: bytes=2-\r\n"));
     }
 
+    /// The release file `name` of the game `id`, downloaded into `dir`. It holds `body`, six letters.
+    async fn game_file(dir: &Path, name: &str, body: &str, id: &str) -> Downloaded {
+        let answer: &'static str = format!("HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\n{body}").leak();
+        let (site, _) = download_site(vec![answer]);
+        let game = Asset { name: name.into(), digest: None, ..asset(site) };
+        download(&reqwest::Client::new(), &game, dir, id, Arc::new(AtomicBool::new(false)), &|_| {}).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn two_games_whose_files_have_the_same_name_each_keep_their_own() {
+        let dir = TempDir::new();
+        let first = game_file(&dir.0, "game.zip", "first!", "same-name-one").await;
+        // The first one still waits to be unpacked.
+        let second = game_file(&dir.0, "game.zip", "second", "same-name-two").await;
+        assert_eq!(fs::read(&first.file).unwrap(), b"first!");
+        assert_eq!(fs::read(&second.file).unwrap(), b"second");
+        // Once the first is installed, its name is free again.
+        drop(first);
+        let third = game_file(&dir.0, "game.zip", "third!", "same-name-three").await;
+        assert_eq!(third.file, dir.0.join("game.zip"));
+    }
+
+    #[tokio::test]
+    async fn two_games_that_are_the_same_bare_exe_each_keep_its_name() {
+        let dir = TempDir::new();
+        let first = game_file(&dir.0, "game.exe", "first!", "same-exe-one").await;
+        let second = game_file(&dir.0, "game.exe", "second", "same-exe-two").await;
+        for (got, body) in [(first, "first!"), (second, "second")] {
+            let staged = stage(&got.file, &dir.0.join("staging")).unwrap();
+            assert_eq!(staged.files, [PathBuf::from("game.exe")]);
+            assert_eq!(fs::read_to_string(staged.root.join("game.exe")).unwrap(), body);
+        }
+    }
+
+    #[tokio::test]
+    async fn the_folder_made_for_a_second_download_goes_with_it() {
+        let dir = TempDir::new();
+        let _first = game_file(&dir.0, "game.zip", "first!", "same-folder-one").await;
+        let second = game_file(&dir.0, "game.zip", "second", "same-folder-two").await;
+        let folder = second.file.parent().unwrap().to_path_buf();
+        assert_ne!(folder, dir.0);
+        fs::remove_file(&second.file).unwrap();
+        drop(second);
+        assert!(!folder.exists());
+    }
+
     #[tokio::test]
     async fn a_download_keeps_the_date_its_site_gives() {
         let dir = TempDir::new();
@@ -4033,6 +4134,17 @@ mod connection_fallback_tests {
         fs::write(dir.0.join("game.zip"), "abcdef").unwrap();
         let got = download(&reqwest::Client::new(), &asset_gone(), &dir.0, "kept-test", Arc::new(AtomicBool::new(false)), &|_| {}).await;
         assert!(got.is_ok_and(|d| d.verified));
+    }
+
+    #[tokio::test]
+    async fn a_kept_download_that_another_game_is_about_to_install_isnt_used() {
+        let dir = TempDir::new();
+        fs::write(dir.0.join("game.zip"), "abcdef").unwrap();
+        let first = downloaded_before(&asset_gone(), &dir.0, "kept-one", &|_| {}).await;
+        assert!(first.is_some());
+        assert!(downloaded_before(&asset_gone(), &dir.0, "kept-two", &|_| {}).await.is_none());
+        drop(first);
+        assert!(downloaded_before(&asset_gone(), &dir.0, "kept-two", &|_| {}).await.is_some());
     }
 
     #[tokio::test]
