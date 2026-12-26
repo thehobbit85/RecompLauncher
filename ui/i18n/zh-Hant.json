@@ -4364,5 +4364,6 @@
  "Only Download Updates": "僅下載更新",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "自動開始的更新在下載完後會停下，等你按「更新」時再安裝。",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} 已下載。按「更新」即可安裝。",
- "Downloaded": "已下載"
+ "Downloaded": "已下載",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "在控制器上按住 View + B 2 秒即可關閉遊戲。尚未儲存的內容將會遺失。"
 }

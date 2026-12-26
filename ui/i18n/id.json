@@ -4364,5 +4364,6 @@
  "Only Download Updates": "Hanya Unduh Pembaruan",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Pembaruan yang mulai sendiri berhenti setelah diunduh, dan dipasang saat kamu menekan Perbarui.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} sudah diunduh. Tekan Perbarui untuk memasangnya.",
- "Downloaded": "Sudah diunduh"
+ "Downloaded": "Sudah diunduh",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Tahan View + B di kontrolermu selama 2 detik untuk menutup game. Semua yang belum disimpan akan hilang."
 }

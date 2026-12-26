@@ -231,11 +231,16 @@ pub fn capture(_pid: Option<u32>, _name: &str) -> Result<PathBuf, Error> {
 }
 
 /// The game playing right now (the most recently started one).
+pub(crate) fn latest(st: &App) -> Option<String> {
+    let started = st.started.lock().unwrap().clone();
+    let running = st.running.lock().unwrap();
+    running.keys().max_by_key(|i| started.get(*i).copied().unwrap_or(0)).cloned()
+}
+
+/// That game's id, name, process and start.
 fn current(app: &AppHandle) -> Option<(String, String, Option<u32>, u64)> {
     let st = app.state::<App>();
-    let ids: Vec<String> = st.running.lock().unwrap().keys().cloned().collect();
-    let started = st.started.lock().unwrap().clone();
-    let id = ids.into_iter().max_by_key(|i| started.get(i).copied().unwrap_or(0))?;
+    let id = latest(&st)?;
     let pid = st.pids.lock().unwrap().get(&id).copied();
     let started = st.started.lock().unwrap().get(&id).copied().unwrap_or(0);
     let name = st.lib.lock().unwrap().installed.get(&id).map(|g| g.name.clone()).unwrap_or_else(|| id.clone());

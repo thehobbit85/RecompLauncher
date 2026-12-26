@@ -4364,5 +4364,6 @@
  "Only Download Updates": "Лише завантажувати оновлення",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Оновлення, які починаються самі, зупиняються після завантаження й встановлюються, коли ти натиснеш «Оновити».",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version}: завантажено. Натисни «Оновити», щоб установити.",
- "Downloaded": "Завантажено"
+ "Downloaded": "Завантажено",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Утримуйте View + B на контролері 2 секунди, щоб закрити гру. Усе незбережене буде втрачено."
 }

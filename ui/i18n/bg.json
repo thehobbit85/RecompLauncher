@@ -4105,5 +4105,6 @@
  "Only Download Updates": "Само изтегляй обновленията",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Обновленията, които започват сами, спират, щом се изтеглят, и се инсталират, когато натиснеш „Обнови“.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} е изтеглена. Натисни „Обнови“, за да я инсталираш.",
- "Downloaded": "Изтеглено"
+ "Downloaded": "Изтеглено",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Задръж View + B на контролера за 2 секунди, за да затвориш играта. Всичко, което не си запазил, ще бъде загубено."
 }

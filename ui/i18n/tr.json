@@ -4364,5 +4364,6 @@
  "Only Download Updates": "Güncellemeleri Yalnızca İndir",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Kendiliğinden başlayan güncellemeler indirildikten sonra durur ve Güncelle'ye bastığında yüklenir.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} indirildi. Yüklemek için Güncelle'ye bas.",
- "Downloaded": "İndirildi"
+ "Downloaded": "İndirildi",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Oyunu kapatmak için kumandanda View + B'ye 2 saniye basılı tut. Kaydetmediğin her şey kaybolur."
 }

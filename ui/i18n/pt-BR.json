@@ -4344,5 +4344,6 @@
  "Only Download Updates": "Só baixar as atualizações",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "As atualizações que começam sozinhas param depois de baixadas e são instaladas quando você aperta Atualizar.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} foi baixado. Aperte Atualizar para instalar.",
- "Downloaded": "Baixada"
+ "Downloaded": "Baixada",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Segure View + B no controle por 2 segundos para fechar o jogo. Tudo o que não foi salvo será perdido."
 }

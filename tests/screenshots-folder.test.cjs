@@ -105,6 +105,11 @@ test('Settings > While Playing has no Screenshots Folder on Linux and Mac', () =
   assert.doesNotMatch(appSettings('playing', 'macos', {}), /Screenshots Folder/);
 });
 
+test('Settings > While Playing says how a controller closes the game on a Mac, which has no quick menu', () => {
+  assert.match(appSettings('playing', 'macos', {}), /Hold View \+ B on your controller for 2 seconds to close the game/);
+  for (const os of ['linux', 'windows']) assert.doesNotMatch(appSettings('playing', os, {}), /View \+ B/);
+});
+
 test('Settings > Games and folders no longer has the Screenshots Folder', () => {
   const html = appSettings('library', 'windows', { library_dir: 'C:\\Games', rom_dirs: [] });
   assert.doesNotMatch(html, /Screenshots Folder/);

@@ -4364,5 +4364,6 @@
  "Only Download Updates": "Updates alleen downloaden",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Updates die vanzelf starten, stoppen zodra ze gedownload zijn en worden geïnstalleerd als je op Bijwerken drukt.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} is gedownload. Druk op Bijwerken om het te installeren.",
- "Downloaded": "Gedownload"
+ "Downloaded": "Gedownload",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Houd View + B op je controller 2 seconden ingedrukt om de game af te sluiten. Alles wat je niet hebt opgeslagen, gaat verloren."
 }

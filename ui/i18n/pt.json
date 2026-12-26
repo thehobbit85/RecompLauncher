@@ -4364,5 +4364,6 @@
  "Only Download Updates": "Transferir apenas as atualizações",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "As atualizações que começam sozinhas param depois de transferidas e são instaladas quando carregas em Atualizar.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} está transferido. Carrega em Atualizar para o instalar.",
- "Downloaded": "Transferida"
+ "Downloaded": "Transferida",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Mantém View + B premidos no comando durante 2 segundos para fechar o jogo. Perdes tudo o que não tiveres guardado."
 }

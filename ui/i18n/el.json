@@ -4115,5 +4115,6 @@
  "Only Download Updates": "Μόνο λήψη ενημερώσεων",
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Οι ενημερώσεις που ξεκινούν μόνες τους σταματούν μόλις ληφθούν και εγκαθίστανται όταν πατήσεις Ενημέρωση.",
  "{name} {version} is downloaded. Press Update to install it.": "Το {name} {version} λήφθηκε. Πάτησε Ενημέρωση για να το εγκαταστήσεις.",
- "Downloaded": "Λήφθηκε"
+ "Downloaded": "Λήφθηκε",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Κράτα πατημένα τα View + B στο χειριστήριο για 2 δευτερόλεπτα για να κλείσεις το παιχνίδι. Ό,τι δεν έχεις αποθηκεύσει χάνεται."
 }
