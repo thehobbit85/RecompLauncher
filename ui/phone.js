@@ -2239,7 +2239,7 @@
     const score = ab && ab.rating !== null && ab.rating !== '' && Number.isFinite(Number(ab.rating)) ? Math.round(Number(ab.rating)) : null;
     return `<div class="ph-about" data-key="about:${esc(a.id)}" data-f><h2>${esc(t('About'))}${score !== null ? `<span class="ph-score" title="${esc(t('Critic and Player Score'))}"><b>${score}</b>${esc(t('Critic and Player Score'))}</span>` : ''}</h2>${own.map((p) => `<p dir="auto">${esc(p)}</p>`).join('')}${said.map((p) => `<p dir="auto">${esc(p)}</p>`).join('')}
       ${facts.length ? `<div class="ph-panel ph-facts">${facts.map(([k, v]) => `<div><span>${esc(k)}</span><b dir="auto">${esc(v)}</b></div>`).join('')}</div>` : ''}${src ? `<p class="ph-src">${esc(src.label)}</p>` : ''}
-      ${isAI(a) ? `<p class="ph-mut ph-ainote"><span class="ph-tag">${esc(t('AI-assisted'))}</span> ${esc(a.ai.by === 'developer' ? tf('Its developer says AI tools helped with its {uses}.', { uses: aiUses(a) }) : tf('Its project on GitHub shows AI tools helped with its {uses}.', { uses: aiUses(a) }))}</p>` : ''}</div>`;
+      ${isAI(a) ? `<p class="ph-mut ph-ainote"><span class="ph-tag">${esc(t('AI-assisted'))}</span> ${esc(aiSaid(a))}</p>` : ''}</div>`;
   }
   const idx = () => Math.max(0, pref.tabs().indexOf(P.tab));
   const viewEl = (k) => document.getElementById('ph-v-' + k);
