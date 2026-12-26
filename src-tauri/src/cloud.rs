@@ -2696,6 +2696,14 @@ fn not_shared(dir: &Path) -> Res<()> {
     }
 }
 
+/// Where a game saves has changed: written down. That its folder was too big to look through was
+/// about the one before, so its page stops saying it's paused; the next look says it if this one is.
+fn place_kept(st: &App, l: &crate::library::Library, g: Installed) -> Res<Installed> {
+    let _ = st.save_held(l);
+    note_folder_too_big(&st.dir, &g.id, None);
+    Ok(g)
+}
+
 /// The player's own answer to where the game saves (a folder they picked), or None to forget it.
 /// It only counts while neither the developer nor the catalog names a folder (saves::spots).
 #[tauri::command(async)]
@@ -2715,8 +2723,7 @@ pub fn saves_set_place(st: State<'_, App>, id: String, path: Option<String>) -> 
     };
     g.more_save_places.clear();
     let g = g.clone();
-    let _ = st.save_held(&l);
-    Ok(g)
+    place_kept(&st, &l, g)
 }
 
 /// The player's folder in place of the one its developer or RecompLauncher named (a
@@ -2734,8 +2741,7 @@ pub fn saves_set_override(st: State<'_, App>, id: String, path: Option<String>) 
     let g = l.installed.get_mut(&id).ok_or_else(|| Error::Msg("It isn't installed.".into()))?;
     g.save_override = template;
     let g = g.clone();
-    let _ = st.save_held(&l);
-    Ok(g)
+    place_kept(&st, &l, g)
 }
 
 /// `dir` as the game's override, or why it can't be (saves::override_refused).
@@ -2774,8 +2780,7 @@ pub fn saves_add_place(st: State<'_, App>, id: String, path: String) -> Res<Inst
     g.save_place = list.first().cloned();
     g.more_save_places = list.get(1..).map(<[String]>::to_vec).unwrap_or_default();
     let g = g.clone();
-    let _ = st.save_held(&l);
-    Ok(g)
+    place_kept(&st, &l, g)
 }
 
 /// One of the player's save folders taken off the list (the last one: back to the usual place).
@@ -2788,8 +2793,7 @@ pub fn saves_remove_place(st: State<'_, App>, id: String, template: String) -> R
     g.save_place = list.first().cloned();
     g.more_save_places = list.get(1..).map(<[String]>::to_vec).unwrap_or_default();
     let g = g.clone();
-    let _ = st.save_held(&l);
-    Ok(g)
+    place_kept(&st, &l, g)
 }
 
 #[tauri::command]
@@ -3803,6 +3807,17 @@ mod status_tests {
         note_folder_too_big(&d, "g", Some(SYNC_PAUSED.into()));
         assert_eq!(saves::state(&d, "g").problem.unwrap().kind, "too-big-folder");
         note_folder_too_big(&d, "g", None);
+        assert!(saves::state(&d, "g").problem.is_none());
+        std::fs::remove_dir_all(d).unwrap();
+    }
+
+    #[test]
+    fn a_new_save_folder_ends_the_pause_of_the_one_that_was_too_big() {
+        let d = tmp("new-place");
+        sign_in_for_tests(&d, "A");
+        note_folder_too_big(&d, "g", Some(SYNC_PAUSED.into()));
+        let st = crate::tests::app_in(&d, Default::default());
+        place_kept(&st, &st.lib.lock().unwrap(), Installed { id: "g".into(), ..Default::default() }).unwrap();
         assert!(saves::state(&d, "g").problem.is_none());
         std::fs::remove_dir_all(d).unwrap();
     }
