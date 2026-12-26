@@ -9270,6 +9270,7 @@ async function uninstallNow(id, del, keep) {
   delete S.updates[id]; await refreshState(); render(true);
   // Some files couldn't go (still in use by something): say where they are.
   if (r.left) toast(tf('{name} is uninstalled, but a few of its files are still in use and stayed in {path}. Close whatever is using them (or restart), then delete that folder.', { name: g.name, path: r.path }), true);
+  else if (del && r.kept && r.shared_with) toast(tf('{name} is uninstalled, but its folder stayed: {other} is in it too. It\'s in {path}.', { name: g.name, other: r.shared_with, path: r.path }), true);
   else if (del && r.kept && r.saves_stuck) toast(tf('{name} is uninstalled, but its folder stayed: a copy of its saves couldn\'t be made first. It\'s in {path}.', { name: g.name, path: r.path }), true);
   else if (del && r.kept && r.copy_stuck) toast(tf('{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn\'t be moved out. It\'s in {path}.', { name: g.name, path: r.path }), true);
   else toast(tf('{name} is uninstalled.', { name: g.name }));

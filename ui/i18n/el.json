@@ -3728,6 +3728,7 @@
  "{name} is uninstalled, but a few of its files are still in use and stayed in {path}. Close whatever is using them (or restart), then delete that folder.": "Το {name} απεγκαταστάθηκε, αλλά μερικά από τα αρχεία του χρησιμοποιούνται ακόμα και έμειναν στο {path}. Κλείσε ό,τι τα χρησιμοποιεί (ή κάνε επανεκκίνηση) και μετά διάγραψε αυτόν τον φάκελο.",
  "{name} is uninstalled, but its folder stayed: a copy of its saves couldn't be made first. It's in {path}.": "Το {name} απεγκαταστάθηκε, αλλά ο φάκελός του έμεινε: δεν μπόρεσε πρώτα να γίνει αντίγραφο των αποθηκεύσεών του. Είναι στο {path}.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "Το {name} απεγκαταστάθηκε, αλλά ο φάκελός του έμεινε: το αντίγραφό σου του παιχνιδιού είναι μέσα και δεν μπόρεσε να μετακινηθεί έξω. Είναι στο {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "Το {name} απεγκαταστάθηκε, αλλά ο φάκελός του έμεινε: μέσα είναι και το {other}. Είναι στο {path}.",
  "{name} is uninstalled.": "Το {name} απεγκαταστάθηκε.",
  "{name} is unpacked into your Recomp Library, in place of its AppImage.": "Το {name} αποσυμπιέστηκε στη Βιβλιοθήκη recomp σου, στη θέση του AppImage του.",
  "{name} is unpacked into your Recomp Library. Your AppImage stays where it is.": "Το {name} αποσυμπιέστηκε στη Βιβλιοθήκη recomp σου. Το AppImage σου μένει εκεί που είναι.",

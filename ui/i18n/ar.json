@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "اسم مجلد المستخدم في Windows يحتوي على أحرف لا تستطيع بعض الألعاب قراءتها",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "بعض ألعاب الريكومب تحفظ التقدم والإعدادات في مجلد المستخدم ({folder}) ولا تستطيع فتحه إذا كان اسمه يحتوي على علامات أو أحرف غير إنجليزية. إذا أُغلقت فورًا فقد يكون هذا السبب: أخبر مطورها.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "تمت إزالة {name}، لكن مجلده بقي: نسختك من اللعبة بداخله ولم يمكن نقلها. المجلد في {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "تمت إزالة {name}، لكن مجلده بقي: {other} موجودة فيه أيضًا. المجلد في {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "كانت نسختك من اللعبة داخل مجلدها، لذا احتُفظ بها في {path}.",
  "The manifest inside the AppImage": "ملف البيان داخل AppImage",
  "Required files": "الملفات المطلوبة",

@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Le nom de ton dossier utilisateur Windows contient des lettres que certains jeux ne savent pas lire",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Certains recomps gardent leurs sauvegardes et réglages dans ton dossier utilisateur ({folder}) et ne peuvent pas l'ouvrir quand son nom contient des accents ou des lettres non anglaises. S'il se ferme tout de suite, c'est peut-être pour ça : préviens son développeur.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} est désinstallé, mais son dossier est resté : ta copie du jeu est dedans et n'a pas pu être déplacée. Il est dans {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} est désinstallé, mais son dossier est resté : {other} s'y trouve aussi. Il est dans {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Ta copie du jeu était dans son dossier, elle est donc conservée dans {path}.",
  "The manifest inside the AppImage": "Le manifeste dans l'AppImage",
  "Required files": "Fichiers requis",

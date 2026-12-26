@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "ชื่อโฟลเดอร์ผู้ใช้ Windows ของคุณมีตัวอักษรที่บางเกมอ่านไม่ได้",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "รีคอมป์บางตัวเก็บเซฟและการตั้งค่าไว้ในโฟลเดอร์ผู้ใช้ของคุณ ({folder}) และเปิดไม่ได้เมื่อชื่อมีเครื่องหมายเน้นเสียงหรือตัวอักษรที่ไม่ใช่ภาษาอังกฤษ ถ้ามันปิดทันที อาจเป็นเพราะเหตุนี้: แจ้งผู้พัฒนา",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "ถอนการติดตั้ง {name} แล้ว แต่โฟลเดอร์ยังอยู่: สำเนาเกมของคุณอยู่ข้างในและย้ายออกไม่ได้ อยู่ที่ {path}",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "ถอนการติดตั้ง {name} แล้ว แต่โฟลเดอร์ยังอยู่: {other} ก็อยู่ในโฟลเดอร์นี้ด้วย อยู่ที่ {path}",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "สำเนาเกมของคุณอยู่ในโฟลเดอร์ของมัน จึงเก็บไว้ที่ {path}",
  "The manifest inside the AppImage": "ไฟล์ manifest ภายใน AppImage",
  "Required files": "ไฟล์ที่จำเป็น",

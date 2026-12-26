@@ -77,6 +77,12 @@ test('the desktop says why the folder stayed', async () => {
   assert.ok(c.toasts.includes('Hookshot is uninstalled, but its folder stayed: a copy of its saves couldn\'t be made first. It\'s in /games/Hookshot.'));
 });
 
+test('the desktop says when the folder stayed for another game in it', async () => {
+  const c = uninstalling({ kept: true, shared_with: 'Other', path: '/games/Hookshot' });
+  await c.uninstallNow('hookshot', true, true);
+  assert.deepEqual(c.toasts, ['Hookshot is uninstalled, but its folder stayed: Other is in it too. It\'s in /games/Hookshot.']);
+});
+
 test('a failed uninstall says why, and the game is no longer marked as uninstalling', async () => {
   const c = uninstalling(new Error('A file is in use.'));
   assert.equal(await c.uninstallNow('hookshot', true, true), null);

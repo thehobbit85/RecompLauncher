@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "De naam van je Windows-gebruikersmap heeft letters die sommige games niet kunnen lezen",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Sommige recomps bewaren saves en instellingen in je gebruikersmap ({folder}) en kunnen die niet openen als de naam accenten of niet-Engelse letters heeft. Sluit het meteen af, dan kan dat de reden zijn: laat het de ontwikkelaar weten.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} is verwijderd, maar de map is gebleven: je kopie van de game staat erin en kon niet worden verplaatst. Hij staat in {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} is verwijderd, maar de map is gebleven: {other} staat er ook in. Hij staat in {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Je kopie van de game stond in de map ervan, dus die is bewaard in {path}.",
  "The manifest inside the AppImage": "Het manifest in de AppImage",
  "Required files": "Vereiste bestanden",

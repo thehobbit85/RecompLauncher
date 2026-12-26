@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Nama folder pengguna Windows-mu punya huruf yang tidak bisa dibaca beberapa game",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Beberapa recomp menyimpan save dan pengaturan di folder penggunamu ({folder}) dan tidak bisa membukanya jika namanya punya aksen atau huruf di luar bahasa Inggris. Kalau game langsung tertutup, mungkin itu sebabnya: beri tahu pengembangnya.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} sudah di-uninstall, tapi foldernya tetap ada: salinan gamemu ada di dalamnya dan tidak bisa dipindahkan. Foldernya di {path}.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} sudah di-uninstall, tapi foldernya tetap ada: {other} juga ada di dalamnya. Foldernya di {path}.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Salinan gamemu ada di dalam foldernya, jadi disimpan di {path}.",
  "The manifest inside the AppImage": "Manifest di dalam AppImage",
  "Required files": "File wajib",

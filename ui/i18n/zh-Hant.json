@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "你的 Windows 使用者資料夾名稱含有某些遊戲無法讀取的字元",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "有些重編譯遊戲把存檔和設定放在你的使用者資料夾（{folder}）中，名稱含有重音或非英文字母時無法開啟。如果它立即關閉，可能就是這個原因：請告訴它的開發者。",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} 已解除安裝，但它的資料夾還在：你的遊戲副本在裡面，無法移出。它位於 {path}。",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} 已解除安裝，但它的資料夾還在：{other} 也在裡面。它位於 {path}。",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "你的遊戲副本在它的資料夾裡，所以已保留在 {path}。",
  "The manifest inside the AppImage": "AppImage 內的資訊清單檔",
  "Required files": "必要檔案",

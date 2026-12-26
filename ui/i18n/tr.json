@@ -2286,6 +2286,7 @@
  "Your Windows user folder's name has letters some games can't read": "Windows kullanıcı klasörünün adında bazı oyunların okuyamadığı harfler var",
  "Some recomps keep saves and settings in your user folder ({folder}) and can't open it when its name has accents or letters outside English. If it closes right away, that may be why: tell its developer.": "Bazı recomp'lar kayıtlarını ve ayarlarını kullanıcı klasöründe ({folder}) tutar ve adında aksanlı ya da İngilizce dışı harfler olunca açamaz. Hemen kapanıyorsa sebebi bu olabilir: geliştiricisine haber ver.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "{name} kaldırıldı ama klasörü duruyor: oyunun kopyan içinde ve dışarı taşınamadı. Klasör {path} içinde.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "{name} kaldırıldı ama klasörü duruyor: {other} da bu klasörde. Klasör {path} içinde.",
  "Your copy of the game was inside its folder, so it's kept in {path}.": "Oyunun kopyan klasörünün içindeydi, bu yüzden {path} içinde saklandı.",
  "The manifest inside the AppImage": "AppImage içindeki manifest",
  "Required files": "Gerekli dosyalar",

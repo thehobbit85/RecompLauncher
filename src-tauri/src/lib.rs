@@ -1980,6 +1980,7 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
     let mut saves_kept = false;
     let mut saves_stuck = false;
     let mut deleted = false;
+    let mut shared_with: Option<String> = None;
     if delete_files {
         // A Flatpak the launcher installed from the game's bundle goes with it.
         if !cfg!(windows) && flatpak::available() {
@@ -1994,6 +1995,9 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
         let in_lib = g.path.parent().map(|p| libs.iter().any(|l| library::same_path(l, p))).unwrap_or(false);
         let made_here = !g.asset.is_empty() && g.path.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case(&library::folder_name(&id))).unwrap_or(false);
         let ok = (in_lib || made_here) && !library::shared_folder(&g.path, &libs) && g.path.is_dir();
+        // Another game the player added from this folder would go with it.
+        shared_with = other_game_in(&st.lib.lock().unwrap(), &g);
+        let ok = ok && shared_with.is_none();
         // The player's own files (their copy of the game, its update) kept inside the game's
         // folder are theirs: moved out to "Game Copies" beside it first, and if one can't be, the
         // folder stays. Only files: a folder there is the launcher's unpack of their disc.
@@ -2039,7 +2043,13 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
     // working one deleted isn't.
     let files_stay = !deleted;
     leave_library(st, &id, files_stay);
-    Ok(json!({"left": left.len(), "path": g.path, "kept": kept, "kept_copy": kept_copy, "copy_stuck": copy_stuck, "saves_kept": saves_kept, "saves_stuck": saves_stuck}))
+    Ok(json!({"left": left.len(), "path": g.path, "kept": kept, "kept_copy": kept_copy, "copy_stuck": copy_stuck, "saves_kept": saves_kept, "saves_stuck": saves_stuck, "shared_with": shared_with}))
+}
+
+/// The name of another game in the Library in the same folder as `g`, or in one inside it.
+fn other_game_in(lib: &Library, g: &Installed) -> Option<String> {
+    let in_it = |other: &&Installed| library::same_path(&other.path, &g.path) || library::inside(&other.path, &g.path);
+    lib.installed.values().filter(|other| other.id != g.id).find(in_it).map(|other| other.name.clone())
 }
 
 /// A copy of the saves a game keeps inside its own folder, for it and each of its games with saves
@@ -18555,6 +18565,46 @@ mod tests {
         uninstall_game(&st, "g".into(), true, None).unwrap();
         assert!(copy.is_file());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// "g" uninstalled from its own folder in a library, with another game the player added from the
+    /// folder `other` in that library. What uninstalling says, and whether g's folder is still there.
+    fn uninstalled_beside_another(name: &str, other: &str) -> (Value, bool) {
+        let (d, st) = one_game(name);
+        let folder = d.join("g");
+        let theirs = d.join(other);
+        std::fs::create_dir_all(&theirs).unwrap();
+        {
+            let mut l = st.lib.lock().unwrap();
+            l.settings.library_dir = d.clone();
+            l.installed.get_mut("g").unwrap().local = false;
+            l.installed.insert("own-other".into(), Installed { id: "own-other".into(), name: "Other".into(), path: theirs, local: true, ..Default::default() });
+        }
+        let said = uninstall_game(&st, "g".into(), true, None).unwrap();
+        let there = folder.is_dir();
+        let _ = std::fs::remove_dir_all(&d);
+        (said, there)
+    }
+
+    #[test]
+    fn uninstalling_keeps_the_folder_another_game_is_in() {
+        let (said, there) = uninstalled_beside_another("same-folder", "g");
+        assert!(there);
+        assert_eq!(said["shared_with"], "Other");
+    }
+
+    #[test]
+    fn uninstalling_keeps_the_folder_another_game_is_deeper_in() {
+        let (said, there) = uninstalled_beside_another("deeper", "g/tools");
+        assert!(there);
+        assert_eq!(said["shared_with"], "Other");
+    }
+
+    #[test]
+    fn uninstalling_deletes_the_folder_with_another_game_beside_it() {
+        let (said, there) = uninstalled_beside_another("beside", "other");
+        assert!(!there);
+        assert_eq!(said["shared_with"], Value::Null);
     }
 
     #[test]

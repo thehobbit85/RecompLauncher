@@ -3833,6 +3833,7 @@
  "{name} is uninstalled, but a few of its files are still in use and stayed in {path}. Close whatever is using them (or restart), then delete that folder.": "Деинсталирането на {name} приключи, но няколко файла все още се използват и останаха в {path}. Затвори програмите, които ги използват, или рестартирай компютъра, след което изтрий папката.",
  "{name} is uninstalled, but its folder stayed: a copy of its saves couldn't be made first. It's in {path}.": "Деинсталирането на {name} приключи, но папката остана в {path}, защото не беше възможно първо да се направи копие на записите.",
  "{name} is uninstalled, but its folder stayed: your copy of the game is inside it and couldn't be moved out. It's in {path}.": "Деинсталирането на {name} приключи, но папката остана в {path}, защото съдържа твоето копие на играта и то не можа да бъде преместено.",
+ "{name} is uninstalled, but its folder stayed: {other} is in it too. It's in {path}.": "Деинсталирането на {name} приключи, но папката остана в {path}, защото в нея е и {other}.",
  "{name} is uninstalled.": "Деинсталирането на {name} завърши.",
  "{name} is unpacked into your Recomp Library, in place of its AppImage.": "{name} се разархивира в библиотеката с рекомпилации на мястото на своя AppImage.",
  "{name} is unpacked into your Recomp Library. Your AppImage stays where it is.": "{name} се разархивира в библиотеката с рекомпилации. Твоят AppImage остава на мястото си.",
