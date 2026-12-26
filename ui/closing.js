@@ -59,6 +59,9 @@ function askClosing({ work, tray }) {
   return askAboutWork('closing-q', t('Close RecompLauncher?'), work, buttons);
 }
 
+const askUpdating = async (work) => askAboutWork('updating-q', t('Close RecompLauncher to Update?'), work, [
+  { label: t('Update Anyway'), icon: 'down', v: true, last: true }, { label: t('Cancel'), icon: 'chevL', v: false, focus: true }]);
+
 // Runs an update that closes the launcher. The core answers 'asks' when that would cut something
 // short; `asking` hears that the question comes up (true), and that the update goes on (false).
 // Gives back the core's answer, or 'cancelled'.
@@ -67,8 +70,7 @@ async function updateAsking(cmd, args, asking) {
   if (said !== 'asks') return said;
   asking(true);
   const work = await invoke('closing_work');
-  const buttons = [{ label: t('Update Anyway'), icon: 'down', v: true, last: true }, { label: t('Cancel'), icon: 'chevL', v: false, focus: true }];
-  const yes = !work.length || await askAboutWork('updating-q', t('Close RecompLauncher to Update?'), work, buttons);
+  const yes = !work.length || await askUpdating(work);
   if (!yes) return 'cancelled';
   asking(false);
   return invoke(cmd, { ...args, anyway: true });
@@ -84,4 +86,10 @@ T.event.listen('closing', ({ payload }) => {
   // X pressed again, or the core asking again: the question that's open stays the only one.
   if (!closingOpen()) answerClosing(payload).catch((e) => pageError('Asking before closing', e));
   if (closingOpen()) invoke('closing_shown', { n: payload.n }).catch(() => {});
+});
+
+// Something began while the update downloaded: the core has it ready, and waits for the answer.
+T.event.listen('updating', async ({ payload }) => {
+  const yes = await askUpdating(payload).catch((e) => pageError('Asking before an update', e));
+  invoke('update_answer', { goOn: !!yes }).catch(() => {});
 });

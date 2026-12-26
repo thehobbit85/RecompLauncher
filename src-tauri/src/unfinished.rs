@@ -10,6 +10,8 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::sync::oneshot;
 
 /// The kinds the window has a sentence for (closing.js).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -87,6 +89,39 @@ pub const UPDATE_ASKS: &str = "asks";
 
 pub fn update_asks(st: &App, anyway: Option<bool>) -> bool {
     anyway != Some(true) && !now(st).is_empty()
+}
+
+/// What it answers when the player says no to closing over work that began during the download.
+pub const UPDATE_CANCELLED: &str = "cancelled";
+
+/// Something began after the player said yes to the update over this work (`agreed`). An install or a
+/// setup that only got further isn't new, but playing the game is.
+fn began_since(agreed: &[Work], work: &[Work]) -> bool {
+    let what = |w: &Work| (w.kind == Kind::Game, w.id.clone());
+    work.iter().any(|w| !agreed.iter().any(|a| what(a) == what(w)))
+}
+
+/// Where the player's answer to the question below goes.
+static UPDATE_ANSWER: Mutex<Option<oneshot::Sender<bool>>> = Mutex::new(None);
+
+/// The update is downloaded, and the launcher closes for it next. Asks first when something began
+/// meanwhile, and says whether to go on.
+pub async fn update_goes_on(app: &AppHandle, agreed: &[Work]) -> bool {
+    let work = now(&app.state::<App>());
+    if !began_since(agreed, &work) {
+        return true;
+    }
+    let (answer, answered) = oneshot::channel();
+    *UPDATE_ANSWER.lock().unwrap() = Some(answer);
+    let _ = app.emit("updating", work);
+    answered.await.unwrap_or(false)
+}
+
+#[tauri::command]
+pub fn update_answer(go_on: bool) {
+    if let Some(answer) = UPDATE_ANSWER.lock().unwrap().take() {
+        let _ = answer.send(go_on);
+    }
 }
 
 /// What the question before an update lists.
@@ -258,6 +293,24 @@ mod tests {
         st.moving.lock().unwrap().insert("unf-update".into());
         assert!(update_asks(&st, None));
         assert!(!update_asks(&st, Some(true)));
+    }
+
+    #[test]
+    fn a_setup_begun_while_the_update_downloads_is_asked_about() {
+        assert!(began_since(&[], &[Work::new(Kind::Setup, "g")]));
+        assert!(began_since(&[Work::new(Kind::Setup, "g")], &[Work::new(Kind::Setup, "g"), Work::new(Kind::Setup, "other")]));
+    }
+
+    #[test]
+    fn work_the_player_said_yes_to_is_not_asked_about_again() {
+        let agreed = [Work::new(Kind::Download, "g"), Work::new(Kind::Game, "other")];
+        assert!(!began_since(&agreed, &[Work::new(Kind::Install, "g"), Work::new(Kind::Game, "other")]));
+        assert!(!began_since(&agreed, &[]));
+    }
+
+    #[test]
+    fn a_game_played_once_its_setup_ended_is_asked_about() {
+        assert!(began_since(&[Work::new(Kind::Setup, "g")], &[Work::new(Kind::Game, "g")]));
     }
 
     #[test]

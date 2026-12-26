@@ -251,7 +251,8 @@ pub async fn update(
     target: &Path,
     entry: &Value,
     big_picture: bool,
-) -> Res<()> {
+    agreed: &[crate::unfinished::Work],
+) -> Res<Option<&'static str>> {
     if UPDATING.swap(true, Ordering::SeqCst) {
         return Err(Error::Msg("RecompLauncher is already updating.".into()));
     }
@@ -278,6 +279,9 @@ pub async fn update(
         let _ = app.emit("self-update", json!({"done": done, "total": total}));
     })
     .await?;
+    if !crate::unfinished::update_goes_on(app, agreed).await {
+        return Ok(Some(crate::unfinished::UPDATE_CANCELLED));
+    }
     let staged = tauri::async_runtime::spawn_blocking(move || Staged::prepare(&image, &bytes))
         .await
         .map_err(|e| Error::Msg(format!("Couldn't prepare the AppImage update: {e}")))??;
@@ -285,7 +289,7 @@ pub async fn update(
     // Keep main's close-during-update behavior: quitting cancels the handoff, and a window
     // closed to the tray stays closed after replacement.
     if crate::update_launch::quitting() {
-        return Ok(());
+        return Ok(None);
     }
     // Noted as on Windows and Mac: if this version is the one that starts next (the swap failed,
     // or the new one didn't start and this one was put back), that start tells the player, and
@@ -299,7 +303,7 @@ pub async fn update(
     }
     guard.0 = true;
     app.exit(0);
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
