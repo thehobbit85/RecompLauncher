@@ -1353,8 +1353,8 @@ pub fn named_program(path: PathBuf) -> Option<PathBuf> {
 /// Which of the programs a profile lists (`start.program`, `prepare.program`) runs, with its place
 /// in the list. A release for every system lists one per system (`["Setup.cmd", "setup.sh"]`), so
 /// of those in the folder the first made for the build here runs: a Windows one for a Windows
-/// build (on Windows, or through Proton), any other for a native one. With none of that kind, the
-/// first one there runs (a Windows program through Proton on Linux).
+/// build (on Windows, or through Proton), any other for a native one, but never a Linux program on
+/// a Mac. With none of that kind, the first one there runs (a Windows program through Proton on Linux).
 pub fn listed_program(install: &Path, names: &[String], windows_build: bool) -> Option<(usize, PathBuf)> {
     let found: Vec<(usize, PathBuf)> = names.iter().enumerate().filter_map(|(i, n)| named_program(install.join(n)).map(|p| (i, p))).collect();
     made_for_build(found, windows_build)
@@ -1363,8 +1363,14 @@ pub fn listed_program(install: &Path, names: &[String], windows_build: bool) -> 
 /// Of the listed programs found in a folder, in list order, the first made for the build (see
 /// `listed_program`), else the first.
 pub fn made_for_build<T>(found: Vec<(T, PathBuf)>, windows_build: bool) -> Option<(T, PathBuf)> {
-    let made_for = found.iter().position(|(_, p)| crate::proton::is_windows_program(p) == windows_build).unwrap_or(0);
+    let made_for = found.iter().position(|(_, p)| crate::proton::is_windows_program(p) == windows_build && !not_for_this_mac(p)).unwrap_or(0);
     found.into_iter().nth(made_for)
+}
+
+/// A Linux program (an AppImage, a .x86_64) as a Mac sees it: a release for every system has one
+/// beside the Mac app, and a Mac can't start it.
+fn not_for_this_mac(p: &Path) -> bool {
+    cfg!(target_os = "macos") && crate::macos::is_data(p)
 }
 
 /// The native twin of a program a profile names, looked for in the folder that name points into.
@@ -1388,7 +1394,7 @@ pub fn native_twin(dir: &Path, win: &str) -> Option<PathBuf> {
     }
     let runnable = |p: &Path| -> bool {
         // Mac metadata sidecars can inherit run permission on an external drive.
-        if crate::install::mac_metadata(p) {
+        if crate::install::mac_metadata(p) || not_for_this_mac(p) {
             return false;
         }
         let n = p.file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
@@ -4621,6 +4627,41 @@ mod tests {
         let inner = d.join("Game.app/Contents/MacOS/Game");
         assert_eq!(p.prepare.as_ref().unwrap().program_in(&d), Some(inner.clone()));
         assert_eq!(p.command_for(&d, None, &BTreeMap::new(), false).map(|c| c.0), Some(inner));
+    }
+
+    /// One archive for every system: the Mac app with the Linux AppImage beside it.
+    #[cfg(target_os = "macos")]
+    fn app_beside_appimage(tag: &str) -> (PathBuf, PathBuf) {
+        let d = tmp(tag);
+        mac_app(&d);
+        std::fs::write(d.join("Game.AppImage"), b"\x7fELF\x02\x01\x01\x00AI\x02").unwrap();
+        let inner = d.join("Game.app/Contents/MacOS/Game");
+        (d, inner)
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mac_starts_the_app_not_the_appimage_beside_it() {
+        let (d, inner) = app_beside_appimage("mac-start-both");
+        let p: Profile = serde_json::from_str(r#"{"format":1,"start":{"program":["Game.app","Game.AppImage"]}}"#).unwrap();
+        assert_eq!(p.command_for(&d, None, &BTreeMap::new(), false).map(|c| c.0), Some(inner));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mac_sets_up_with_the_app_when_the_appimage_is_listed_first() {
+        let (d, inner) = app_beside_appimage("mac-setup-both");
+        let step = Prepare { program: vec!["Game.AppImage".into(), "Game.app".into()], ..Default::default() };
+        assert_eq!(step.program_in(&d), Some(inner));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mac_with_only_the_appimage_still_names_it() {
+        let d = tmp("mac-only-appimage");
+        std::fs::write(d.join("Game.AppImage"), b"\x7fELF\x02\x01\x01\x00AI\x02").unwrap();
+        let p: Profile = serde_json::from_str(r#"{"format":1,"start":{"program":["Game.AppImage"]}}"#).unwrap();
+        assert_eq!(p.command_for(&d, None, &BTreeMap::new(), false).map(|c| c.0), Some(d.join("Game.AppImage")));
     }
 
     #[test]
