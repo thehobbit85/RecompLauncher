@@ -2599,7 +2599,7 @@ fn show_toast_window(w: &tauri::WebviewWindow) {
 }
 
 fn build_toast(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
-    let w = tauri::WebviewWindowBuilder::new(app, "toast", tauri::WebviewUrl::App("toast.html".into()))
+    let w = crate::with_web_data(tauri::WebviewWindowBuilder::new(app, "toast", tauri::WebviewUrl::App("toast.html".into())))
         .title("RecompLauncher achievements")
         .transparent(true)
         .decorations(false)

@@ -111,7 +111,7 @@ pub fn open(app: &AppHandle, id: &str, cancel: &Cancel) -> Option<tauri::Webview
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let label = format!("{LABEL}{}", COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     OPEN.lock().unwrap().push((label.clone(), id.to_string(), cancel.clone()));
-    let built = tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("starting.html".into()))
+    let built = crate::with_web_data(tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::App("starting.html".into())))
         .title("RecompLauncher")
         .inner_size(640.0, 360.0)
         .resizable(false)
