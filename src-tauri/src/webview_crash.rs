@@ -130,14 +130,40 @@ pub fn watch(w: &tauri::WebviewWindow) {
     use webkit2gtk::WebViewExt;
     let app = w.app_handle().clone();
     let label = w.label().to_string();
+    let main = label == "main";
     let _ = w.with_webview(move |wv| {
+        if main {
+            watch_answers(&wv.inner(), app.clone());
+        }
         wv.inner().connect_web_process_terminated(move |_, reason| {
             let Some(why) = page_stopped(reason, crate::update_launch::quitting()) else { return };
+            // Behind a game the PC may just have run out of memory, which looks the same here.
+            if main && reason == webkit2gtk::WebProcessTerminationReason::Crashed && !crate::pads::PLAYING.load(Ordering::Relaxed) {
+                crate::sysenv::gpu_page(&app.state::<crate::App>().dir, crate::sysenv::Page::Crashed);
+            }
             let (app, label) = (app.clone(), label.clone());
             // Not from inside WebKit's own signal: reloading there would start a new web process
             // while WebKit is still telling about the old one.
             tauri::async_runtime::spawn(async move { recover(app, label, Lost::Page, why.into()).await });
         });
+    });
+}
+
+/// A page stuck in the graphics driver doesn't crash: the window stays on screen and nothing in it
+/// answers. WebKitGTK says so when a click, a key or the wheel got no answer for 3 seconds, and
+/// says so again when the page is back.
+#[cfg(target_os = "linux")]
+fn watch_answers(page: &webkit2gtk::WebView, app: AppHandle) {
+    use webkit2gtk::WebViewExt;
+    page.connect_is_web_process_responsive_notify(move |page| {
+        // Quitting ends the page, and WebKitGTK then calls a stuck one responsive again.
+        if crate::update_launch::quitting() {
+            return;
+        }
+        let answers = page.is_web_process_responsive();
+        trail::note(if answers { "Window: its page answers again" } else { "Window: its page stopped answering" });
+        let now = if answers { crate::sysenv::Page::Works } else { crate::sysenv::Page::Waiting };
+        crate::sysenv::gpu_page(&app.state::<crate::App>().dir, now);
     });
 }
 

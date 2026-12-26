@@ -1,5 +1,5 @@
 // The page tells the core it drew (ui_drew) only after a second of frames while in sight. On Linux
-// a start by Steam that tried the graphics card keeps it then; a blank window never says so.
+// a start that tried the graphics card keeps it then; a blank window never says so.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

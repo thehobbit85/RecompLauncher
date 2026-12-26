@@ -145,9 +145,8 @@ pub fn prepare_start(data: Option<std::path::PathBuf>) {
     let mode = data.as_deref().map(graphics_mode).unwrap_or_default();
     let wayland = (std::env::var_os("WAYLAND_DISPLAY").is_some() || var("XDG_SESSION_TYPE").eq_ignore_ascii_case("wayland")) && !var("GDK_BACKEND").starts_with("x11");
     let hardware = has_hardware_rendering();
-    // Started by Steam on an AMD or Intel graphics card: drawn on the card, unless the card didn't
-    // draw the window the last time this version tried (see GpuCheck).
-    let trial = steam_gpu_trial(&mode, gamescope, from_steam, nvidia, hardware);
+    // Drawn on the graphics card, unless it failed the last time this version tried (see GpuCheck).
+    let trial = gpu_trial(&mode, gamescope, from_steam, nvidia, wayland, hardware);
     let failed = trial && data.as_deref().is_some_and(|d| gpu_check_failed(std::fs::read_to_string(d.join(GPU_CHECK)).ok().as_deref(), env!("CARGO_PKG_VERSION")));
     let graphics = graphics_workarounds(&mode, gamescope, from_steam, nvidia, wayland, appimage, hardware, failed);
     let _ = GPU_CHECK_STATE.set(match (trial, failed) {
@@ -262,20 +261,21 @@ fn graphics_mode(data: &std::path::Path) -> String {
         .unwrap_or_default()
 }
 
-/// The file in the data folder that says the graphics card was trying to draw the window and
-/// never said it did: "pending <version>".
+/// The file in the data folder that says how the graphics card did: "pending <version>" while the
+/// page still has to draw or answer, "failed <version>" once the page crashed. Either one left at
+/// the next start means the card failed.
 #[cfg(any(test, target_os = "linux"))]
 const GPU_CHECK: &str = "graphics-check";
 
-/// Whether a start by Steam draws on the graphics card this time.
+/// Whether this start tries the graphics card and watches how it does.
 #[cfg(any(test, target_os = "linux"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum GpuCheck {
-    /// Not a start by Steam on Auto, or no card to try.
+    /// Not a start that needs watching (gpu_trial).
     Off,
-    /// On the card, until the page says it drew (gpu_drew).
+    /// On the card, and the page says how it goes (gpu_page).
     Trying,
-    /// On the processor: the card didn't draw the window the last time this version tried.
+    /// On the processor: the card failed the last time this version tried.
     FellBack,
 }
 
@@ -287,39 +287,69 @@ fn gpu_check_state() -> GpuCheck {
     GPU_CHECK_STATE.get().copied().unwrap_or(GpuCheck::Off)
 }
 
-/// Auto, started by Steam (Gaming Mode, or a Steam shortcut), on a graphics card WebKit can draw
-/// with that isn't NVIDIA's. Those used to draw on the processor, and Big Picture stuttered on
-/// every move on a Steam Deck in Gaming Mode; on the card it's smooth there (#761).
+/// Auto, on a graphics card that's worth trying but fails on some PCs:
+/// - Started by Steam (Gaming Mode, or a Steam shortcut) on a card that isn't NVIDIA's. Those used
+///   to draw on the processor, and Big Picture stuttered on every move on a Steam Deck (#761).
+/// - Started any other way on NVIDIA under Wayland. The processor is far too slow there at a high
+///   display scale, but with some drivers the page freezes or crashes seconds after its first
+///   picture (#322, #1164).
 #[cfg(any(test, target_os = "linux"))]
-fn steam_gpu_trial(mode: &str, gamescope: bool, from_steam: bool, nvidia: bool, hardware: bool) -> bool {
-    mode.is_empty() && (gamescope || from_steam) && hardware && !nvidia
+fn gpu_trial(mode: &str, gamescope: bool, from_steam: bool, nvidia: bool, wayland: bool, hardware: bool) -> bool {
+    let steam = gamescope || from_steam;
+    let worth_trying = if steam { !nvidia } else { nvidia && wayland };
+    mode.is_empty() && hardware && worth_trying
 }
 
-/// The card was left trying for this version and the page never said it drew: a window that
-/// stayed blank, or a page that stopped before its first picture.
+/// The last start of this version on the card left its note behind: the window stayed blank, or
+/// the page crashed or stopped answering.
 #[cfg(any(test, target_os = "linux"))]
 fn gpu_check_failed(file: Option<&str>, version: &str) -> bool {
-    file.is_some_and(|f| f.trim() == format!("pending {version}"))
+    let Some(note) = file.map(str::trim) else { return false };
+    note == format!("pending {version}") || note == format!("failed {version}")
 }
 
-/// The window is being shown at start: until the page says it drew, this start counts as one the
-/// card didn't draw.
-#[cfg(target_os = "linux")]
-pub fn gpu_check_shown(data: &std::path::Path) {
-    if gpu_check_state() == GpuCheck::Trying {
-        let _ = std::fs::write(data.join(GPU_CHECK), format!("pending {}", env!("CARGO_PKG_VERSION")));
+/// What the main window's page does while the card draws it.
+#[cfg(any(test, target_os = "linux"))]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Page {
+    /// The window is shown and hasn't drawn yet, or the page stopped answering.
+    Waiting,
+    /// It drew a second of frames, or answers again.
+    Works,
+    Crashed,
+}
+
+/// What the note says from here on, or None for no note. A crash stays noted: the page is loaded
+/// again and draws, until the next crash.
+#[cfg(any(test, target_os = "linux"))]
+fn gpu_check_after(file: Option<&str>, page: Page, version: &str) -> Option<String> {
+    let failed = format!("failed {version}");
+    if page == Page::Crashed || file == Some(failed.as_str()) {
+        return Some(failed);
     }
+    (page == Page::Waiting).then(|| format!("pending {version}"))
 }
 
-/// The page drew frames on the card: the next start by Steam draws on it again.
+/// Keeps the note in step with the page, so the next start knows how the card did.
 #[cfg(target_os = "linux")]
-pub fn gpu_drew(data: &std::path::Path) {
-    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-    if gpu_check_state() == GpuCheck::Trying && data.join(GPU_CHECK).exists() {
-        let _ = std::fs::remove_file(data.join(GPU_CHECK));
-        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            crate::trail::note("Graphics: the graphics card draws the window");
-        }
+pub fn gpu_page(data: &std::path::Path, page: Page) {
+    if gpu_check_state() != GpuCheck::Trying {
+        return;
+    }
+    let path = data.join(GPU_CHECK);
+    let was = std::fs::read_to_string(&path).ok();
+    let now = gpu_check_after(was.as_deref(), page, env!("CARGO_PKG_VERSION"));
+    if now == was {
+        return;
+    }
+    let _ = match now {
+        Some(note) => std::fs::write(&path, note),
+        None => std::fs::remove_file(&path),
+    };
+    match page {
+        Page::Waiting => {}
+        Page::Works => crate::trail::note("Graphics: the graphics card draws the window"),
+        Page::Crashed => crate::trail::note("Graphics: the page crashed on the graphics card, so the next start draws on the processor"),
     }
 }
 
@@ -334,8 +364,8 @@ pub fn forget_gpu_check(data: &std::path::Path) {
 pub fn graphics_note() -> Option<&'static str> {
     match gpu_check_state() {
         GpuCheck::Off => None,
-        GpuCheck::Trying => Some("Graphics: started by Steam, drawing on the graphics card"),
-        GpuCheck::FellBack => Some("Graphics: started by Steam, drawing on the processor: the graphics card didn't draw the window at the last start (Graphics Mode Faster tries it again)"),
+        GpuCheck::Trying => Some("Graphics: drawing on the graphics card"),
+        GpuCheck::FellBack => Some("Graphics: drawing on the processor: the graphics card failed at an earlier start (Graphics Mode Faster tries it again)"),
     }
 }
 
@@ -347,24 +377,24 @@ struct GraphicsWorkarounds {
     explicit_sync_off: bool,
 }
 
-/// Direct NVIDIA Wayland launches keep acceleration, with the narrower explicit-sync fix.
-/// Starts by Steam (Gaming Mode, a Steam shortcut) draw on an AMD or Intel card, unless it didn't
-/// draw the last time (`gpu_failed`). Steam with NVIDIA or no render node, NVIDIA on X11, and
+/// Direct NVIDIA Wayland launches keep acceleration, with the narrower explicit-sync fix, and
+/// starts by Steam (Gaming Mode, a Steam shortcut) draw on an AMD or Intel card, both unless the
+/// card failed the last time (`gpu_failed`). Steam with NVIDIA or no render node, NVIDIA on X11, and
 /// AppImages without a render node retain their fallback. Faster and Safer remain explicit
 /// choices; environment overrides are applied at startup.
 #[cfg(any(test, target_os = "linux"))]
 #[allow(clippy::too_many_arguments)]
 fn graphics_workarounds(mode: &str, gamescope: bool, from_steam: bool, nvidia: bool, wayland: bool, appimage: bool, hardware: bool, gpu_failed: bool) -> GraphicsWorkarounds {
     let steam = gamescope || from_steam;
-    let steam_on_cpu = steam && !(steam_gpu_trial(mode, gamescope, from_steam, nvidia, hardware) && !gpu_failed);
+    let on_card = gpu_trial(mode, gamescope, from_steam, nvidia, wayland, hardware) && !gpu_failed;
     match mode {
         "fast" => GraphicsWorkarounds::default(),
         "safe" => GraphicsWorkarounds { dmabuf_off: true, compositing_off: true, explicit_sync_off: false },
-        _ if nvidia && wayland && hardware && !steam => GraphicsWorkarounds {
+        _ if nvidia && on_card => GraphicsWorkarounds {
             explicit_sync_off: true, ..Default::default()
         },
         _ => GraphicsWorkarounds {
-            dmabuf_off: steam_on_cpu || nvidia || (appimage && !hardware),
+            dmabuf_off: (steam && !on_card) || nvidia || (appimage && !hardware),
             compositing_off: nvidia && wayland,
             explicit_sync_off: false,
         },
@@ -675,6 +705,28 @@ mod tests {
     }
 
     #[test]
+    fn auto_draws_on_the_processor_after_nvidias_card_failed_under_wayland() {
+        // What Safer does, and what starts by Steam get on NVIDIA (#322, #1164).
+        let safer = GraphicsWorkarounds { dmabuf_off: true, compositing_off: true, explicit_sync_off: false };
+        for appimage in [false, true] {
+            assert_eq!(graphics_workarounds("", false, false, true, true, appimage, true, true), safer);
+        }
+        // Faster is the player's word: it stays on the card.
+        assert_eq!(graphics_workarounds("fast", false, false, true, true, true, true, true), GraphicsWorkarounds::default());
+    }
+
+    #[test]
+    fn nvidia_under_wayland_is_watched_and_other_direct_starts_arent() {
+        assert!(gpu_trial("", false, false, true, true, true));
+        // X11 and a PC without a render node already draw the safe way; AMD and Intel are fine.
+        assert!(!gpu_trial("", false, false, true, false, true));
+        assert!(!gpu_trial("", false, false, true, true, false));
+        assert!(!gpu_trial("", false, false, false, true, true));
+        assert!(!gpu_trial("fast", false, false, true, true, true));
+        assert!(!gpu_trial("safe", false, false, true, true, true));
+    }
+
+    #[test]
     fn explicit_graphics_modes_override_platform_detection() {
         for nvidia in [false, true] {
             for wayland in [false, true] {
@@ -813,8 +865,8 @@ mod tests {
             assert_eq!(graphics_workarounds("", false, true, false, false, appimage, true, false), GraphicsWorkarounds::default());
             assert_eq!(graphics_workarounds("", true, true, false, true, appimage, true, false), GraphicsWorkarounds::default());
         }
-        assert!(steam_gpu_trial("", true, false, false, true));
-        assert!(steam_gpu_trial("", false, true, false, true));
+        assert!(gpu_trial("", true, false, false, false, true));
+        assert!(gpu_trial("", false, true, false, false, true));
     }
 
     #[test]
@@ -825,15 +877,14 @@ mod tests {
         assert_eq!(graphics_workarounds("", false, true, false, false, false, true, true), cpu);
         // No render node.
         assert_eq!(graphics_workarounds("", true, false, false, false, false, false, false), cpu);
-        assert!(!steam_gpu_trial("", true, false, false, false));
+        assert!(!gpu_trial("", true, false, false, false, false));
         // NVIDIA, on X11 or Wayland.
         assert_eq!(graphics_workarounds("", true, false, true, false, false, true, false), cpu);
         assert_eq!(graphics_workarounds("", true, false, true, true, false, true, false), GraphicsWorkarounds { dmabuf_off: true, compositing_off: true, explicit_sync_off: false });
-        assert!(!steam_gpu_trial("", true, true, true, true));
-        // A start that isn't Steam's is no trial, and a mode the player picked is theirs.
-        assert!(!steam_gpu_trial("", false, false, false, true));
-        assert!(!steam_gpu_trial("fast", true, false, false, true));
-        assert!(!steam_gpu_trial("safe", true, false, false, true));
+        assert!(!gpu_trial("", true, true, true, true, true));
+        // A mode the player picked is theirs.
+        assert!(!gpu_trial("fast", true, false, false, false, true));
+        assert!(!gpu_trial("safe", true, false, false, false, true));
     }
 
     #[test]
@@ -844,6 +895,44 @@ mod tests {
         assert!(!gpu_check_failed(Some("pending 0.95.0-beta.1"), "0.95.0-beta.2"));
         assert!(!gpu_check_failed(None, "0.95.0-beta.2"));
         assert!(!gpu_check_failed(Some(""), "0.95.0-beta.2"));
+    }
+
+    /// The note the next start finds after the page did all this in one run.
+    fn note_after(pages: &[Page]) -> Option<String> {
+        pages.iter().fold(None, |note, page| gpu_check_after(note.as_deref(), *page, "1.0"))
+    }
+
+    fn next_start_falls_back(pages: &[Page]) -> bool {
+        gpu_check_failed(note_after(pages).as_deref(), "1.0")
+    }
+
+    #[test]
+    fn a_page_that_drew_and_kept_answering_keeps_the_card() {
+        assert!(!next_start_falls_back(&[Page::Waiting, Page::Works]));
+    }
+
+    #[test]
+    fn a_window_that_never_drew_falls_back() {
+        assert!(next_start_falls_back(&[Page::Waiting]));
+    }
+
+    #[test]
+    fn a_page_that_crashed_after_it_drew_falls_back_even_when_it_drew_again() {
+        assert!(next_start_falls_back(&[Page::Waiting, Page::Works, Page::Crashed]));
+        assert!(next_start_falls_back(&[Page::Waiting, Page::Works, Page::Crashed, Page::Works]));
+        // A slow moment after the crash doesn't take it back either.
+        assert!(next_start_falls_back(&[Page::Crashed, Page::Works, Page::Waiting, Page::Works]));
+    }
+
+    #[test]
+    fn a_page_that_stopped_answering_falls_back_unless_it_answers_again() {
+        assert!(next_start_falls_back(&[Page::Waiting, Page::Works, Page::Waiting]));
+        assert!(!next_start_falls_back(&[Page::Waiting, Page::Works, Page::Waiting, Page::Works]));
+    }
+
+    #[test]
+    fn a_new_version_tries_the_card_again_after_a_crash() {
+        assert!(!gpu_check_failed(Some("failed 0.95.0-beta.1"), "0.95.0-beta.2"));
     }
 
     #[test]

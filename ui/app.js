@@ -13417,9 +13417,9 @@ T.event.listen('screenshot', ({ payload: p }) => { delete S.shots[p.id]; forgetL
 function startDraw(keepScroll) {
   try { render(keepScroll); } catch (e) { pageError('Drawing the page at start', e); }
 }
-// The page tells the core once it has drawn a second of frames while in sight. On Linux a start by
-// Steam that tried the graphics card keeps it then; one whose window stayed blank, or whose page
-// stopped first, never says so and starts on the processor the next time (sysenv.rs, GpuCheck).
+// The page tells the core once it has drawn a second of frames while in sight. On Linux a start that
+// tried the graphics card keeps it then; one whose window stayed blank, or whose page stopped first,
+// never says so and starts on the processor the next time (sysenv.rs, GpuCheck).
 function confirmDrawing() {
   let frames = 0, since = 0;
   const step = (now) => {
