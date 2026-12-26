@@ -53,6 +53,11 @@ pub struct Downloaded {
     pub verified: bool,
 }
 
+/// The name a download is saved under: letters any drive takes.
+fn saved_name(name: &str) -> String {
+    name.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.+".contains(c) { c } else { '_' }).collect()
+}
+
 /// A big file from a site that sends parts of files: downloaded in small chunks over several
 /// connections at once. Many sites hold each connection to a set speed, or send the first few
 /// megabytes of a connection fast and then slow it right down; a fresh request for each chunk, and
@@ -92,7 +97,7 @@ pub async fn download_split(
         return Ok(None);
     }
     fs::create_dir_all(dir)?;
-    let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.+".contains(c) { c } else { '_' }).collect();
+    let safe = saved_name(name);
     let file = dir.join(&safe);
     let part = dir.join(format!("{safe}.split.part"));
     {
@@ -322,8 +327,31 @@ pub async fn download(
     cancel: Arc<AtomicBool>,
     report: &(dyn Fn(Progress) + Send + Sync),
 ) -> Result<Downloaded, Error> {
+    if let Some(kept) = downloaded_before(asset, dir, id, report).await {
+        return Ok(kept);
+    }
     let api = asset.url.as_deref().filter(|u| u.starts_with("https://api.github.com/"));
     download_with_api(http, asset, dir, id, cancel, report, api).await
+}
+
+/// The same file still in `dir` from an earlier install (Keep downloaded files, or one that
+/// stopped at unpacking). Only by its checksum: another release's file can have the same name.
+async fn downloaded_before(asset: &Asset, dir: &Path, id: &str, report: &(dyn Fn(Progress) + Send + Sync)) -> Option<Downloaded> {
+    let want = asset.digest.as_deref()?.strip_prefix("sha256:")?.to_lowercase();
+    let file = dir.join(saved_name(&asset.name));
+    let size = fs::metadata(&file).ok()?.len();
+    // Told by its size first: reading a big file takes a while.
+    if asset.size > 0 && size != asset.size {
+        return None;
+    }
+    report(Progress::new(id, "verify", size, size));
+    let read = file.clone();
+    let sha256 = tokio::task::spawn_blocking(move || crate::profile::sha256_file(&read)).await.ok()?.ok()?;
+    if sha256 != want {
+        return None;
+    }
+    crate::trail::note(format!("{}: downloaded before and still right, so not downloaded again", asset.name));
+    Some(Downloaded { file, sha256, verified: true })
 }
 
 /// A download that couldn't connect, as the player sees it: named for the server that really
@@ -351,7 +379,7 @@ async fn download_with_api(
     api: Option<&str>,
 ) -> Result<Downloaded, Error> {
     fs::create_dir_all(dir)?;
-    let safe: String = asset.name.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.+".contains(c) { c } else { '_' }).collect();
+    let safe = saved_name(&asset.name);
     let file = dir.join(&safe);
     // The part file is named for this exact file (its size and download address), so a stopped
     // download of another release with the same file name is never carried on from.
@@ -3800,6 +3828,34 @@ mod connection_fallback_tests {
         let modified = fs::metadata(&got.file).unwrap().modified().unwrap();
         assert_eq!(modified, std::time::UNIX_EPOCH + Duration::from_secs(1_756_256_154));
         server.join().unwrap();
+    }
+
+    /// The release's "game.zip", from a site that's gone.
+    fn asset_gone() -> Asset {
+        asset("http://127.0.0.1:1/asset".into())
+    }
+
+    #[tokio::test]
+    async fn a_kept_download_is_used_again() {
+        let dir = TempDir::new();
+        fs::write(dir.0.join("game.zip"), "abcdef").unwrap();
+        let got = download(&reqwest::Client::new(), &asset_gone(), &dir.0, "kept-test", Arc::new(AtomicBool::new(false)), &|_| {}).await;
+        assert!(got.is_ok_and(|d| d.verified));
+    }
+
+    #[tokio::test]
+    async fn a_kept_download_of_another_release_isnt_used() {
+        let dir = TempDir::new();
+        fs::write(dir.0.join("game.zip"), "ABCDEF").unwrap();
+        assert!(downloaded_before(&asset_gone(), &dir.0, "kept-test", &|_| {}).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn a_kept_download_that_cant_be_checked_isnt_used() {
+        let dir = TempDir::new();
+        fs::write(dir.0.join("game.zip"), "abcdef").unwrap();
+        let release = Asset { digest: None, ..asset_gone() };
+        assert!(downloaded_before(&release, &dir.0, "kept-test", &|_| {}).await.is_none());
     }
 
     #[test]
