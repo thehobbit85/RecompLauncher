@@ -336,7 +336,7 @@ fn backup_unless(skip: &std::sync::atomic::AtomicBool, dir: &Path, files: &[Path
     }
     fs::rename(&part.0, &file)?;
     // Before the count is cut: a copy that differs never goes while the same saves are kept twice.
-    drop_same_as(&file, when, backups);
+    drop_same_as_newer(when, backups);
     let mut all = list_backups(backups);
     while all.len() > keep {
         if let Some(old) = all.pop() {
@@ -359,14 +359,18 @@ fn held(zip_file: &Path) -> Option<Vec<(String, u64, u32)>> {
     Some(out)
 }
 
-/// Takes away the older backups that hold exactly what `newest` does. Saves often don't change
+/// Takes away the backups that hold exactly what a newer one does. Saves often don't change
 /// between two updates, and the same ones kept five times take the space, and push out the backups
-/// that differ. Only ones from before `when`: of two backups made at once, each could take the other away.
-fn drop_same_as(newest: &Path, when: u64, backups: &Path) {
-    let Some(now) = held(newest) else { return };
-    for old in list_backups(backups).into_iter().filter(|b| b.when < when) {
-        if held(&old.file).is_some_and(|files| files == now) {
-            let _ = fs::remove_file(old.file);
+/// that differ. Older ones are compared with each other too: earlier launchers kept them all.
+/// Only ones up to `when`: of two backups made at once, each could take the other away.
+fn drop_same_as_newer(when: u64, backups: &Path) {
+    let mut kept = vec![];
+    for b in list_backups(backups).into_iter().filter(|b| b.when <= when) {
+        let Some(files) = held(&b.file) else { continue };
+        if kept.contains(&files) {
+            let _ = fs::remove_file(b.file);
+        } else {
+            kept.push(files);
         }
     }
 }
@@ -794,6 +798,18 @@ mod tests {
         backed_up_at(&game, &backups, 300, "two");
         let (now, left) = backed_up_now(&game, &backups, "one");
         assert_eq!(left, [now, 300]);
+    }
+
+    /// A folder filled by a launcher that kept the same saves again for every update.
+    #[test]
+    fn older_backups_of_the_same_saves_are_kept_once_too() {
+        let (game, backups) = game_without_backups("older-once");
+        backed_up_at(&game, &backups, 200, "one");
+        for when in [300, 400] {
+            fs::copy(backups.join("200.zip"), backups.join(format!("{when}.zip"))).unwrap();
+        }
+        let (now, left) = backed_up_now(&game, &backups, "two");
+        assert_eq!(left, [now, 400]);
     }
 
     /// Back Up Now pressed twice: the one that ends last must not take the newer one away.

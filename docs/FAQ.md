@@ -46,6 +46,12 @@ Each recomp gets a folder of its own right inside the library. With **Sort New G
 
 It backs up a game's saves before every update. You can also back up, restore and turn on cloud saves per game from the game's **Saves** tab.
 
+## What's the `.backups` folder, and can I delete it?
+
+It holds copies of your saves, so you can go back when a save breaks or an update goes wrong. The saves your games use are somewhere else (each game's **Saves** tab shows where), so deleting a copy never touches those. Each game has a folder of its own in there: copies made before an update are right in it, copies made after you play are in `saves` inside it. Only the newest ones are kept.
+
+If you delete a game's folder in there, you only lose those older copies. Check first if it's a game you uninstalled: the copy there may be the only one you have left.
+
 ## What happens when I install another version of a game I have?
 
 Installing another version of the same game (another recomp of it, or the one **A Better Version Is Out** suggests) asks once: **Switch Completely** or **Keep Both**. An update of the version you have never asks.
