@@ -1117,7 +1117,10 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     // What was set up, and on which release, stays through an update: a new release is told apart
     // from the one it was set up on, and builds again on the next Play.
     let new_profile = profile::find(&target, &tag_got, &entry, os);
-    let set_up = prev.as_ref().map(|p| setup_state::set_up_after_update(p, new_profile.as_ref())).unwrap_or_default();
+    let set_up = match prev.as_ref() {
+        Some(p) => setup_state::set_up_after_update(p, new_profile.as_ref()),
+        None => setup_state::set_up_in_folder(&target, new_profile.as_ref()),
+    };
     let file_sha = got.sha256.clone();
     let mut rec = Installed {
         id: id.into(),

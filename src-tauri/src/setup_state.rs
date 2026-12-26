@@ -9,6 +9,7 @@ use crate::inputs::Row;
 use crate::library::Installed;
 use crate::profile::Profile;
 use serde::Serialize;
+use std::path::Path;
 
 /// The answer. `reason` is one word the page turns into its button and its line.
 ///
@@ -115,6 +116,15 @@ pub fn set_up_after_update(prev: &Installed, p: Option<&Profile>) -> String {
     prev.tag.clone()
 }
 
+/// The same for a game installed into a folder that still holds its finished build, with no record
+/// of it: Windows or the launcher was installed again, or the game left the Library with its files
+/// kept. Nobody knows which release built it, so the new one builds again, from what its setup step
+/// kept. Not for a recomp of several games: the build may be another one of them.
+pub fn set_up_in_folder(dir: &Path, p: Option<&Profile>) -> String {
+    let built = p.is_some_and(|p| p.games.is_none() && p.build_done(dir) == Some(true) && p.kept_from_copy(dir).is_some());
+    if built { crate::SET_UP_BEFORE.to_string() } else { String::new() }
+}
+
 /// After Change Build, a build for the other system: what a setup step made was made with the old
 /// system's files, so each game that was set up builds again on its next Play, as after a new release.
 pub fn set_up_for_other_system(g: &mut Installed) {
@@ -198,7 +208,7 @@ pub fn builds_from_kept(p: &Profile, g: &Installed, mark: &str) -> bool {
 mod tests {
     use super::*;
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
     fn dir(test: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("rl-setup-state-{}-{test}", std::process::id()));
@@ -513,6 +523,44 @@ mod tests {
         let mut g = built_copy_gone(&d);
         g.tag = "v3".into();
         assert_eq!(status(&keeps_copy(), &g), needs_after_update("rebuild", "kept"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// What installing a release into `d` records when the launcher knows nothing of the game.
+    fn installed_without_a_record(d: &Path, p: &Profile) -> Installed {
+        Installed { id: "hookshot".into(), path: d.to_path_buf(), tag: "v3".into(), set_up: set_up_in_folder(d, Some(p)), ..Default::default() }
+    }
+
+    #[test]
+    fn a_reinstalled_launcher_builds_again_from_the_build_left_in_the_folder() {
+        let d = dir("left-build");
+        built_copy_gone(&d);
+        let p = keeps_copy();
+        let g = installed_without_a_record(&d, &p);
+        assert_eq!(status(&p, &g), needs_after_update("rebuild", "kept"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A release may ship files in the folder its build goes into: no build yet.
+    #[test]
+    fn a_first_install_asks_for_the_copy() {
+        let d = dir("left-nothing");
+        fs::create_dir_all(d.join("Hookshot")).unwrap();
+        fs::write(d.join("Hookshot").join("readme.txt"), b"shipped").unwrap();
+        let p = keeps_copy();
+        let g = installed_without_a_record(&d, &p);
+        assert_eq!(status(&p, &g), needs("copy", "Your copy"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_build_left_by_a_recomp_of_several_games_isnt_taken_for_each_of_them() {
+        let d = dir("left-several");
+        built_copy_gone(&d);
+        let mut p = keeps_copy();
+        p.games = Some(serde_json::json!([{ "id": "ga", "name": "A" }, { "id": "gb", "name": "B" }]));
+        let g = installed_without_a_record(&d, &p);
+        assert_eq!(status(&p, &g), needs("copy", "Your copy"));
         let _ = fs::remove_dir_all(&d);
     }
 
