@@ -37,7 +37,10 @@ impl Fixture {
         fs::write(&pending, original.to_string()).unwrap();
         let fixture = Self { dir, pending, original, mac };
         let dir = &fixture.dir;
-        let child = "exec \"$RL_TEST_UPDATE_BINARY\" --exact update_rollback_tests::startup_then_crash_keeps_the_failure_record";
+        let child = "echo $$ > \"$RL_TEST_UPDATE_STARTUP/pid\"\nexec \"$RL_TEST_UPDATE_BINARY\" --exact update_rollback_tests::startup_then_crash_keeps_the_failure_record";
+        // The helpers' `sleep` lasts until the new version has ended: how long that takes depends
+        // on the PC, and past the helpers' own wait it would count as a good start.
+        script(&dir.join("sleep"), "PATH=${PATH#*:}\nuntil [ -s \"$RL_TEST_UPDATE_STARTUP/pid\" ] && ! kill -0 \"$(cat \"$RL_TEST_UPDATE_STARTUP/pid\")\"; do sleep 0.05; done");
         let mut gone = Command::new("true").spawn().unwrap();
         gone.wait().unwrap();
         let mut command = Command::new("/bin/sh");
@@ -62,6 +65,7 @@ impl Fixture {
             command.args(["-c", include_str!("appimage_update.sh"), "sh"]).arg(gone.id().to_string());
             command.arg(app).arg(work).arg(dir.join("launcher-trail.log")).arg("1").arg(&fixture.pending).arg("--desktop");
         }
+        command.env("PATH", format!("{}:{}", dir.display(), std::env::var("PATH").unwrap()));
         command.env(CHILD, dir).env(MODE, mode).env("RL_TEST_UPDATE_BINARY", std::env::current_exe().unwrap());
         let status = command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().unwrap();
         assert_eq!(status.success(), mode != "missing-backup");
