@@ -5788,9 +5788,9 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
         let taken = take_pick(st, &p, m, &g, PathBuf::from(path)).map_err(SetupFail::copy)?;
         g.setup_inputs.insert(m.id.clone(), taken);
     }
-    // The other discs the window showed as found in the player's folders, each in its own box.
+    // The other discs and the update the window showed as found in the player's folders, each in its own box.
     let roms = st.lib.lock().unwrap().roms.clone();
-    for (input, found) in found_discs(&roms, &p, &g, &cleared_in_window(&rid)) {
+    for (input, found) in window_rows(&roms, &p, &g, &st.dir, &cleared_in_window(&rid)).1 {
         let Some(i) = p.inputs.iter().find(|i| i.id == input) else { continue };
         if let Ok(taken) = take_pick(st, &p, i, &g, found) {
             g.setup_inputs.insert(input, taken);
@@ -8448,8 +8448,8 @@ struct Setup {
     /// Every file it asks for but the main one (that one is `needs`, `kind` and `copy`, the big
     /// box): its update, discs, DLC, keys.
     inputs: Vec<inputs::Row>,
-    /// Discs found in the player's folders for empty disc boxes, by input id: shown in their boxes,
-    /// and used by Set Up unless the player picks another (found_discs).
+    /// Discs and the update found in the player's folders for empty boxes, by input id: shown in
+    /// their boxes, and used by Set Up unless the player picks another (found_discs, found_update).
     found: BTreeMap<String, PathBuf>,
     inputs_error: Option<String>,
     /// Set up with what's picked now: the setup screen can skip its run.
@@ -8583,9 +8583,8 @@ fn game_setup(app: AppHandle, st: State<'_, App>, id: String) -> Option<Setup> {
     let copy = inputs::main_path(&p, &g);
     let system = system_needs(&whole, &g);
     // The copy in the window's box asks for the files its format names, before Set Up keeps it.
-    let rows = inputs::rows(&p, &with_window_copy(&id, &p, g.clone()), &st.dir).unwrap_or_default();
     let roms = st.lib.lock().unwrap().roms.clone();
-    let found = found_discs(&roms, &p, &g, &cleared_in_window(&id));
+    let (rows, found) = window_rows(&roms, &p, &with_window_copy(&id, &p, g.clone()), &st.dir, &cleared_in_window(&id));
     Some(Setup {
         found,
         inputs: rows.into_iter().filter(|r| main.as_ref().map_or(true, |m| m.id != r.id)).collect(),
@@ -8928,7 +8927,6 @@ fn found_discs(found: &[roms::RomFile], p: &profile::Profile, g: &Installed, cle
     if empty.is_empty() {
         return out;
     }
-    let box_ids = |i: &inputs::Input| -> Vec<String> { i.check.ids.iter().map(|x| roms::id_key(x)).filter(|x| x.len() >= 3).collect() };
     let wanted: Vec<String> = empty.iter().flat_map(|i| box_ids(i)).collect();
     if wanted.is_empty() {
         return out;
@@ -8954,6 +8952,48 @@ fn found_discs(found: &[roms::RomFile], p: &profile::Profile, g: &Installed, cle
         }
     }
     out
+}
+
+/// The IDs a box names its file by, as `copy_id` writes them.
+fn box_ids(i: &inputs::Input) -> Vec<String> {
+    i.check.ids.iter().map(|x| roms::id_key(x)).filter(|x| x.len() >= 3).collect()
+}
+
+/// The update found in the player's folders for a game that can't be set up without one, told by
+/// the IDs the update and the player's copy carry. Only when exactly one fits: two are two versions,
+/// and which one the game needs is the player's to say. An optional update is theirs to add: the
+/// wrong version of it would stop a setup that works without it.
+fn found_update(found: &[roms::RomFile], p: &profile::Profile, g: &Installed, rows: &[inputs::Row], cleared: &[String]) -> Option<(String, PathBuf)> {
+    let mut updates = p.inputs.iter().filter(|i| i.role == "update");
+    let (i, None) = (updates.next()?, updates.next()) else { return None };
+    let asked = rows.iter().any(|r| r.id == i.id && r.active && !r.optional && !r.included && r.path.is_none());
+    if !asked || cleared.contains(&i.id) {
+        return None;
+    }
+    // Not every copy says its ID (an .xci only in its name): then it's the game its box asks for.
+    let read = inputs::main_path(p, g).and_then(|copy| roms::copy_id(&copy));
+    let ids = read.map(|id| vec![id]).unwrap_or_else(|| p.main_input().map(box_ids).unwrap_or_default());
+    let for_this_game = |r: &roms::RomFile| roms::updated_game(r).is_some_and(|id| ids.iter().any(|w| id.starts_with(w.as_str())));
+    let mut hits = found.iter().filter(|r| i.takes_file_named(&r.path) && for_this_game(r) && i.as_extra().check(&r.path).is_ok());
+    let (hit, None) = (hits.next()?, hits.next()) else { return None };
+    Some((i.id.clone(), hit.path.clone()))
+}
+
+/// What an Easy Setup window shows and its Set Up uses: a row for each file the game asks for, and
+/// the files found in the player's folders for the empty ones, by input id. A found update asks for
+/// the files its own format names (its keys) like a picked one.
+fn window_rows(roms: &[roms::RomFile], p: &profile::Profile, g: &Installed, dir: &Path, cleared: &[String]) -> (Vec<inputs::Row>, BTreeMap<String, PathBuf>) {
+    let mut rows = inputs::rows(p, g, dir).unwrap_or_default();
+    let mut found = found_discs(roms, p, g, cleared);
+    if let Some((id, path)) = found_update(roms, p, g, &rows, cleared) {
+        let mut with_update = g.clone();
+        with_update.setup_inputs.insert(id.clone(), path.clone());
+        rows = inputs::rows(p, &with_update, dir).unwrap_or_default();
+        // Its row stays empty: the window fills it from `found`, and says where the file is from.
+        rows.iter_mut().filter(|r| r.id == id).for_each(|r| r.path = None);
+        found.insert(id, path);
+    }
+    (rows, found)
 }
 
 /// Shared keys removed: from the launcher and from every game's folder it put them in. A game that
@@ -18631,6 +18671,95 @@ mod tests {
         let mut cat = switch_game_taking(&["nsp"]);
         cat["apps"][0]["launcher"]["inputs"][0]["check"]["ids"] = json!(["0100ABCD1234"]);
         assert_eq!(offered("wants-start-of-id", &cat, &[(UPDATE, blank())]).as_deref(), Some(UPDATE));
+    }
+
+    /// A game that asks for its copy and this update.
+    fn game_and_update(update: Value) -> profile::Profile {
+        let game = json!({ "id": "game", "label": "Your game", "role": "game", "formats": [{ "type": "file" }] });
+        serde_json::from_value(json!({ "format": 1, "start": { "program": ["game"] }, "inputs": [game, update] })).unwrap()
+    }
+
+    fn needed_update() -> Value {
+        json!({ "id": "update", "label": "Its update", "role": "update", "formats": [{ "type": "file" }] })
+    }
+
+    /// The file the update's box is filled with when the player's folders hold these files and the
+    /// first one is their copy of the game.
+    fn update_box(tag: &str, p: &profile::Profile, files: &[(&str, Vec<u8>)], cleared: &[String]) -> Option<String> {
+        let (d, found) = found_in_order(tag, files);
+        let mut g = Installed::default();
+        g.setup_inputs.insert("game".into(), found[0].path.clone());
+        let (_, boxes) = window_rows(&found, p, &g, &d, cleared);
+        let _ = std::fs::remove_dir_all(&d);
+        boxes.get("update").map(|f| f.file_name().unwrap().to_string_lossy().to_string())
+    }
+
+    #[test]
+    fn a_needed_switch_update_in_the_players_folders_goes_in_its_box() {
+        let files = [(BASE, blank()), (UPDATE, blank()), (DLC, blank())];
+        assert_eq!(update_box("update-box", &game_and_update(needed_update()), &files, &[]).as_deref(), Some(UPDATE));
+    }
+
+    #[test]
+    fn a_needed_xbox_360_update_goes_in_its_box_by_the_title_id_in_it() {
+        let package = |kind| roms::tests::stfs(kind, "Hopper", "");
+        let files = [("game", package(0x000D_0000)), ("extra", package(0x0000_0002)), ("TU_10ABCDE_0000004000000.00000000000G1", package(0x000B_0000))];
+        assert_eq!(update_box("update-box-x360", &game_and_update(needed_update()), &files, &[]).as_deref(), Some("TU_10ABCDE_0000004000000.00000000000G1"));
+    }
+
+    #[test]
+    fn a_needed_ps3_update_goes_in_its_box_by_the_title_id_in_it() {
+        let game = roms::tests::ps3_pkg("UP0001-NPUB30001_00-HOPPERGAME000001");
+        let files = [("Hopper.pkg", game), ("patch.pkg", roms::tests::ps3_pkg("UP0001-NPUB30001_00-HOPPPATCH0000101")), ("other.pkg", roms::tests::ps3_pkg("UP0001-NPUB30002_00-RACEPATCH0000101"))];
+        assert_eq!(update_box("update-box-ps3", &game_and_update(needed_update()), &files, &[]).as_deref(), Some("patch.pkg"));
+    }
+
+    #[test]
+    fn a_copy_that_says_no_id_gets_the_update_of_the_game_its_box_asks_for() {
+        let mut p = game_and_update(needed_update());
+        p.inputs[0].check.ids = vec!["0100ABCD1234A000".into()];
+        assert_eq!(update_box("update-box-xci", &p, &[("Hopper.xci", blank()), (UPDATE, blank())], &[]).as_deref(), Some(UPDATE));
+    }
+
+    #[test]
+    fn two_updates_of_a_game_are_left_to_the_player() {
+        let files = [(BASE, blank()), (UPDATE, blank()), ("Hopper [0100ABCD1234A800][v131072].nsp", blank())];
+        assert_eq!(update_box("update-box-two", &game_and_update(needed_update()), &files, &[]), None);
+    }
+
+    #[test]
+    fn another_games_update_never_goes_in_the_box() {
+        let files = [(BASE, blank()), ("Hopper [0100ABCD5678A800][v65536].nsp", blank())];
+        assert_eq!(update_box("update-box-other", &game_and_update(needed_update()), &files, &[]), None);
+    }
+
+    #[test]
+    fn an_optional_update_stays_the_players_to_add() {
+        let mut p = game_and_update(needed_update());
+        p.inputs[1].optional = true;
+        assert_eq!(update_box("update-box-optional", &p, &[(BASE, blank()), (UPDATE, blank())], &[]), None);
+    }
+
+    #[test]
+    fn an_update_box_emptied_in_the_window_isnt_filled_again() {
+        let files = [(BASE, blank()), (UPDATE, blank())];
+        assert_eq!(update_box("update-box-cleared", &game_and_update(needed_update()), &files, &["update".to_string()]), None);
+    }
+
+    #[test]
+    fn a_found_update_asks_for_the_keys_its_format_needs() {
+        let mut update = needed_update();
+        update["formats"] = json!([{ "type": "file", "extensions": ["nsp"], "requires": ["keys"] }]);
+        let mut p = game_and_update(update);
+        p.inputs.push(serde_json::from_value(json!({ "id": "keys", "label": "Your keys", "role": "key", "formats": [{ "type": "file", "extensions": ["keys"] }] })).unwrap());
+        let (d, found) = found_in_order("update-box-keys", &[(BASE, blank()), (UPDATE, blank())]);
+        let mut g = Installed::default();
+        g.setup_inputs.insert("game".into(), d.join(BASE));
+        let (rows, _) = window_rows(&found, &p, &g, &d, &[]);
+        let _ = std::fs::remove_dir_all(&d);
+        let row = |id: &str| rows.iter().find(|r| r.id == id).unwrap();
+        assert!(row("keys").active);
+        assert_eq!(row("update").path, None, "the window shows it as found, not as picked before");
     }
 
     #[test]

@@ -1929,6 +1929,27 @@ pub fn only_adds(p: &Path, listed: &[String]) -> bool {
     }
 }
 
+/// The ID of the game a found file is an update for, as that game's own copy says it (`copy_id`): a
+/// Switch update has its game's ID with 800 at the end, an Xbox 360 or PS3 one carries its game's
+/// own. None for any other file.
+pub fn updated_game(r: &RomFile) -> Option<String> {
+    let p = r.path.as_path();
+    if is_switch_dump(p) {
+        // Most dumps are named with their ID, and those aren't opened for it.
+        let id = name_title_id(p).or_else(|| copy_id(p))?;
+        return id.strip_suffix("800").map(|game| format!("{game}000"));
+    }
+    let update = match r.system.as_str() {
+        "x360" => extra_package_kind(p) == Some("update"),
+        "ps3" => ext_of(p) == "pkg" && is_ps3_patch(p),
+        _ => false,
+    };
+    if !update {
+        return None;
+    }
+    copy_id(p)
+}
+
 /// Whether nothing about a file says it's an update or DLC, not its name nor a Switch dump's ticket.
 fn seems_the_game(p: &Path) -> bool {
     part_of_file(p).kind == "game" && !copy_id(p).is_some_and(|id| is_switch_extra(&id))

@@ -72,6 +72,11 @@ verified dump. Labels come from the manifest and the player's choices.
 The project's prepare program must perform its own content validation. An input with `dumps` is
 read whole and compared by CRC32 (see below); nothing else is.
 
+**An update the player already has** fills a required input with role `update` by itself, when
+exactly one file in their folders is an update for their copy. The game's ID in both tells (Switch,
+Xbox 360 and PS3 `.pkg`; a Switch dump can have it in its file name). An optional update is left for
+the player to add. Nothing in `recomplauncher.json` changes for this.
+
 ## Keys, only for XCI/NSP: never inferred from the extension
 
 Recomps for either Switch console take a `.nup` first, and for a Switch NSP or XCI, ask for keys,
