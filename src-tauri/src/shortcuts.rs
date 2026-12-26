@@ -683,6 +683,12 @@ pub async fn close_steam(steam: &Path) -> Result<(), Error> {
     if !steam_running() {
         return Ok(());
     }
+    // A test's Steam closes at once, and the one on the PC it runs on is left alone.
+    #[cfg(test)]
+    if STEAM_OPEN.get().is_some() {
+        STEAM_OPEN.set(Some(false));
+        return Ok(());
+    }
     #[cfg(windows)]
     let mut c = {
         let mut c = std::process::Command::new(steam_exe(steam));
@@ -712,6 +718,12 @@ pub async fn close_steam(steam: &Path) -> Result<(), Error> {
 /// Starts Steam, and waits until it counts as open: whoever waits for a turn at its files looks at that
 /// next (steam_sync::Busy), and in the Flatpak it takes Steam some seconds.
 pub async fn start_steam(steam: &Path) {
+    // As in close_steam.
+    #[cfg(test)]
+    if STEAM_OPEN.get().is_some() {
+        STEAM_OPEN.set(Some(true));
+        return;
+    }
     #[cfg(windows)]
     {
         let mut c = std::process::Command::new(steam_exe(steam));
