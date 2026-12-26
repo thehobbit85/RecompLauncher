@@ -4504,8 +4504,11 @@
     if (!id || !AT || AT.A.games[id] === undefined) return;
     invoke('ach_game', { id, fresh: false }).then((r) => { AT.A.games[id] = r; soon(); }, () => {});
   });
-  // A copy made or sent after a game: the Saves tab reads the numbers again.
-  for (const ev of ['saves', 'save-sync']) T.event.listen(ev, () => { S.savesAll = null; soon(); });
+  // A copy made or sent after a game: the Saves tab reads the numbers again. Not at the steps on the
+  // way there (looked at, going up): its list went away for each of them, with nothing new to show.
+  const savesAgain = () => { S.savesAll = null; soon(); };
+  T.event.listen('saves', savesAgain);
+  T.event.listen('save-sync', ({ payload }) => { if (payload && payload.phase === 'idle') savesAgain(); });
   // A copy went up or came down: what's in the cloud is asked for again.
   T.event.listen('save-sync', ({ payload }) => {
     const ph = payload && payload.phase;
