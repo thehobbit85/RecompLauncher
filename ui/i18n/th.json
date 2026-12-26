@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "กำลังตรวจดูว่าพีซีเครื่องนี้มีอะไรบ้าง…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Recomp สำหรับ Windows เล่นผ่าน {name} หมั่นตรวจหาเวอร์ชันใหม่กว่าเป็นระยะ",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "ตอนนี้ Recomp สำหรับ Windows เล่นผ่าน {name} GE-Proton เล่นได้มากกว่า และใช้ฟรี",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "ตัวที่ใช้เล่น Recomp สำหรับ Windows อัตโนมัติจะใช้ GE-Proton ตัวใหม่ที่สุด ถ้าไม่มีจะใช้ตัวใหม่ที่สุดที่พบ การกลับไปใช้ตัวที่เก่ากว่าอาจทำให้สิ่งที่คุณเพิ่มด้วยเครื่องมือ Wine หายไป",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "ไม่มี {name} ในพีซีนี้แล้ว จะใช้อัตโนมัติจนกว่าจะกลับมา",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "พีซีเครื่องนี้ยังไม่มีอะไรที่เล่น Recomp สำหรับ Windows ได้ GE-Proton ใช้ฟรีและใช้เวลาแค่นาทีเดียว",
  "Downloading {pct}%": "กำลังดาวน์โหลด {pct}%",
  "Unpacking…": "กำลังแตกไฟล์…",

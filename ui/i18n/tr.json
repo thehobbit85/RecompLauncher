@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "Bu bilgisayarda neler var, bakılıyor…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Windows recomp'ları {name} ile çalışır. Arada bir daha yenisi var mı diye bakın.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Windows recomp'ları şu anda {name} ile çalışıyor. GE-Proton daha fazlasını çalıştırır ve ücretsizdir.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Windows recomp'larının hangisiyle çalıştığı. Otomatik, en yeni GE-Proton'u, yoksa bulunan en yenisini kullanır. Daha eskisine dönmek, Wine araçlarıyla eklediklerinizi geri alabilir.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} artık bu bilgisayarda değil. Geri gelene kadar Otomatik kullanılır.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "Bu bilgisayarda henüz Windows recomp'larını çalıştırabilecek bir şey yok. GE-Proton ücretsizdir ve bir dakikada yüklenir.",
  "Downloading {pct}%": "İndiriliyor %{pct}",
  "Unpacking…": "Açılıyor…",

@@ -3385,6 +3385,8 @@
  "Windows only": "Μόνο Windows",
  "Windows recomps": "Recomp για Windows",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Τα recomp για Windows παίζουν τώρα μέσω του {name}. Το GE-Proton τρέχει περισσότερα από αυτά και είναι δωρεάν.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Μέσω ποιου παίζουν τα recomp για Windows. Το «Αυτόματα» παίρνει το νεότερο GE-Proton, αλλιώς το νεότερο που βρέθηκε. Η επιστροφή σε παλαιότερο μπορεί να αναιρέσει ό,τι πρόσθεσες με τα Εργαλεία Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "Το {name} δεν είναι πια σε αυτό το PC. Μέχρι να επιστρέψει, χρησιμοποιείται το «Αυτόματα».",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Τα recomp για Windows παίζουν μέσω του {name}. Κοίτα πότε πότε για νεότερη έκδοση.",
  "Windows version, through Proton": "Έκδοση Windows, μέσω Proton",
  "Wine Tools": "Εργαλεία Wine",

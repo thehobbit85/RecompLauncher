@@ -50,7 +50,7 @@ function goPage() {
     S: { os: 'linux', view: 'game', arg: 'gow-a', tab: 'overview', back: [] },
     $: (q) => (q === '#main' ? main : null),
     $$: (q) => (q === '.menu' ? menus : []),
-    render: () => {}, homeMaybe: () => {}, loadLibs: () => {}, loadPads: () => {}, loadAllShots: () => {}, tabsToTop: () => {}, retryReviews: (id) => retried.push(id),
+    render: () => {}, homeMaybe: () => {}, loadLibs: () => {}, loadPads: () => {}, loadProton: () => {}, loadAllShots: () => {}, tabsToTop: () => {}, retryReviews: (id) => retried.push(id),
     DISCOVER_PAGE: 1, window: {}, document: {},
   });
   vm.runInContext(`${app.match(/^function closeMenu\(\) .*$/m)[0]}\n${fn('go')}`, c);

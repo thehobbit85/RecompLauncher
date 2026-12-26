@@ -17,7 +17,7 @@ pub enum Runner {
 impl Runner {
     pub fn name(&self) -> String {
         match self {
-            Runner::Umu(_, Some(p)) | Runner::Proton(p, _) => p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Proton".into()),
+            Runner::Umu(_, Some(p)) | Runner::Proton(p, _) => folder_name(p),
             Runner::Umu(_, None) => "umu-run".into(),
             Runner::Wine(_) => "Wine".into(),
         }
@@ -31,6 +31,17 @@ impl Runner {
             _ => self.name(),
         }
     }
+}
+
+fn folder_name(proton: &Path) -> String {
+    proton.file_name().unwrap_or_default().to_string_lossy().to_string()
+}
+
+/// Settings → General → Proton: the one the player picked, by its folder's name. "" for Automatic.
+static PICKED: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
+
+pub fn use_picked(name: &str) {
+    *PICKED.write().unwrap() = name.to_string();
 }
 
 /// The launcher's data folder, where the shared prefix lives.
@@ -202,6 +213,24 @@ fn protons_of(roots: Vec<PathBuf>) -> Vec<(PathBuf, PathBuf)> {
     out.sort_by(|a, b| rank(&b.0.file_name().unwrap_or_default().to_string_lossy()).cmp(&rank(&a.0.file_name().unwrap_or_default().to_string_lossy())));
     out.dedup_by(|a, b| a.0 == b.0);
     out
+}
+
+/// Their names, newest first. Each once: Steam's folder is found under more than one path.
+pub fn names() -> Vec<String> {
+    let mut names = vec![];
+    for (dir, _) in protons() {
+        let name = folder_name(&dir);
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
+}
+
+/// The one to play through: the picked one, or the newest when none is picked or it's gone.
+fn choose(found: Vec<(PathBuf, PathBuf)>, picked: &str) -> Option<(PathBuf, PathBuf)> {
+    let at = found.iter().position(|(dir, _)| folder_name(dir) == picked).unwrap_or(0);
+    found.into_iter().nth(at)
 }
 
 /// Where a downloaded Proton goes: the compatibilitytools.d of the Steam on this PC (the one
@@ -388,7 +417,7 @@ pub fn umu_repair() -> Result<String, String> {
 
 /// The best way to start a Windows program on this PC, if there's one.
 pub fn runner() -> Option<Runner> {
-    let proton = protons().into_iter().next();
+    let proton = choose(protons(), &PICKED.read().unwrap());
     if let Some(umu) = on_path("umu-run") {
         // An umu-run older than 1.4 can't set up the runtime a newer Proton needs ("Failed to
         // match … with a container runtime"): that Proton runs on its own instead.
@@ -582,6 +611,59 @@ mod tests {
         assert_eq!(super::linux_path(r"Z:\home\p\Games\Game.exe").as_deref(), Some("/home/p/Games/Game.exe"));
         assert_eq!(super::linux_path(r"bin\Game.exe").as_deref(), Some("bin/Game.exe"));
         assert_eq!(super::linux_path(r"C:\windows\explorer.exe"), None);
+    }
+
+    #[test]
+    fn a_picked_proton_is_used_while_its_here() {
+        let steam = PathBuf::from("/home/p/.local/share/Steam");
+        let proton = |name: &str| (steam.join("compatibilitytools.d").join(name), steam.clone());
+        let found = || vec![proton("GE-Proton10-4"), proton("proton-cachyos-10.0"), proton("Proton 9.0 (Beta)")];
+        assert_eq!(super::choose(found(), "proton-cachyos-10.0"), Some(proton("proton-cachyos-10.0")));
+        assert_eq!(super::choose(found(), ""), Some(proton("GE-Proton10-4")));
+        assert_eq!(super::choose(found(), "GE-Proton9-20"), Some(proton("GE-Proton10-4")));
+        assert_eq!(super::choose(vec![], "GE-Proton10-4"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn windows_programs_start_through_the_picked_proton() {
+        // In a process of its own: the home folder and the pick are the whole program's.
+        const PROBE: &str = "RL_TEST_PICKED_PROTON";
+        const NEWEST: &str = "GE-Proton99-1";
+        const PICKED: &str = "proton-cachyos-10.0";
+        if std::env::var_os(PROBE).is_some() {
+            let now = || super::runner().unwrap().name();
+            let names = super::names();
+            assert_eq!(names[0], NEWEST);
+            assert_eq!(names.iter().filter(|n| *n == PICKED).count(), 1, "{names:?}");
+            assert_eq!(now(), NEWEST);
+            super::use_picked("proton-cachyos-9.0");
+            assert_eq!(now(), NEWEST);
+            super::use_picked(PICKED);
+            assert_eq!(now(), PICKED);
+            return;
+        }
+        let home = std::env::temp_dir().join(format!("rl-picked-proton-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let steam = home.join(".local/share/Steam");
+        for name in [NEWEST, PICKED] {
+            let proton = steam.join("compatibilitytools.d").join(name);
+            std::fs::create_dir_all(&proton).unwrap();
+            std::fs::write(proton.join("proton"), b"").unwrap();
+            std::fs::write(proton.join("toolmanifest.vdf"), crate::assets::arch_now()).unwrap();
+        }
+        // Steam's own link to its folder.
+        std::fs::create_dir_all(home.join(".steam")).unwrap();
+        std::os::unix::fs::symlink(&steam, home.join(".steam/steam")).unwrap();
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "proton::tests::windows_programs_start_through_the_picked_proton", "--nocapture"])
+            .env(PROBE, "1")
+            .env("HOME", &home)
+            .env("PATH", &home)
+            .output()
+            .unwrap();
+        std::fs::remove_dir_all(&home).unwrap();
+        assert!(out.status.success(), "isolated probe failed:\n{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     }
 
     #[cfg(unix)]

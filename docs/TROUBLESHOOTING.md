@@ -73,6 +73,8 @@ If Play says **This release is an installer**, the recomp's download is only a s
 
 Windows-only recomps run through umu-run and GE-Proton on Linux. If the launcher says the Steam Runtime didn't finish downloading, use **Repair Runtime** in Settings and start the game again.
 
+If a game starts but looks wrong or crashes, it may do better with another Proton. With more than one on the PC, **Settings → General → Proton** lists them. **Automatic** takes the newest GE-Proton, or else the newest one found.
+
 ## A download fails or gets stuck
 
 - Check your connection, then pause and resume it from **Downloads**.

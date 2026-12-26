@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "Перевіряємо, що є на цьому комп'ютері…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Рекомпіляції для Windows запускаються через {name}. Час від часу перевіряй, чи немає новішої версії.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Зараз рекомпіляції для Windows запускаються через {name}. GE-Proton запускає більше з них, і він безкоштовний.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Через що запускаються рекомпіляції для Windows. «Автоматично» бере найновіший GE-Proton, а якщо його немає, найновіший зі знайдених. Повернення до старішого може скасувати те, що ти додав через Інструменти Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} більше немає на цьому ПК. Поки він не повернеться, використовується «Автоматично».",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "На цьому комп'ютері поки немає нічого, що запускає рекомпіляції для Windows. GE-Proton безкоштовний і встановлюється за хвилину.",
  "Downloading {pct}%": "Завантаження {pct}%",
  "Unpacking…": "Розпакування…",

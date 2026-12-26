@@ -1880,6 +1880,8 @@
  "Checking what this PC has…": "Revisando qué tiene esta PC…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Los recomps de Windows se juegan con {name}. Busca una versión más nueva de vez en cuando.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Ahora los recomps de Windows se juegan con {name}. Con GE-Proton funcionan más, y es gratis.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Con cuál se juegan los recomps de Windows. Automático usa el GE-Proton más reciente o, si no hay, el más reciente que encuentre. Volver a uno anterior puede deshacer lo que agregaste con Herramientas de Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} ya no está en esta PC. Hasta que vuelva, se usa Automático.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "Todavía no hay nada en esta PC que pueda ejecutar recomps de Windows. GE-Proton es gratis y tarda un minuto.",
  "Downloading {pct}%": "Descargando {pct}%",
  "Unpacking…": "Descomprimiendo…",

@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "이 PC에 있는 것을 확인하는 중…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Windows용 리컴프는 {name}(으)로 실행됩니다. 가끔 새 버전이 있는지 확인하세요.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "이제 Windows용 리컴프는 {name}(으)로 실행됩니다. GE-Proton은 더 많은 리컴프를 실행할 수 있고 무료입니다.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Windows용 리컴프를 실행할 때 쓸 항목입니다. 자동은 최신 GE-Proton을, 없으면 찾은 것 중 최신을 씁니다. 더 오래된 것으로 돌아가면 Wine 도구로 추가한 것이 되돌려질 수 있습니다.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name}이(가) 더 이상 이 PC에 없습니다. 다시 생길 때까지 자동을 사용합니다.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "이 PC에는 아직 Windows용 리컴프를 실행할 수 있는 것이 없습니다. GE-Proton은 무료이고 1분이면 됩니다.",
  "Downloading {pct}%": "다운로드 중 {pct}%",
  "Unpacking…": "압축 푸는 중…",

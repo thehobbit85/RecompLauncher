@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "正在檢查這台電腦上有什麼…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Windows 版重新編譯遊戲透過 {name} 執行。不妨不時檢查一下有沒有較新的版本。",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "現在 Windows 版重新編譯遊戲透過 {name} 執行。GE-Proton 能執行更多遊戲，而且免費。",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Windows 版重新編譯遊戲透過哪一個執行。「自動」會使用最新的 GE-Proton，沒有時使用找到的最新一個。換回較舊的可能會復原您用 Wine 工具新增的內容。",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} 已不在這台電腦上。在它恢復之前，會使用「自動」。",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "這台電腦上還沒有能執行 Windows 版重新編譯遊戲的工具。GE-Proton 免費，一分鐘就能裝好。",
  "Downloading {pct}%": "正在下載 {pct}%",
  "Unpacking…": "正在解壓縮…",

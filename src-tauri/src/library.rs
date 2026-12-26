@@ -445,6 +445,9 @@ pub struct Settings {
     /// On Linux: recomps with only a Windows version install that and play through Proton.
     #[serde(default)]
     pub proton: bool,
+    /// On Linux: the Proton they play through, by its folder's name. "" (Automatic): the newest.
+    #[serde(default)]
+    pub proton_pick: String,
     /// Proton was turned on for the player once, when the launcher found it (Beta 6). After that
     /// it stays however they set it.
     #[serde(default)]
@@ -543,6 +546,7 @@ impl Default for Settings {
             pad_stick: true,
             pad_desktop: true,
             proton: false,
+            proton_pick: String::new(),
             proton_auto: false,
             tray_told: false,
             share_usage: false,
