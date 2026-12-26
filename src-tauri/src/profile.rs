@@ -2694,7 +2694,8 @@ fn screen_values(st: &Setting, w: u32, h: u32) -> Option<(BTreeMap<String, Strin
         (plain(x).is_some() && plain(y).is_some() && ["x", "X", "\u{d7}", "*"].contains(&mid)).then(|| (x.to_string(), sep.to_string(), y.to_string()))
     };
     if let Some(first) = split(vals[0]) {
-        if vals.iter().all(|v| split(v).map(|p| p.1 == first.1 && plain(&p.0).unwrap_or(0) > plain(&p.2).unwrap_or(u32::MAX)).unwrap_or(false)) {
+        // As with two keys, no screen is less than 200 high: "16X9" is a shape, not a size.
+        if vals.iter().all(|v| split(v).map(|p| p.1 == first.1 && plain(&p.2).unwrap_or(0) >= 200 && plain(&p.0).unwrap_or(0) > plain(&p.2).unwrap_or(u32::MAX)).unwrap_or(false)) {
             return Some((BTreeMap::from([(k.clone(), format!("{q}{w}{}{h}{q}", first.1))]), size));
         }
         return None;
@@ -4870,6 +4871,19 @@ mod tests {
         assert_eq!(shape_name(1920, 1200), "16:10");
         assert_eq!(shape_name(2560, 1080), "21:9");
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// #1858: "16X9" is written like a size, but a game with that setting refuses "3840X2160" there.
+    #[test]
+    fn match_my_screen_never_writes_a_size_into_a_shape() {
+        let mut p: Profile = serde_json::from_str(r#"{"format":1,"settings":[
+              {"id":"shape","label":"Aspect ratio","choices":[{"label":"16:9","set":{"Video/shape":"16X9"}},{"label":"8:7","set":{"Video/shape":"8X7"}}]},
+              {"id":"res","label":"Resolution","choices":[{"label":"720p","set":{"Video/res":"1280X720"}},{"label":"1080p","set":{"Video/res":"1920X1080"}}]}
+            ]}"#).unwrap();
+        p.add_screen_choices(Some((3840, 2160)));
+        assert_eq!(p.settings[0].screen, None);
+        assert_eq!(p.settings[0].choices.len(), 2);
+        assert_eq!(p.settings[1].choices[2].set["Video/res"], "3840X2160");
     }
 
     #[test]
