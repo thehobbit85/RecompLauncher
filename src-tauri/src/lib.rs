@@ -4423,7 +4423,8 @@ impl Drop for Starting {
 /// Marks the game as on its way, or None when it's starting or running already. Refused while a
 /// mod goes in or comes out (an automatic update, say): that changes the files the game reads as it
 /// starts. Asked once the mark is on: a mod that takes its turn from now on sees it (mods_blocked),
-/// and one that took it already is seen here.
+/// and one that took it already is seen here. Refused during a setup too: the last build stays
+/// playable until that setup writes over it, and by then the game would be running from it.
 fn mark_starting(st: &App, id: &str) -> Res<Option<Starting>> {
     let starting = {
         let mut s = STARTING.lock().unwrap();
@@ -4435,6 +4436,9 @@ fn mark_starting(st: &App, id: &str) -> Res<Option<Starting>> {
     };
     if mods_busy_under(id) {
         return Err(Error::Msg(MODS_BUSY.into()));
+    }
+    if setup_busy(id) {
+        return Err(Error::Msg(SETTING_UP.into()));
     }
     Ok(Some(starting))
 }
@@ -4559,10 +4563,10 @@ async fn play_shortcut(app: AppHandle, id: String, from: PlayFrom) {
     }
 }
 
-/// Play's answer for a game that isn't set up (not_set_up): the window can do something about it,
-/// not only say it.
+/// Play's answer for a game that isn't set up (not_set_up), or is being set up right now: the
+/// window can do something about it, not only say it.
 fn is_not_set_up(why: &str) -> bool {
-    ["NEED_COPY|", "NEED_REBUILD|", "NEED_BUILD|"].iter().any(|tag| why.starts_with(tag))
+    why == SETTING_UP || ["NEED_COPY|", "NEED_REBUILD|", "NEED_BUILD|"].iter().any(|tag| why.starts_with(tag))
 }
 
 /// Tells the process that waits for this game (wait_for_play) that it isn't coming.
@@ -12265,7 +12269,7 @@ fn mods_blocked(st: &App, id: &str) -> Option<&'static str> {
     }
     let installing = st.jobs.lock().unwrap().keys().any(|k| k == id || *k == recomp);
     if installing || mods_setup_busy(id, &recomp) {
-        return Some("Wait until the game finishes installing or setting up, then try again.");
+        return Some(SETTING_UP);
     }
     files_busy(st, id)
 }
@@ -12276,6 +12280,7 @@ fn mods_setup_busy(id: &str, recomp: &str) -> bool {
     setup_busy(id) || setup_busy(recomp)
 }
 
+const SETTING_UP: &str = "Wait until the game finishes installing or setting up, then try again.";
 const MODS_BUSY: &str = "Wait until the mod finishes going in or coming out, then try again.";
 
 /// A mod is going in or coming out for the game or, given a recomp's id, for any of its games.
@@ -20040,6 +20045,38 @@ mod tests {
         assert_eq!(mods_blocked(&st, "mods-wait-start"), Some("Close the game first."));
         drop(starting);
         assert_eq!(mods_blocked(&st, "mods-wait-start"), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// What Play says while `setup` (a game's id, or one of its games') is being set up.
+    fn start_during_setup(st: &App, id: &str, setup: &str) -> Res<Option<Starting>> {
+        INPUT_WORKERS.lock().unwrap().push(setup.into());
+        let start = mark_starting(st, id);
+        INPUT_WORKERS.lock().unwrap().retain(|x| x != setup);
+        start
+    }
+
+    #[test]
+    fn play_waits_while_the_game_is_being_set_up() {
+        let (d, st) = one_game_named("play-setup-busy");
+        let Err(Error::Msg(why)) = start_during_setup(&st, "play-setup-busy", "play-setup-busy") else { panic!("Play wasn't refused") };
+        assert_eq!(why, SETTING_UP);
+        // Nothing is left behind: once the setup is over, it starts.
+        assert!(mark_starting(&st, "play-setup-busy").unwrap().is_some());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn play_waits_while_one_of_the_recomps_games_is_being_set_up() {
+        let (d, st) = one_game_named("play-setup-pack");
+        assert!(start_during_setup(&st, "play-setup-pack", "play-setup-pack--one").is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn play_starts_while_another_game_is_being_set_up() {
+        let (d, st) = one_game_named("play-setup-other");
+        assert!(start_during_setup(&st, "play-setup-other", "play-setup-others").unwrap().is_some());
         let _ = std::fs::remove_dir_all(&d);
     }
 
