@@ -2866,6 +2866,7 @@
       ...(pinned && TV.view === 'home' && homePinned() && $(`.tv-dk[data-dock="${CSS.escape(id)}"]`, stage()) ? [{ label: t('Move'), sub: t('Change where it sits on Home'), icon: 'move', run: () => startSort(id) }] : []),
       ...(canCollect(id) ? [{ label: t('Collections'), sub: collectionsOf(id).join(', '), icon: 'books', run: () => gameColls(id) }] : []),
       ...(TV.view === 'game' && onPage && verGroup(a) ? [{ label: tn(verGroup(a).list.length, '1 version', '{n} versions'), sub: t('Pick which one this page is for'), icon: 'layers', run: () => pickVersion(id) }] : []),
+      ...(a.repo && !a.local && !(g && g.local) ? [{ label: t('Read the README'), icon: 'page', run: () => { closeSheet(); setTimeout(() => readmeTV(id), 250); } }] : []),
       ...(byId(id) && !byId(id).custom ? [window.isHidden(id) ? { label: t('Show in Catalog'), sub: t('It shows in the Catalog and on Home again'), icon: 'search', run: async () => { closeSheet(); await window.unhideGame(id); draw(true); } } : { label: t('Hide from Catalog'), sub: t('It won\'t show in the Catalog or on Home'), icon: 'stop', run: async () => { closeSheet(); await window.hideGame(id); draw(true); } }] : []),
       ...(g && g._sub ? [{ label: libHidden().includes(id) ? t('Show in Library') : t('Hide from Library'), icon: 'stop', run: async () => { closeSheet(); TV.focusKey = libBeside(id); await toggleInLibrary(id); draw(true); } }] : []),
       ...(g ? [
@@ -2895,6 +2896,15 @@
     const st = S.running.has(id) ? t('Playing now') : g ? timeLine(g) : a.game ? tf('Based on {game}', { game: a.game }) : '';
     const head = `<div class="tv-sh-head">${a.cover ? `<img src="${esc(media(thumbOf(a.cover, 400)))}" alt="">` : ''}<div><b>${esc(a.name)}</b>${st ? `<span>${esc(st)}</span>` : ''}</div></div>`;
     return { title: a.name, items, head };
+  }
+  // The recomp's README, as on the desktop's game page. In a dialog, like What's New: up and down
+  // scroll its text (dialogReads).
+  async function readmeTV(id) {
+    const a = libAppOf(id);
+    const m = modal(`<div class="whatsnew tv-readme"><h2>${esc(a.name)}</h2><div class="md">${esc(t('Loading…'))}</div>
+      <div class="acts"><button type="button" class="btn main" data-x="no">${esc(t('Close'))}</button></div></div>`, () => {}, t('README'));
+    const text = await invoke('repo_readme', { repo: a.repo }).catch(() => null);
+    $('.md', m).innerHTML = text ? md(text) : esc(t('This project has no README to show.'));
   }
   // Report Wrong Game Info with the controller: what's wrong as a sheet, then a note to type if the
   // player wants one. The same report as the desktop form (beta.js sendWrongInfo).

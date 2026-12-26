@@ -428,6 +428,10 @@ body.tv-on .modal:has(.whatsnew){width:min(1040px,88vw)}
 body.tv-on .whatsnew{max-width:none}
 body.tv-on .whatsnew h2{margin:0;font-size:28px}
 body.tv-on .whatsnew .md{max-height:62vh;margin:14px 0 20px;padding:2px 12px 2px 0;font-size:19px}
+body.tv-on .whatsnew .md :is(ul,ol){padding-inline-start:2.1em}
+body.tv-on .tv-readme .md :is(h1,h2,h3,h4){font-size:24px;margin:0 0 8px}
+body.tv-on .tv-readme .md *+:is(h1,h2,h3,h4){margin-top:22px}
+body.tv-on .tv-readme .md code{font-size:17px}
 /* a game's own settings */
 .tv-item.off{opacity:.45}
 .tv-cycle{display:flex;align-items:center;gap:10px;flex:none;padding:6px 8px;border-radius:999px;background:rgba(var(--tvrgb),.5);color:var(--tvmuted,#a7b3c4)}
