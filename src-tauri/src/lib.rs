@@ -2289,9 +2289,7 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
         if use_there != Some(true) {
             return Err(Error::Msg(format!("SAME_THERE|{}", dest.display())));
         }
-        let mut out = g.clone();
-        out.path = dest;
-        out.args = launch_options::rebase(&out.args, &g.path, &out.path); // a place inside its folder goes with it
+        let out = in_new_folder(&g, dest);
         move_backups(&st.dir, &g, &out);
         st.lib.lock().unwrap().installed.insert(id.clone(), out.clone());
         st.save();
@@ -2316,14 +2314,29 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
         e => e,
     })?;
     // Its backups go with it (its {data}, caches and all, is inside its folder and went too).
-    let mut out = g.clone();
-    out.path = dest;
-    out.args = launch_options::rebase(&out.args, &g.path, &out.path); // a place inside its folder goes with it
+    let out = in_new_folder(&g, dest);
     move_backups(&st.dir, &g, &out);
     st.lib.lock().unwrap().installed.insert(id.clone(), out.clone());
     st.save();
     let _ = app.emit("move", json!({"id": id, "done": 1, "total": 1, "finished": true}));
     Ok(out)
+}
+
+/// A game as the Library keeps it once its folder is `dest`. Places inside that folder go with it: in
+/// its launch options, and the files picked for Easy Setup (its own dump there, a disc unpacked there).
+fn in_new_folder(g: &Installed, dest: PathBuf) -> Installed {
+    let mut out = g.clone();
+    out.args = launch_options::rebase(&out.args, &g.path, &dest);
+    let (was, now) = (g.path.to_string_lossy().into_owned(), dest.to_string_lossy().into_owned());
+    for file in out.setup_inputs.values_mut().chain(out.unpacked_from.values_mut()) {
+        let moved = in_moved_folder(&file.to_string_lossy(), &was, &now).map(PathBuf::from);
+        // A copy the player made themselves can lack the file: then it's still in the old folder.
+        if let Some(moved) = moved.filter(|m| m.exists()) {
+            *file = moved;
+        }
+    }
+    out.path = dest;
+    out
 }
 
 /// Holds a game in `App::moving` while `move_game` runs. Dropped on every way out of it, an error
@@ -13192,7 +13205,7 @@ fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Installed> {
                 return Err(Error::Msg(format!("That folder doesn't have {}. Pick the folder {} is in.", exe.display(), g.name)));
             }
         }
-        g.path = to;
+        *g = in_new_folder(g, to);
         g.clone()
     };
     st.save();
@@ -18616,6 +18629,31 @@ mod tests {
         assert_eq!(mods_blocked(&st, "mods-wait-start"), Some("Close the game first."));
         drop(starting);
         assert_eq!(mods_blocked(&st, "mods-wait-start"), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn files_picked_inside_the_games_folder_go_with_it_when_it_moves() {
+        let d = std::env::temp_dir().join(format!("rl-moved-picks-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (old, new) = (d.join("old/g"), d.join("new/g"));
+        // The disc's files were unpacked in the game's folder, its keys stay elsewhere, and an update
+        // in the old folder isn't in the new one (a copy the player made without it).
+        std::fs::create_dir_all(new.join("game-files")).unwrap();
+        std::fs::write(new.join("disc.iso"), b"disc").unwrap();
+        let picks = [("game", old.join("game-files")), ("key", d.join("keys.bin")), ("update", old.join("update.bin"))];
+        let g = Installed {
+            path: old.clone(),
+            setup_inputs: picks.clone().map(|(id, file)| (id.to_string(), file)).into(),
+            unpacked_from: [("game".to_string(), old.join("disc.iso"))].into(),
+            ..Default::default()
+        };
+        let moved = in_new_folder(&g, new.clone());
+        assert_eq!(moved.path, new);
+        assert_eq!(moved.setup_inputs["game"], new.join("game-files"));
+        assert_eq!(moved.unpacked_from["game"], new.join("disc.iso"));
+        assert_eq!(moved.setup_inputs["key"], picks[1].1);
+        assert_eq!(moved.setup_inputs["update"], picks[2].1);
         let _ = std::fs::remove_dir_all(&d);
     }
 
