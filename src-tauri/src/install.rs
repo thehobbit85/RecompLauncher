@@ -331,7 +331,16 @@ pub async fn download(
         return Ok(kept);
     }
     let api = asset.url.as_deref().filter(|u| u.starts_with("https://api.github.com/"));
-    download_with_api(http, asset, dir, id, cancel, report, api).await
+    download_with_api(http, asset, dir, id, cancel, report, api_link(api, crate::update_download::github_asset_api(http, &asset.browser_download_url))).await
+}
+
+/// GitHub's API link to a file: the one its release info has, else what `ask` gets from GitHub. The
+/// release info the site passes on leaves it out.
+async fn api_link(known: Option<&str>, ask: impl std::future::Future<Output = Option<String>>) -> Option<String> {
+    match known {
+        Some(link) => Some(link.to_string()),
+        None => ask.await,
+    }
 }
 
 /// The same file still in `dir` from an earlier install (Keep downloaded files, or one that
@@ -369,6 +378,7 @@ async fn connect_failure(name: &str, src: &str, e: reqwest::Error) -> Error {
     e.into()
 }
 
+/// `look_up` is GitHub's API link to the same file, asked for only when the download keeps failing.
 async fn download_with_api(
     http: &reqwest::Client,
     asset: &Asset,
@@ -376,7 +386,7 @@ async fn download_with_api(
     id: &str,
     cancel: Arc<AtomicBool>,
     report: &(dyn Fn(Progress) + Send + Sync),
-    api: Option<&str>,
+    look_up: impl std::future::Future<Output = Option<String>>,
 ) -> Result<Downloaded, Error> {
     fs::create_dir_all(dir)?;
     let safe = saved_name(&asset.name);
@@ -421,6 +431,8 @@ async fn download_with_api(
     let mut src = asset.browser_download_url.clone();
     let mut by_api = false;
     let mut api_tried = false;
+    tokio::pin!(look_up);
+    let api: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     // When the site says the file was uploaded: a kept download carries that date, not today's.
     let mut uploaded: Option<std::time::SystemTime> = None;
     // The same alternate route helps when the edge drops a connection or never answers. It is
@@ -429,9 +441,9 @@ async fn download_with_api(
         if tries < 3 || api_tried {
             return false;
         }
-        let Some(api) = api else { return false };
+        let Some(api) = api.get() else { return false };
         crate::trail::note(format!("{}: the download keeps failing; trying GitHub's API link", asset.name));
-        *src = api.to_string();
+        *src = api.clone();
         *by_api = true;
         api_tried = true;
         true
@@ -447,7 +459,16 @@ async fn download_with_api(
         }
         // The RecompLauncher backup (recomplauncher.com) is asked with its name hidden when the
         // network blocks it by name (ech.rs); every other server the usual way.
-        let send = crate::ech::send(req);
+        let send = async {
+            // The last try before the API link is needed. Not looked up sooner: GitHub answers a PC
+            // that isn't signed in only so many times an hour.
+            if tries == 3 {
+                if let Some(link) = look_up.as_mut().await {
+                    let _ = api.set(link);
+                }
+            }
+            crate::ech::send(req).await
+        };
         tokio::pin!(send);
         let started = Instant::now();
         let r = loop {
@@ -3749,6 +3770,11 @@ mod connection_fallback_tests {
         }
     }
 
+    /// The real one, with the API link known from the start.
+    async fn download_with_api(http: &reqwest::Client, asset: &Asset, dir: &Path, id: &str, cancel: Arc<AtomicBool>, report: &(dyn Fn(Progress) + Send + Sync), api: Option<&str>) -> Result<Downloaded, Error> {
+        super::download_with_api(http, asset, dir, id, cancel, report, async { api.map(str::to_string) }).await
+    }
+
     #[tokio::test]
     async fn interrupted_bodies_resume_through_the_api_with_the_same_hash() {
         let dir = TempDir::new();
@@ -3861,5 +3887,34 @@ mod connection_fallback_tests {
     #[test]
     fn a_date_that_isnt_one_is_left_alone() {
         assert_eq!(uploaded_at("yesterday"), None);
+    }
+
+    /// A download from `site`, whose release info has no API link: GitHub says it's `api`. The file,
+    /// and whether GitHub was asked.
+    async fn download_looking_up(site: String, api: String) -> (Vec<u8>, bool) {
+        let dir = TempDir::new();
+        let asked = AtomicBool::new(false);
+        let ask = async {
+            asked.store(true, Ordering::Relaxed);
+            Some(api)
+        };
+        let result = super::download_with_api(&reqwest::Client::new(), &asset(site), &dir.0, "look-up-test", Arc::new(AtomicBool::new(false)), &|_| {}, api_link(None, ask)).await;
+        let got = result.unwrap_or_else(|e| panic!("the download should finish: {e}"));
+        (fs::read(&got.file).unwrap(), asked.load(Ordering::Relaxed))
+    }
+
+    #[tokio::test]
+    async fn an_api_link_the_release_info_lacks_is_looked_up_when_the_download_keeps_failing() {
+        let broken = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nab";
+        let (site, _primary) = download_site(vec![broken; 3]);
+        let (api, _server) = download_site(vec![COMPLETE]);
+        assert_eq!(download_looking_up(site, api).await, (b"abcdef".to_vec(), true));
+    }
+
+    #[tokio::test]
+    async fn a_download_that_works_the_second_time_asks_github_for_no_api_link() {
+        let broken = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nab";
+        let (site, _primary) = download_site(vec![broken, COMPLETE]);
+        assert_eq!(download_looking_up(site, String::new()).await, (b"abcdef".to_vec(), false));
     }
 }

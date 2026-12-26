@@ -16,8 +16,8 @@ pub struct Asset {
     #[serde(default)]
     pub digest: Option<String>,
     pub browser_download_url: String,
-    /// GitHub's API address for the same file (the release info has it): a second way to download
-    /// it when github.com's own download link keeps failing.
+    /// GitHub's API address for the same file: a second way to download it when github.com's own
+    /// download link keeps failing. GitHub's release info has it, the site's copy leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }
