@@ -179,13 +179,12 @@ body.cpu-draw .tv-lpane{backdrop-filter:none}
 .tv-pbar{position:absolute;left:12px;right:12px;bottom:12px;height:6px;border-radius:6px;background:rgba(var(--tvrgb),.6);overflow:hidden}
 .tv-pbar i{display:block;height:100%;background:#34F2E8}
 
-/* long names glide across when focused */
-.tv-stage .long{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
-.tv-stage .f .long .glide,.tv-hero .long .glide{transform:translateX(var(--shift,0))}
-.tv-stage .f .long{-webkit-mask-image:none;mask-image:none}
-/* On their own lines: a web engine that doesn't know :has() skips only these, not the two above. */
-.tv-cell:has(.f) .long .glide{transform:translateX(var(--shift,0))}
-.tv-cell:has(.f) .long{-webkit-mask-image:none;mask-image:none}
+/* Long names glide across when focused (.glide in app.css). The big name at the top does it by itself
+   as it comes in, so without animations that one stays at its beginning. */
+.tv-hero .glide{animation:var(--slide)}
+.tv-stage .f .glide{transform:translateX(var(--shift));-webkit-mask-position:var(--end);mask-position:var(--end);animation:var(--slide)}
+/* On its own line: a web engine that doesn't know :has() skips only this, not the one above. */
+.tv-cell:has(.f) .glide{transform:translateX(var(--shift));-webkit-mask-position:var(--end);mask-position:var(--end);animation:var(--slide)}
 
 /* grid pages */
 .tv-head{margin:0 0 22px}

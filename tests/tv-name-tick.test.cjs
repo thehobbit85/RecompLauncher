@@ -47,7 +47,7 @@ function nameEl(html, width) {
 }
 function fitter() {
   const c = vm.createContext({ getComputedStyle: () => ({ fontSize: '20px' }) });
-  vm.runInContext(line(app, 'const esc =') + line(app, 'const shortName =') + line(tv, 'const nameText =') + line(tv, 'const nameHtml =') + fn('fitReset') + fn('fitName'), c);
+  vm.runInContext(line(app, 'const esc =') + line(app, 'const shortName =') + line(app, 'const tooLong =') + line(tv, 'const nameText =') + line(tv, 'const nameHtml =') + fn('fitReset') + fn('fitName'), c);
   return c;
 }
 const shown = (el) => (el.nodes[0].nodeType === 3 ? el.nodes[0].data : el.nodes[0].text);

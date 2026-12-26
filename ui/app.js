@@ -854,22 +854,19 @@ function md(src, githubMentions = false, opts = {}) {
   return out.join('');
 }
 
-// Titles never wrap or get cut off: a long one gets smaller, then its short form ("Banjo" for
-// "Banjo: Recompiled"), then smaller still; past that its end fades and the line glides across on hover.
+// Titles never wrap, and all have one size (docs/design/brand-rules.md): a long one gets its short form
+// ("Banjo" for "Banjo: Recompiled"); past that its end fades and the line glides across on hover.
 const shortName = (n) => String(n).replace(/[\s:-]+(recompiled|recompilation|recomp|pc port|port|decomp(ilation)?|for pc|pc)$/i, '').trim();
+// WebKit rounds, so for a text that fits it can say one pixel more than the line has.
+const tooLong = (el) => el.scrollWidth > el.clientWidth + 1.5;
 function fitOne(el) {
   if (el.dataset.full) el.textContent = el.dataset.full;
-  el.style.fontSize = '';
   el.classList.remove('long');
   const w = el.clientWidth;
   if (!w) return;
-  const base = parseFloat(getComputedStyle(el).fontSize);
-  const shrink = (floor) => { let size = parseFloat(el.style.fontSize) || base; while (el.scrollWidth > w + 0.5 && size > floor) { size -= 0.5; el.style.fontSize = size + 'px'; } };
-  shrink(13);
-  if (el.scrollWidth > w + 0.5 && el.dataset.short) { el.textContent = el.dataset.short; el.style.fontSize = ''; shrink(13); }
-  shrink(11.5);
-  const over = el.scrollWidth - w;
-  if (over > 0.5) {
+  if (tooLong(el) && el.dataset.short) el.textContent = el.dataset.short;
+  if (tooLong(el)) {
+    const over = el.scrollWidth - w;
     const txt = el.textContent;
     el.classList.add('long');
     el.innerHTML = `<span class="glide">${esc(txt)}</span>`;
@@ -882,10 +879,9 @@ function fitOne(el) {
 function fitBatch(els) {
   for (const el of els) {
     if (el.dataset.full && el.textContent !== el.dataset.full) el.textContent = el.dataset.full;
-    if (el.style.fontSize) el.style.fontSize = '';
     if (el.classList.contains('long')) el.classList.remove('long');
   }
-  const over = els.filter((el) => { const w = el.clientWidth; return w && el.scrollWidth > w + 0.5; });
+  const over = els.filter((el) => el.clientWidth && tooLong(el));
   for (const el of over) fitOne(el);
 }
 // A big list's tiles off screen aren't drawn until they come near (content-visibility), and
@@ -918,7 +914,7 @@ function fitTitles(root = document) {
   for (const el of $$('.stats b', root)) {
     el.style.fontSize = '';
     let size = parseFloat(getComputedStyle(el).fontSize);
-    while (el.clientWidth && el.scrollWidth > el.clientWidth + 0.5 && size > 12) { size -= 0.5; el.style.fontSize = size + 'px'; }
+    while (el.clientWidth && tooLong(el) && size > 12) { size -= 0.5; el.style.fontSize = size + 'px'; }
   }
 }
 
