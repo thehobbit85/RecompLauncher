@@ -1470,7 +1470,7 @@ const BUILD_TOOLS: [&str; 67] = [
 /// Folders a release keeps its tools, or leftovers from building, in.
 /// "Tools" in other languages too: ferramentas (Portuguese), herramientas (Spanish), outils
 /// (French), werkzeuge (German), strumenti (Italian), narzedzia (Polish), gereedschap (Dutch).
-pub const TOOL_DIRS: [&str; 32] = ["scripts", "compiler", "compilers", "deps", "dependencies", "tools", "tool", "temp", "tmp", "sdk", "redist", "_commonredist", "shaders", "llvm", "llvm-mingw", "toolchain", "toolchains", "busybox", "mingw32", "mingw64", "msys64", "msys2", "cmake", "w64devkit", "ferramentas", "herramientas", "outils", "werkzeuge", "strumenti", "narzedzia", "narzędzia", "gereedschap"];
+pub const TOOL_DIRS: [&str; 33] = ["scripts", "compiler", "compilers", "deps", "dependencies", "tools", "tool", "temp", "tmp", "sdk", "redist", "_commonredist", "shaders", "llvm", "llvm-mingw", "toolchain", "toolchains", "busybox", "mingw32", "mingw64", "msys64", "msys2", "cmake", "w64devkit", "ferramentas", "herramientas", "outils", "werkzeuge", "strumenti", "narzedzia", "narzędzia", "gereedschap", "third_party"];
 
 /// Whether a program (relative to the game's folder) is one of the game's tools rather than the
 /// game: by its name, or the folder it's in. A word that's in the game's own names doesn't count.
@@ -3056,6 +3056,16 @@ mod tests {
         put(&d.join("bin/Engine.exe"), 30_000_000);
         put(&d.join("tools/Packer.exe"), 40_000_000);
         assert_eq!(find_game_exe(&d, "windows", &["Night Harbor"]), Some(PathBuf::from("bin/Engine.exe")));
+    }
+
+    // #1646: the shader tools it brings along were offered as the game.
+    #[test]
+    fn a_program_beside_only_third_party_tools_is_picked() {
+        let d = tmp("unclear-third-party");
+        put(&d.join("launcher/out/launcher.exe"), 10_000_000);
+        put(&d.join("third_party/spirv/bin/glslangValidator.exe"), 20_000_000);
+        put(&d.join("third_party/spirv/bin/spirv-cross.exe"), 5_000_000);
+        assert_eq!(find_game_exe(&d, "windows", &["Night Harbor"]), Some(PathBuf::from("launcher/out/launcher.exe")));
     }
 
     #[test]
