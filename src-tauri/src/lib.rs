@@ -5051,10 +5051,10 @@ fn start_game_with_monitor_context(
         ingame::notify(app, "Quick menu", "Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play.");
     }
     // Discord: what's being played. Said with the status off too, so turning it on during play
-    // doesn't put the launcher's line over the game's own.
+    // shows the game, and not the launcher's line over it or over the game's own.
     if shows_own_discord(&st, &id, &g, &exe) {
         discord::send(discord::Msg::OwnPresence);
-    } else if g_discord(&st) {
+    } else {
         let (app_id, game, cover) = discord_info(&st, &id);
         // One game of several: that game, by name.
         let (game, cover) = match &pick {
@@ -5062,9 +5062,6 @@ fn start_game_with_monitor_context(
             None => (game, cover),
         };
         discord::send(discord::Msg::Playing { app_id, game, recomp: g.name.clone(), cover, start: started });
-    } else {
-        // An earlier game that shows its own status doesn't decide for this one.
-        discord::send(discord::Msg::Clear);
     }
     // The folder its programs run from, for a game that hands off to another program and closes.
     let handoff_dir = if exe.starts_with(&g.path) { g.path.clone() } else { exe.parent().map(Path::to_path_buf).unwrap_or_else(|| g.path.clone()) };

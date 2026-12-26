@@ -141,7 +141,8 @@ struct Status {
     game: Option<Game>,
     /// A game that shows its own status is running (`handles_discord_presence`).
     shows_itself: bool,
-    /// The launcher open with the status on: what shows when no game runs.
+    /// The launcher open with the status on: what shows when no game runs. None while it's turned
+    /// off: nothing shows then, a game neither.
     idle: Option<(String, u64)>,
     /// The window starts hidden (it shows once its page is drawn, or never when a shortcut only
     /// starts a game), so the launcher's line waits for it.
@@ -176,8 +177,9 @@ impl Status {
                 true
             }
             Msg::Idle(on) => {
+                let switched = on.is_some() != self.idle.is_some();
                 self.idle = on;
-                self.game.is_none()
+                switched || self.game.is_none()
             }
             Msg::Shown(now) => {
                 let changed = now != self.visible;
@@ -189,6 +191,7 @@ impl Status {
 
     /// What Discord shows now, and the application it shows it as. None: nothing.
     fn showing(&self) -> Option<(&str, Show<'_>)> {
+        let (app_id, start) = self.idle.as_ref()?;
         if let Some(g) = &self.game {
             return Some((&g.app_id, Show::Game { game: &g.game, recomp: &g.recomp, cover: &g.cover, start: g.start, line: &g.line }));
         }
@@ -197,7 +200,6 @@ impl Status {
         if self.shows_itself || !self.visible {
             return None;
         }
-        let (app_id, start) = self.idle.as_ref()?;
         Some((app_id, Show::Launcher { start: *start }))
     }
 }
@@ -268,7 +270,7 @@ mod tests {
 
     #[test]
     fn a_games_line_shows_until_another_game_starts() {
-        let mut s = after(vec![playing("A"), Msg::State("Level 2".into())]);
+        let mut s = after(vec![on(), playing("A"), Msg::State("Level 2".into())]);
         assert_eq!(s.showing(), game("A", "Level 2"));
         s.take(playing("B"));
         assert_eq!(s.showing(), game("B", ""));
@@ -305,13 +307,30 @@ mod tests {
 
     #[test]
     fn the_game_started_last_decides() {
-        assert_eq!(after(vec![playing("A"), Msg::OwnPresence]).showing(), None);
-        assert_eq!(after(vec![Msg::OwnPresence, playing("A")]).showing(), game("A", ""));
+        assert_eq!(after(vec![on(), playing("A"), Msg::OwnPresence]).showing(), None);
+        assert_eq!(after(vec![on(), Msg::OwnPresence, playing("A")]).showing(), game("A", ""));
+    }
+
+    #[test]
+    fn a_games_status_goes_when_its_turned_off_during_play() {
+        let mut s = after(vec![on(), Msg::Shown(true), playing("A")]);
+        assert!(s.take(Msg::Idle(None)));
+        assert_eq!(s.showing(), None);
+    }
+
+    #[test]
+    fn a_games_status_comes_back_when_its_turned_on_again() {
+        let mut s = after(vec![on(), Msg::Shown(true), playing("A"), Msg::Idle(None)]);
+        assert!(s.take(on()));
+        assert_eq!(s.showing(), game("A", ""));
     }
 
     #[test]
     fn a_game_started_with_the_status_off_ends_an_earlier_games_own() {
-        assert_eq!(after(vec![Msg::Shown(true), Msg::OwnPresence, Msg::Clear, on()]).showing(), LAUNCHER);
+        let mut s = after(vec![Msg::Shown(true), Msg::OwnPresence, playing("A")]);
+        assert_eq!(s.showing(), None);
+        s.take(on());
+        assert_eq!(s.showing(), game("A", ""));
     }
 
     #[test]
