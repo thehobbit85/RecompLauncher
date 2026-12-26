@@ -104,7 +104,6 @@
  "Adding it to Steam…": "Adicionando ao Steam…",
  "Adding…": "Adicionando…",
  "Adventure": "Aventura",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "Após cada sessão, o launcher mantém uma cópia dos dados salvos de cada jogo, as dez mais recentes. Elas ficam na aba Dados salvos de cada jogo.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "Depois de cada sessão, o launcher mantém uma cópia dos dados salvos de cada jogo. Escolha um jogo para voltar a uma mais antiga.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "Depois de cada sessão, o launcher guarda uma cópia. Volte para uma mais antiga com A.",
  "All": "Todos",
@@ -1345,7 +1344,6 @@
  "The name under each cover, or just the covers": "O nome embaixo de cada capa, ou só as capas",
  "The new version didn't download right (its checksum doesn't match). Try again.": "A nova versão não foi baixada corretamente (a soma de verificação não corresponde). Tente de novo.",
  "The newest five copies of each game's saves": "As cinco cópias mais recentes dos dados salvos de cada jogo",
- "The newest ten of each game": "As dez mais recentes de cada jogo",
  "The notes for this version are on recomplauncher.com.": "As notas desta versão estão no recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Os outros ficam como cópia na aba Dados salvos, então nada se perde.",
  "The page you see when the launcher opens.": "A página que você vê quando o launcher abre.",
@@ -4272,5 +4270,9 @@
  "Edit Collection": "Editar coleção",
  "Deleting it leaves its games in your Library.": "Se você a excluir, os jogos dela continuam na sua biblioteca.",
  "Collection: {name}": "Coleção: {name}",
- "Right-click to rename or delete it": "Clique com o botão direito para renomear ou excluir"
+ "Right-click to rename or delete it": "Clique com o botão direito para renomear ou excluir",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Após cada sessão, o launcher mantém uma cópia dos dados salvos de cada jogo, as {count} mais recentes. Elas ficam na aba Dados salvos de cada jogo.",
+ "The newest {count} of each game": "As {count} mais recentes de cada jogo",
+ "Save Copies to Keep": "Cópias dos dados salvos a manter",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Quantas das cópias mais recentes dos dados salvos de cada jogo ficam neste PC. Se você diminuir o número, as mais antigas serão excluídas quando a próxima cópia for feita."
 }

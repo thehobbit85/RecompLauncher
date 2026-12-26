@@ -107,7 +107,6 @@
  "Adding it to Steam…": "Добавление в Steam…",
  "Adding…": "Добавление…",
  "Adventure": "Приключения",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "После каждого сеанса лаунчер хранит копии сохранений каждой игры — десять последних. Они на вкладке «Сохранения» каждой игры.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "После каждой сессии лаунчер хранит копию сохранений каждой игры. Выберите игру, чтобы вернуть более старое.",
  "After every session the launcher keeps a copy. Put an older one back with A.": "После каждой сессии лаунчер сохраняет копию. Вернуть более старую можно кнопкой A.",
  "All": "Все",
@@ -1348,7 +1347,6 @@
  "The name under each cover, or just the covers": "Название под каждой обложкой или только обложки",
  "The new version didn't download right (its checksum doesn't match). Try again.": "Новая версия загрузилась с ошибкой (контрольная сумма не совпадает). Повторите попытку.",
  "The newest five copies of each game's saves": "Пять последних копий сохранений каждой игры",
- "The newest ten of each game": "Десять последних для каждой игры",
  "The notes for this version are on recomplauncher.com.": "Список изменений этой версии есть на recomplauncher.com.",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "Другое хранится как копия на вкладке «Сохранения», так что ничего не потеряется.",
  "The page you see when the launcher opens.": "Страница, которую вы видите при запуске лаунчера.",
@@ -4292,5 +4290,9 @@
  "Edit Collection": "Изменить коллекцию",
  "Deleting it leaves its games in your Library.": "Если её удалить, игры из неё останутся в вашей библиотеке.",
  "Collection: {name}": "Коллекция: {name}",
- "Right-click to rename or delete it": "Щёлкните правой кнопкой, чтобы переименовать или удалить"
+ "Right-click to rename or delete it": "Щёлкните правой кнопкой, чтобы переименовать или удалить",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "После каждого сеанса лаунчер хранит копии сохранений каждой игры — {count} последних. Они на вкладке «Сохранения» каждой игры.",
+ "The newest {count} of each game": "{count} последних для каждой игры",
+ "Save Copies to Keep": "Сколько копий сохранений хранить",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Сколько последних копий сохранений каждой игры остаётся на этом компьютере. Если уменьшить число, самые старые удалятся при создании следующей копии."
 }

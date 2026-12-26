@@ -107,7 +107,6 @@
  "Adding it to Steam…": "Steam に追加しています…",
  "Adding…": "追加しています…",
  "Adventure": "アドベンチャー",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "セッションのたびに、ランチャーが各ゲームのセーブデータのコピーを新しいほうから 10 個残します。各ゲームの「セーブデータ」タブにあります。",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to put an older one back.": "プレイのたびに、各ゲームのセーブデータのコピーを保管します。ゲームを選ぶと前のセーブに戻せます。",
  "After every session the launcher keeps a copy. Put an older one back with A.": "プレイするたびにランチャーがコピーを残します。A で古いものに戻せます。",
  "All": "すべて",
@@ -1348,7 +1347,6 @@
  "The name under each cover, or just the covers": "各カバーの下に名前を表示するか、カバーだけにするか",
  "The new version didn't download right (its checksum doesn't match). Try again.": "新しいバージョンが正しくダウンロードされませんでした（チェックサムが一致しません）。もう一度お試しください。",
  "The newest five copies of each game's saves": "各ゲームのセーブデータの最新 5 件のコピー",
- "The newest ten of each game": "各ゲームの最新10件",
  "The notes for this version are on recomplauncher.com.": "このバージョンのノートは recomplauncher.com にあります。",
  "The other one is kept as a copy on its Saves tab, so nothing is lost.": "もう一方は「セーブデータ」タブにコピーとして残るので、何も失われません。",
  "The page you see when the launcher opens.": "ランチャーを開いたときに表示するページ。",
@@ -4292,5 +4290,9 @@
  "Edit Collection": "コレクションを編集",
  "Deleting it leaves its games in your Library.": "削除しても、中のゲームはライブラリに残ります。",
  "Collection: {name}": "コレクション: {name}",
- "Right-click to rename or delete it": "右クリックで名前の変更や削除ができます"
+ "Right-click to rename or delete it": "右クリックで名前の変更や削除ができます",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "セッションのたびに、ランチャーが各ゲームのセーブデータのコピーを新しいほうから {count} 個残します。各ゲームの「セーブデータ」タブにあります。",
+ "The newest {count} of each game": "各ゲームの最新{count}件",
+ "Save Copies to Keep": "残すセーブデータのコピー数",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "各ゲームのセーブデータの新しいコピーをこの PC に何個残すか。減らすと、次にコピーを作るときに古いものから削除されます。"
 }

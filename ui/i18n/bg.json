@@ -212,7 +212,6 @@
  "Address (hex)": "Адрес (шестн.)",
  "Adds recomps and other games on this phone to your Library": "Добавя рекомпилации и други игри от този телефон в библиотеката ти",
  "Adventure": "Приключенски",
- "After every session the launcher keeps a copy of each game's saves, the newest ten. They're on each game's Saves tab.": "След всяка сесия стартерът прави копие на записите на играта. Последните десет копия са в раздела „Записи“ на съответната игра.",
  "After every session the launcher keeps a copy of each game's saves. Pick a game to restore an older one.": "След всяка сесия стартерът прави копие на записите на играта. Избери игра, за да възстановиш по-старо копие.",
  "After every session the launcher keeps a copy. Restore an older one any time.": "След всяка сесия стартерът запазва копие. Възстанови по-старо копие по всяко време.",
  "After every session the launcher keeps a copy. Restore an older one with A.": "След всяка сесия стартерът запазва копие. Натисни A, за да възстановиш по-старо.",
@@ -3003,7 +3002,6 @@
  "The newer save was copied.": "По-новият запис е копиран.",
  "The newest cloud save stays: the next PC you play on brings it in.": "Най-новият запис остава в облака и ще се изтегли на следващия компютър, на който играеш.",
  "The newest five copies of each game's saves": "Последните пет копия на записите за всяка игра",
- "The newest ten of each game": "Последните десет за всяка игра",
  "The newest version of each recomp in the Catalog, and the version you have installed in the Library.": "Най-новата версия на всяка рекомпилация в каталога и инсталираната версия в библиотеката.",
  "The newest {n} are here. The rest are on recomplauncher.com.": "Тук са най-новите {n}. Останалите са на recomplauncher.com.",
  "The notes for this version are on recomplauncher.com.": "Бележките за тази версия са на recomplauncher.com.",
@@ -4032,5 +4030,9 @@
  "Edit Collection": "Редактиране на колекцията",
  "Deleting it leaves its games in your Library.": "Ако я изтриеш, игрите ѝ остават в библиотеката ти.",
  "Collection: {name}": "Колекция: {name}",
- "Right-click to rename or delete it": "Щракни с десен бутон, за да я преименуваш или изтриеш"
+ "Right-click to rename or delete it": "Щракни с десен бутон, за да я преименуваш или изтриеш",
+ "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "След всяка сесия стартерът прави копие на записите на играта. Последните {count} копия са в раздела „Записи“ на съответната игра.",
+ "The newest {count} of each game": "Последните {count} за всяка игра",
+ "Save Copies to Keep": "Колко копия на записите да се пазят",
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Колко от най-новите копия на записите за всяка игра остават на този компютър. Ако намалиш броя, най-старите се изтриват при следващото копие."
 }

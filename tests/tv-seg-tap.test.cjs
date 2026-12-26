@@ -12,6 +12,7 @@ const vm = require('node:vm');
 
 const app = fs.readFileSync(path.join(__dirname, '../ui/app.js'), 'utf8');
 const tv = fs.readFileSync(path.join(__dirname, '../ui/tv.js'), 'utf8');
+const account = fs.readFileSync(path.join(__dirname, '../ui/account.js'), 'utf8');
 const fn = (src, name, indent = '') => src.match(new RegExp(`^${indent}(?:async )?function ${name}\\([^]*?^${indent}}`, 'm'))[0];
 const line = (src, start) => src.split('\n').find((l) => l.trimStart().startsWith(start)) + '\n';
 // From a line's start to the end of the statement, for one that runs over several lines.
@@ -43,6 +44,7 @@ const ROWS = {
   glyphs: { vals: ['', 'xbox', 'ps', 'nintendo', 'steam'], set: (s, v) => { s.ui.tv_glyphs = v; }, get: (s) => s.ui.tv_glyphs || '' },
   clock: { vals: ['', '12', '24'], set: (s, v) => { s.ui.clock = v; }, get: (s) => s.ui.clock || '' },
   hidename: { vals: ['', 'always', 'never'], set: (s, v) => { s.hide_name = v; }, get: (s) => s.hide_name || '' },
+  savecopies: { vals: [10, 25, 50, 100], set: (s, v) => { s.ui.save_copies = v; }, get: (s) => s.ui.save_copies || 10 },
   saver: { vals: ['', '5', '10', '30'], set: (s, v) => { s.ui.tv_saver = v; }, get: (s) => s.ui.tv_saver || '' },
 };
 
@@ -93,8 +95,9 @@ function bigPicture() {
     root: { addEventListener: (type, f) => { if (type === 'click') onClick = f; } },
   });
   vm.runInContext(line(app, 'const HIDE_NAME =') + line(app, 'const HIDE_NAME_NOTE =') + line(app, 'const clockSample ='), c);
+  vm.runInContext(line(account, 'const SAVE_COPIES =') + line(account, 'const SAVE_COPIES_NOTE =') + line(account, 'const saveCopies =') + line(account, 'window.saveCopies ='), c);
   vm.runInContext(line(tv, 'const homePinned =') + line(tv, 'const bgMode =') + line(tv, 'const ownBg =') + line(tv, 'const bgModes =') + upTo(tv, 'const langName =', '\n  };') + upTo(tv, 'const FLOW_LAY =', '\n  };') + line(tv, 'const flowLayKey =') + line(tv, 'const flowMotion =') + line(tv, 'const flowDet ='), c);
-  vm.runInContext(['hideNameItem', 'clockRow', 'pageSettings', 'pageCustom', 'pickBackdrop', 'segStep', 'activate'].map((n) => fn(tv, n, '  ')).join('\n'), c);
+  vm.runInContext(['hideNameItem', 'saveCopiesItem', 'clockRow', 'pageSettings', 'pageCustom', 'pickBackdrop', 'segStep', 'activate'].map((n) => fn(tv, n, '  ')).join('\n'), c);
   vm.runInContext(clickHandler, c);
   assert.equal(typeof onClick, 'function');
   return {

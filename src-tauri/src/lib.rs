@@ -12994,6 +12994,7 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     ech::set_mode(&l.settings.hide_name);
     proton::use_picked(&l.settings.proton_pick);
     saves::use_chosen_device(&l.settings.ui);
+    saves::use_kept_copies(&l.settings.ui);
     let discord_now = l.settings.discord;
     let plugins_auto_now = l.settings.plugins_auto;
     st.save_held(&l)?;
@@ -14666,6 +14667,7 @@ pub fn run() {
             // window asks which plugins there are.
             plugins::restore_aside(&dir);
             saves::use_chosen_device(&lib.settings.ui);
+            saves::use_kept_copies(&lib.settings.ui);
             let play = play_arg(&std::env::args().collect::<Vec<_>>()).map(|id| lib.resolve_project_id(&id));
             app.manage(App {
                 dir,

@@ -161,7 +161,7 @@ function accountSection(group, row) {
   if (!a.signedIn) {
     return group(t('Account'), `<div class="acc-hero">${CLOUD_ICON}<div><b>${esc(t('Keep your saves safe'))}</b><span>${esc(t('With a RecompStore account, your saves go to the cloud after you play and are there on any PC. It\'s free, and the launcher works the same without one.'))}</span></div></div>
       <div class="acts grid2 acc-acts"><button type="button" class="btn" data-act="acc-create">${esc(t('Create an account'))}</button><button type="button" class="btn main" data-act="acc-signin">${esc(t('Sign in'))}</button></div>`)
-      + group(t('Save backups'), row(t('On this PC'), t('After every session the launcher keeps a copy of each game\'s saves, the newest ten. They\'re on each game\'s Saves tab.'), '') + deviceNameRow());
+      + group(t('Save backups'), row(t('On this PC'), tf('After every session the launcher keeps a copy of each game\'s saves, the newest {count}. They\'re on each game\'s Saves tab.', { count: saveCopies() }), '') + deviceNameRow());
   }
   const used = a.used || 0, quota = a.quota || 150 * 1024 * 1024, pct = Math.min(100, Math.round((used / quota) * 100));
   // Back Up Every Game says what it does now, like a game's own switch in its Manage tab.
@@ -854,6 +854,17 @@ function blocks(frac, n = 32) {
   const on = frac > 0 ? Math.max(1, Math.round(Math.min(1, frac) * n)) : 0;
   return `<div class="blocks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i${i < on ? ' class="on"' : ''}></i>`).join('')}</div>`;
 }
+// How many of each game's copies stay on this PC (saves.rs, copies_asked), on the Saves page and in
+// Big Picture's Settings. Ten is the least, so no choice here keeps fewer than before.
+const SAVE_COPIES = [10, 25, 50, 100];
+const SAVE_COPIES_NOTE = N_('How many of each game\'s newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.');
+const saveCopies = () => Math.max(SAVE_COPIES[0], Number((S.settings.ui || {}).save_copies) || 0);
+window.saveCopies = saveCopies;
+function saveCopiesRow() {
+  const label = t('Save Copies to Keep');
+  const pick = SAVE_COPIES.map((n) => `<button type="button" role="radio" aria-checked="${saveCopies() === n}" data-act="saves-copies" data-k="${n}">${n}</button>`).join('');
+  return `<div class="set-row"><div class="k"><b>${esc(label)}</b><span>${esc(t(SAVE_COPIES_NOTE))}</span></div><div class="seg" role="radiogroup" aria-label="${esc(label)}">${pick}</div></div>`;
+}
 // Where the copies are kept: beside each game in its library (the path shown is the library's
 // .backups folder), or a folder the player picked (another drive, a NAS, a folder Drive, OneDrive
 // or Dropbox keeps in sync).
@@ -861,7 +872,7 @@ function rootCard(o) {
   const mine = !!o.chosen;
   const note = mine && o.reachable === false ? t('Your folder can\'t be reached right now. Copies stay beside each game until it\'s back, then go to it.') : mine ? t('Copies of your saves go here.') : t('Copies of your saves are kept with each game, in its library\'s .backups folder. Pick a folder on another drive, a NAS, or one that Drive, OneDrive or Dropbox keeps in sync, and they go there instead.');
   return `<div class="card"><div class="set-row"><div class="k"><b>${esc(t('Backup Folder'))}</b><span><span class="path">${esc(mine ? o.chosen : (o.root || ''))}</span><br>${esc(note)}</span></div>
-    <span class="acts"><button type="button" class="btn sm" data-act="saves-root-open">${esc(t('Open the folder'))}</button><button type="button" class="btn sm" data-act="saves-root-pick">${esc(t('Change'))}</button>${mine ? `<button type="button" class="btn sm" data-act="saves-root-reset">${esc(t('Use the Usual Place'))}</button>` : ''}</span></div></div>`;
+    <span class="acts"><button type="button" class="btn sm" data-act="saves-root-open">${esc(t('Open the folder'))}</button><button type="button" class="btn sm" data-act="saves-root-pick">${esc(t('Change'))}</button>${mine ? `<button type="button" class="btn sm" data-act="saves-root-reset">${esc(t('Use the Usual Place'))}</button>` : ''}</span></div>${saveCopiesRow()}</div>`;
 }
 // A game in Saves with no copies yet. "Not played yet" only when it really hasn't been played: a game that
 // has been, but whose saves weren't found, says so, so it never reads as lost play time (as on the phone).
@@ -894,7 +905,7 @@ function pageSaves() {
   const used = acc.used || 0, quota = acc.quota || 150 * 1024 * 1024;
   const pcCard = `<div class="mc"><div class="mc-top"><span class="mc-ico">${CARD_ICON}</span><div><b>${esc(t('On this PC'))}</b><span>${esc(tn(withSaves.length, '1 game with saves', '{n} games with saves'))}</span></div><strong>${esc(fmtB(size) || '0 KB')}</strong></div>
       ${blocks(withSaves.length ? withSaves.length / Math.max(games.length, 1) : 0)}
-      <p>${esc(tn(copies, '1 copy kept', '{n} copies kept'))} · ${esc(t('The newest ten of each game'))}</p></div>`;
+      <p>${esc(tn(copies, '1 copy kept', '{n} copies kept'))} · ${esc(tf('The newest {count} of each game', { count: saveCopies() }))}</p></div>`;
   const cloudCard = acc.signedIn
     ? `<div class="mc cloud"><div class="mc-top"><span class="mc-ico">${CLOUD_ICON}</span><div><b>${esc(t('Cloud saves'))}</b><span>${esc(tn(cloudGames, '1 game backs up to your account', '{n} games back up to your account'))}</span></div><strong>${esc(fmtB(used) || '0 KB')}</strong></div>
       ${blocks(used / quota)}
@@ -1377,6 +1388,7 @@ window.accountAct = async (act, el) => {
       return loadSaves(id);
     }
     case 'saves-game': closeMenu(); S.nextTab = 'saves'; return go('game', id, el.querySelector('.slot-art'));
+    case 'saves-copies': return saveUi({ save_copies: Number(el.dataset.k) });
     case 'saves-root-open': return invoke('saves_open_root').catch(fail);
     case 'saves-root-pick': case 'saves-root-reset': {
       let path = null;

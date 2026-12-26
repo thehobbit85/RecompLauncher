@@ -819,8 +819,8 @@ A list isn't for keeping an old place after a move: see [Moving to `{data}`](#mo
 ### `saves`
 
 Where your game keeps its saves. The launcher copies them after every session (the newest ten stay
-on the player's PC), and players who sign in can send them to their account and pick up on another
-PC. List folders, single files, or files matching a `*` pattern:
+on the player's PC, or more if they ask for it), and players who sign in can send them to their
+account and pick up on another PC. List folders, single files, or files matching a `*` pattern:
 
 ```json
 "saves": ["{data}/saves", "{data}/settings.toml"]

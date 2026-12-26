@@ -7,24 +7,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { runInNewContext } = require('node:vm');
 const accountJs = fs.readFileSync(path.join(__dirname, '..', 'ui/account.js'), 'utf8');
+const appJs = fs.readFileSync(path.join(__dirname, '..', 'ui/app.js'), 'utf8');
 const appCss = fs.readFileSync(path.join(__dirname, '..', 'ui/app.css'), 'utf8');
 
 const line = (name) => accountJs.match(new RegExp(`^const ${name} = .*$`, 'm'))[0];
 const fn = (name) => accountJs.match(new RegExp(`^function ${name}\\([^)]*\\) \\{[\\s\\S]*?^\\}$`, 'm'))[0];
-const PAGE = [line('savesHead'), ...['blocks', 'rootCard', 'noSavesLine', 'savesWait', 'pageSaves'].map(fn)].join('\n');
+const PAGE = [...['savesHead', 'SAVE_COPIES', 'SAVE_COPIES_NOTE', 'saveCopies'].map(line), ...['blocks', 'saveCopiesRow', 'rootCard', 'noSavesLine', 'savesWait', 'pageSaves'].map(fn)].join('\n');
 
 const GAMES = [{ id: 'sm64', copies: 2, size: 2048, newest: { when: 1, device: 'PC' } }];
 
 // The Saves page's HTML with this overview (null: not read yet), and whether it asked for the list.
-function savesPage(overview) {
+function savesPage(overview, ui = {}) {
   const asked = [];
   const context = {
-    S: { savesAll: overview, account: { signedIn: true, used: 0, quota: 300 * 1024 * 1024 }, library: { sm64: { name: 'Super Mario 64' } }, running: new Set() },
+    S: { savesAll: overview, account: { signedIn: true, used: 0, quota: 300 * 1024 * 1024 }, library: { sm64: { name: 'Super Mario 64' } }, running: new Set(), settings: { ui } },
     loadSavesAll: () => asked.push(true),
     byId: (id) => ({ id, name: 'Super Mario 64' }),
     pic: (u) => `<img src="${u}">`,
     esc: (s) => String(s),
     t: (s) => s,
+    N_: (s) => s,
     tf: (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]),
     tn: (n, one, many) => (n === 1 ? one : many).replace('{n}', n),
     fmtB: (n) => `${n} B`,
@@ -78,4 +80,31 @@ function reducedMotionRules() {
 test('the bars stand still for players who ask for less motion', () => {
   const still = reducedMotionRules().some(([sel, decl]) => sel.includes('.waiting .bar') && /animation:none/.test(decl));
   assert.ok(still);
+});
+
+// The choice lit in Save Copies to Keep.
+const kept = (html) => [...html.matchAll(/aria-checked="true" data-act="saves-copies" data-k="(\d+)"/g)].map((m) => m[1]);
+
+test('the page keeps ten copies of each game until the player picks another number', () => {
+  const { html } = savesPage({ games: GAMES });
+  assert.deepEqual(kept(html), ['10']);
+  assert.match(html, /The newest 10 of each game/);
+});
+
+test('the page says how many copies the player keeps', () => {
+  const { html } = savesPage({ games: GAMES }, { save_copies: 50 });
+  assert.deepEqual(kept(html), ['50']);
+  assert.match(html, /The newest 50 of each game/);
+});
+
+test('pressing a number on the page keeps that many copies', async () => {
+  const { html } = savesPage({ games: GAMES });
+  const [, act, k] = html.match(/data-act="([^"]+)" data-k="(50)"/);
+  const asked = [];
+  const context = { window: {}, S: {}, saveUi: async (patch) => asked.push({ ...patch }) };
+  // The page's own way from a click to what it does: act in app.js hands it to accountAct.
+  const click = appJs.match(/^async function act\([^]*?^}/m)[0];
+  const accountAct = accountJs.match(/^window\.accountAct = [^]*?^};/m)[0];
+  await runInNewContext(`${accountAct}\n${click}\nact`, context)({ dataset: { act, k } });
+  assert.deepEqual(asked, [{ save_copies: 50 }]);
 });
