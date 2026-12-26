@@ -11106,18 +11106,22 @@ fn programs_from(dir: &Path) -> Box<dyn Iterator<Item = (u32, String)>> {
         return Box::new(win::processes().into_iter().filter(move |(pid, name)| *pid != me && *pid != 0 && !leftover_helper(name) && inside(*pid)));
     }
     #[cfg(target_os = "linux")]
-    {
-        let Ok(rd) = std::fs::read_dir("/proc") else { return Box::new(std::iter::empty()) };
-        let pids = rd.flatten().filter_map(|e| e.file_name().to_str().and_then(|n| n.parse::<u32>().ok())).filter(move |&p| p != me);
-        let exes = pids.filter_map(|p| std::fs::read_link(format!("/proc/{p}/exe")).ok().map(|exe| (p, exe)));
-        let named = exes.filter(move |(_, exe)| runs_from(exe, &dir)).map(|(p, exe)| (p, exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
-        return Box::new(named.filter(|(_, name)| !leftover_helper(name)));
-    }
+    return Box::new(programs_in_proc(Path::new("/proc"), dir).filter(move |(pid, _)| *pid != me));
     #[allow(unreachable_code)]
     {
         let _ = (me, dir);
         Box::new(std::iter::empty())
     }
+}
+
+/// `programs_from` on Linux, where `proc` is /proc.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn programs_in_proc(proc: &Path, dir: PathBuf) -> impl Iterator<Item = (u32, String)> {
+    let processes = std::fs::read_dir(proc).into_iter().flatten().flatten();
+    let pids = processes.filter_map(|e| e.file_name().to_str().and_then(|n| n.parse::<u32>().ok()).map(|pid| (pid, e.path())));
+    let files = pids.filter_map(|(pid, process)| process_file(&process).map(|f| (pid, f)));
+    let named = files.filter(move |(_, f)| runs_from(f, &dir)).map(|(pid, f)| (pid, f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()));
+    named.filter(|(_, name)| !leftover_helper(name))
 }
 
 /// The programs running from one of these files (real paths, see `still_playing::real_file`),
@@ -11147,16 +11151,20 @@ pub(crate) fn program_file(pid: u32) -> Option<PathBuf> {
     #[cfg(windows)]
     return win::process_file(pid);
     #[cfg(target_os = "linux")]
-    {
-        let exe = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
-        let wine = exe.file_name().is_some_and(|n| n.to_string_lossy().starts_with("wine"));
-        return if wine { proton::windows_program_file(pid) } else { Some(exe) };
-    }
+    return process_file(Path::new(&format!("/proc/{pid}")));
     #[allow(unreachable_code)]
     {
         let _ = pid;
         None
     }
+}
+
+/// `program_file` on Linux, by the process's folder in /proc.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn process_file(process: &Path) -> Option<PathBuf> {
+    let exe = std::fs::read_link(process.join("exe")).ok()?;
+    let wine = exe.file_name().is_some_and(|n| n.to_string_lossy().starts_with("wine"));
+    if wine { proton::windows_program_file(process) } else { Some(exe) }
 }
 
 /// Whether a program's file is in this folder or deeper. Windows doesn't tell names apart by case.
@@ -16655,6 +16663,36 @@ mod tests {
         let dir = programs_dir(&base.join("drives/shm"));
         let _ = std::fs::remove_dir_all(&base);
         assert_eq!(dir, None);
+    }
+
+    /// What's found in a game's folder with a made-up /proc: one Windows game Proton runs from there,
+    /// started with `command`.
+    #[cfg(unix)]
+    fn found_under_proton(test: &str, command: impl Fn(&Path) -> String) -> Vec<(u32, String)> {
+        let base = std::env::temp_dir().join(format!("rl-under-proton-{test}-{}", std::process::id()));
+        let (game, process) = (base.join("Game"), base.join("proc/4321"));
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::create_dir_all(&process).unwrap();
+        std::fs::write(game.join("Game.exe"), "").unwrap();
+        std::os::unix::fs::symlink("/opt/proton/files/bin/wine64-preloader", process.join("exe")).unwrap();
+        std::os::unix::fs::symlink(&game, process.join("cwd")).unwrap();
+        std::fs::write(process.join("cmdline"), command(&game) + "\0-windowed\0").unwrap();
+        let found = programs_in_proc(&base.join("proc"), programs_dir(&game).unwrap()).collect();
+        let _ = std::fs::remove_dir_all(&base);
+        found
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_windows_game_under_proton_runs_from_its_folder() {
+        let found = found_under_proton("path", |game| format!("Z:{}\\Game.exe", game.display()).replace('/', "\\"));
+        assert_eq!(found, [(4321, "Game.exe".to_string())]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_windows_game_started_by_its_name_alone_runs_from_its_folder() {
+        assert_eq!(found_under_proton("name", |_| "Game.exe".to_string()), [(4321, "Game.exe".to_string())]);
     }
 
     #[test]
