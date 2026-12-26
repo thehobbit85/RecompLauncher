@@ -1987,11 +1987,15 @@ fn unlock_files_near(w: &RexWatch) -> Vec<PathBuf> {
         // A folder that's the achievements folder itself.
         out.extend(std::fs::read_dir(&f).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| title_file(p)));
     }
-    let mut stack = vec![(w.install.clone(), 0usize)];
-    while let Some((d, depth)) = stack.pop() {
+    // Nearest folders first. More than three down only while there are few: a game that builds itself
+    // can keep its data well inside its folder, and one with its files extracted has thousands.
+    let mut queue = VecDeque::from([(w.install.clone(), 0usize)]);
+    let mut looked = 0;
+    while let Some((d, depth)) = queue.pop_front() {
         out.extend(unlock_files_in(&d));
-        if depth < 3 {
-            stack.extend(std::fs::read_dir(&d).into_iter().flatten().flatten().filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)).map(|e| (e.path(), depth + 1)).take(200));
+        looked += 1;
+        if depth < 3 || (depth < 6 && looked + queue.len() < 2000) {
+            queue.extend(std::fs::read_dir(&d).into_iter().flatten().flatten().filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false)).map(|e| (e.path(), depth + 1)).take(200));
         }
     }
     let home = dirs::home_dir();
@@ -3801,6 +3805,20 @@ mod tests {
         assert_eq!(own.file_name().unwrap(), "4D5307E6.toml");
         assert!(rex_candidates(&watch(&d, Some("4d5307e6"))).iter().all(|p| p.file_name().unwrap() == "4D5307E6.toml"));
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn an_unlock_file_well_inside_the_games_folder_is_found() {
+        let d = std::env::temp_dir().join(format!("rl-rex-deep-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        // The data folder of a game that builds itself in its own folder.
+        let own = d.join("game/source/1.0/.local/preview/user/achievements/4D5307E6.toml");
+        std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+        std::fs::write(&own, "[unlocked.1]\nfiletime = 1\n").unwrap();
+        let found = find_unlock_file(&watch(&d, Some("4D5307E6")), None);
+        let other = find_unlock_file(&watch(&d, Some("454108D2")), None);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!((found, other), (Some(own), None));
     }
 
     #[test]
