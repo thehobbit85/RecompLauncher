@@ -164,9 +164,17 @@ pub fn xbox_root_file(image: &Path, name: &str, max: u64) -> io::Result<Option<V
     Ok(None)
 }
 
-/// How much unpacking takes, for checking there's room first.
-pub fn size(image: &Path, kind: &str) -> io::Result<u64> {
-    Ok(list(image, kind)?.iter().map(|e| e.size).sum())
+/// How much room unpacking into `dest` takes, for checking it's there first. A file already in its
+/// place there (from the last try, or a wrong disc) goes before the new one is written.
+pub fn room(image: &Path, kind: &str, dest: &Path) -> io::Result<u64> {
+    let dest = dest.canonicalize().unwrap_or_else(|_| dest.to_path_buf());
+    let there = |e: &Entry| {
+        let at = dest.join(&e.path);
+        // Behind a link it's the player's own (Profile::place), and taking the link away frees nothing.
+        let own = at.canonicalize().is_ok_and(|real| real == at);
+        if own { at.metadata().map_or(0, |m| m.len()) } else { 0 }
+    };
+    Ok(list(image, kind)?.iter().map(|e| e.size.saturating_sub(there(e))).sum())
 }
 
 /// Whether an unpack stopped because the image couldn't be read, not because of where it unpacks to.
@@ -282,8 +290,8 @@ pub(crate) mod tests {
         std::fs::create_dir_all(&d).unwrap();
         let img = d.join("game.iso");
         xiso(&img);
-        assert_eq!(size(&img, "xdvdfs").unwrap(), 8);
         let out = d.join("out");
+        assert_eq!(room(&img, "xdvdfs", &out).unwrap(), 8);
         unpack(&img, "xdvdfs", &out, &|_, _| {}, &|| false).unwrap();
         assert_eq!(std::fs::read(out.join("default.xex")).unwrap(), b"XEX2!");
         assert_eq!(std::fs::read(out.join("media/a.bin")).unwrap(), b"abc");
@@ -294,6 +302,35 @@ pub(crate) mod tests {
         assert_eq!(xbox_root_file(&img, "media", 1 << 20).unwrap(), None);
         assert_eq!(xbox_root_file(&img, "nope.xex", 1 << 20).unwrap(), None);
         assert_eq!(xbox_root_file(&img, "default.xex", 2).unwrap(), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn unpacking_again_needs_room_only_for_what_grows() {
+        let d = std::env::temp_dir().join(format!("rl-xiso-room-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let (img, out) = (d.join("game.iso"), d.join("out"));
+        xiso(&img);
+        unpack(&img, "xdvdfs", &out, &|_, _| {}, &|| false).unwrap();
+        assert_eq!(room(&img, "xdvdfs", &out).unwrap(), 0);
+        // A file cut short needs the rest of it; one bigger than the disc's makes no room for the others.
+        std::fs::write(out.join("default.xex"), b"XE").unwrap();
+        std::fs::write(out.join("media/a.bin"), b"another disc's").unwrap();
+        assert_eq!(room(&img, "xdvdfs", &out).unwrap(), 3);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_players_own_linked_files_make_no_room() {
+        let d = std::env::temp_dir().join(format!("rl-xiso-room-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (mine, out, img) = (d.join("mine"), d.join("out"), d.join("game.iso"));
+        own_folder(&mine);
+        xiso(&img);
+        std::fs::create_dir_all(&out).unwrap();
+        crate::profile::link_dir(&mine.join("media"), &out.join("media")).unwrap();
+        assert_eq!(room(&img, "xdvdfs", &out).unwrap(), 8);
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -411,7 +448,7 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// Cut short after `size` read it whole: unpacking reads its folders again.
+    /// Cut short after `room` read it whole: unpacking reads its folders again.
     #[test]
     fn an_image_whose_folders_are_cut_off_is_the_images_fault_too() {
         let d = std::env::temp_dir().join(format!("rl-xiso-folders-{}", std::process::id()));

@@ -5904,9 +5904,9 @@ fn unpack_disc(i: &inputs::Input, image: &Path, install: &Path, emit: &dyn Fn(Se
     let dest = unpack_folder(i, install);
     let say = "Unpacking your disc";
     emit(SetupEv { step: "extras".into(), text: say.into(), ..Default::default() });
-    let need = extract::size(image, &i.extract).map_err(|e| SetupFail::copy(format!("Couldn't read the disc image: {e}")))?;
+    let need = extract::room(image, &i.extract, &dest).map_err(|e| SetupFail::copy(format!("Couldn't read the disc image: {e}")))? + (256 << 20);
     if let Some(free) = manage::free_space(install) {
-        if free < need + (256 << 20) {
+        if free < need {
             return Err(format!("Unpacking it needs {} free on that drive ({} free).", human_size(need), human_size(free)).into());
         }
     }
