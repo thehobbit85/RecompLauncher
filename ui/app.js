@@ -9481,8 +9481,11 @@ async function startInstall(id, dir, tag, anyway, asked) {
   if (S.os === 'android' && window.droidInstallGate && !(await window.droidInstallGate(() => startInstall(id, dir, tag, true)))) return;
   S.jobs[id] = { id, phase: 'prepare', done: 0, total: 0, at: Date.now() };
   render(true);
-  dlArgs(id, { id, dir: dir || null, tag: tag || null }, updating);
-  try { await invoke('install', { id, dir: dir || null, tag: tag || null }); } catch (err) { delete S.jobs[id]; fail(err); render(true); }
+  const args = { id, dir: dir || null, tag: tag || null };
+  // The core would take an update the list has moved on from for a version the player picked.
+  if (updating) args.update = true;
+  dlArgs(id, args, updating);
+  try { await invoke('install', args); } catch (err) { delete S.jobs[id]; fail(err); render(true); }
 }
 // An update to the version the update check found (S.updates), by name: an install with no
 // version goes to the one the store let out, which isn't always it (#393). One that builds right

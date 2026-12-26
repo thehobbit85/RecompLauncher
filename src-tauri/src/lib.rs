@@ -638,12 +638,14 @@ async fn releases_to_install(st: &App, entry: &Value, id: &str, tag: Option<&str
 
 /// The release an install takes, and whether that's where updates go anyway (see picked_by_player):
 /// the version the player picked (`tag`), else the store's (`store`), else `newest` or the newest
-/// one after it with a build for this PC.
-fn release_to_install<'a>(tag: Option<&str>, store: &StorePick<'a>, rels: &'a [Release], newest: &'a Release, has_build: impl Fn(&Release) -> bool) -> Res<(&'a Release, bool)> {
+/// one after it with a build for this PC. An update comes by name too (`update`): the one that was
+/// on offer, which the list may have moved on from since.
+fn release_to_install<'a>(tag: Option<&str>, update: bool, store: &StorePick<'a>, rels: &'a [Release], newest: &'a Release, has_build: impl Fn(&Release) -> bool) -> Res<(&'a Release, bool)> {
     if let Some(t) = tag {
         // Change Build sends the installed tag, which can lack the release's "v".
         let picked = release_on(rels, t).ok_or_else(|| Error::Msg(format!("{t} isn't one of its releases.")))?;
-        return Ok((picked, false));
+        let newest_here = catalog::with_build(rels, newest, &has_build).is_some_and(|r| r.tag_name == picked.tag_name);
+        return Ok((picked, update || newest_here));
     }
     match store {
         StorePick::Release(r) => Ok((r, true)),
@@ -784,10 +786,10 @@ fn can_install(entry: Option<&Value>, r: &Release, os: &str) -> bool {
 }
 
 #[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
-async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, tag: Option<String>, system: Option<String>, cancel: Arc<AtomicBool>) -> Res<()> {
-    // Android installs the game's app through Android itself.
+async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, tag: Option<String>, update: bool, system: Option<String>, cancel: Arc<AtomicBool>) -> Res<()> {
+    // Android installs the game's app through Android itself. An update goes to the list's release.
     #[cfg(target_os = "android")]
-    return android::install(app, st, id, tag, cancel).await;
+    return android::install(app, st, id, tag.filter(|_| !update), cancel).await;
     let picked_tag = tag.is_some();
     let report = |p: Progress| tell_install(app, p);
     report(Progress::new(id, "prepare", 0, 0));
@@ -832,7 +834,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     // The release the store checked and let out (the list's "tag"): that one, unless the player
     // picked a version. When it has nothing for this system, no other takes its place.
     let store_pick = if from_backup { StorePick::Usual } else { store_pick(&entry, os0, &rels) };
-    let (rel, usual) = release_to_install(tag.as_deref(), &store_pick, &rels, newest, has_build)?;
+    let (rel, usual) = release_to_install(tag.as_deref(), update, &store_pick, &rels, newest, has_build)?;
     let listed = match store_pick {
         StorePick::Release(r) => Some(r),
         _ => None,
@@ -1545,7 +1547,7 @@ fn install_jobs(st: State<'_, App>) -> Vec<Progress> {
 }
 
 #[tauri::command]
-async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, tag: Option<String>, system: Option<String>) -> Res<()> {
+async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, tag: Option<String>, update: Option<bool>, system: Option<String>) -> Res<()> {
     if let Some(why) = files_busy(&st, &id) {
         return Err(Error::Msg(why.into()));
     }
@@ -1578,7 +1580,7 @@ async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<Str
             let (app3, id) = (app2.clone(), id.clone());
             tauri::async_runtime::spawn(async move {
                 let st = app3.state::<App>();
-                do_install(&app3, &st, &id, dir, tag.filter(|t| !t.is_empty()), system.filter(|s| !s.is_empty()), cancel).await
+                do_install(&app3, &st, &id, dir, tag.filter(|t| !t.is_empty()), update.unwrap_or(false), system.filter(|s| !s.is_empty()), cancel).await
             })
         };
         let r = inner.await.unwrap_or_else(|e| {
@@ -16314,7 +16316,7 @@ mod tests {
         let os = crate::assets::os_now();
         let newest = super::catalog::latest(rels).unwrap();
         let has_build = |r: &super::Release| super::file_for(entry, &r.assets, os, crate::assets::arch_now()).is_some();
-        let took = super::release_to_install(tag, &super::store_pick(entry, os, rels), rels, newest, has_build);
+        let took = super::release_to_install(tag, false, &super::store_pick(entry, os, rels), rels, newest, has_build);
         took.map(|(r, _)| r.tag_name.clone()).map_err(|e| e.to_string())
     }
 
@@ -16322,6 +16324,30 @@ mod tests {
     fn a_release_the_store_let_out_is_installed_not_the_held_newest() {
         let rels = [tagged_release("v2.2.0", false), tagged_release("v2.1.0", false)];
         assert_eq!(install_takes(&flagged_newest("v2.1.0"), &rels, None).unwrap(), "v2.1.0");
+    }
+
+    /// Whether installing `tag` over v1.0.0 counts as a version the player picked, for a game the
+    /// list names no release for.
+    fn counts_as_picked(tag: &str, update: bool, rels: &[super::Release]) -> bool {
+        let entry = serde_json::json!({ "id": "g" });
+        let newest = super::catalog::latest(rels).unwrap();
+        let has_build = |r: &super::Release| super::can_install(Some(&entry), r, crate::assets::os_now());
+        let (rel, usual) = super::release_to_install(Some(tag), update, &super::StorePick::Usual, rels, newest, has_build).unwrap();
+        super::picked_by_player(&rel.tag_name, &newest.tag_name, usual, None, ("v1.0.0", false))
+    }
+
+    #[test]
+    fn an_update_from_before_a_newer_release_came_out_is_no_version_the_player_picked() {
+        let rels = [tagged_release("v3.0.0", false), tagged_release("v2.0.0", false), tagged_release("v1.0.0", false)];
+        assert!(!counts_as_picked("v2.0.0", true, &rels));
+        // The same version from the Updates tab's list is.
+        assert!(counts_as_picked("v2.0.0", false, &rels));
+    }
+
+    #[test]
+    fn the_newest_release_with_a_build_here_is_no_version_the_player_picked() {
+        let rels = [no_file_here("v3.0.0"), tagged_release("v2.0.0", false), tagged_release("v1.0.0", false)];
+        assert!(!counts_as_picked("v2.0.0", false, &rels));
     }
 
     #[test]

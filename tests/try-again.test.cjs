@@ -86,7 +86,7 @@ test('Try again on an update that failed gets the one on offer now', async () =>
   d.failed('example');
   d.S.updates.example = 'v3';
   await d.again('example');
-  assert.deepEqual(plain(d.sent), [['install', { id: 'example', dir: null, tag: 'v3' }]]);
+  assert.deepEqual(plain(d.sent), [['install', { id: 'example', dir: null, tag: 'v3', update: true }]]);
 });
 
 test('Try again waits for a game that is running to be closed', async () => {
@@ -112,5 +112,14 @@ test('Try again on an update still gets the one on offer when that changed befor
   d.S.updates.example = 'v3';
   d.failed('example');
   await d.again('example');
-  assert.deepEqual(plain(d.sent), [['install', { id: 'example', dir: null, tag: 'v3' }]]);
+  assert.deepEqual(plain(d.sent), [['install', { id: 'example', dir: null, tag: 'v3', update: true }]]);
+});
+
+test('Resume carries on an update as the update, also once a newer one is on offer', async () => {
+  const d = downloads({ library: { example: { tag: 'v1' } }, updates: { example: 'v2' } });
+  await d.c.updateGame('example');
+  d.S.updates.example = 'v3';
+  d.sent.length = 0;
+  d.c.resumeDl('example');
+  assert.deepEqual(plain(d.sent), [['install', { id: 'example', dir: null, tag: 'v2', update: true }]]);
 });
