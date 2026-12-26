@@ -4161,6 +4161,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "{name} 的一個模組正在安裝或移除。如果現在關閉，你需要重新操作。",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "{name} 的一個存檔正在放回原位。如果現在關閉，可能會缺少一些檔案。",
  "{name} is being converted. If you close now, it has to start again.": "{name} 正在轉換。如果現在關閉，就得從頭開始。",
+ "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} 仍在複製或移動。如果現在關閉，你需要重新操作。",
  "{added} of {total} added.": "已新增 {added}/{total}。",
  "{name} is saved. It's in your Library on your PC.": "{name} 已儲存。它在你電腦上的收藏庫裡。",
  "{name} is saved. Sign in to find it on your PC too.": "{name} 已儲存。登入後也能在你的電腦上找到它。",

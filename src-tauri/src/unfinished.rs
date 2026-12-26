@@ -30,6 +30,8 @@ pub enum Kind {
     /// Files of a save going where the game reads them.
     Save,
     Convert,
+    /// A file or folder on its way to another place, in the launcher's file browser.
+    Paste,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]

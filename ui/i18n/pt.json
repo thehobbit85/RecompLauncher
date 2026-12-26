@@ -4161,6 +4161,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "Um mod para {name} está a ser instalado ou removido. Se fechares agora, terás de o fazer outra vez.",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "Um jogo guardado de {name} está a ser colocado no lugar. Se fechares agora, podem faltar alguns dos seus ficheiros.",
  "{name} is being converted. If you close now, it has to start again.": "{name} está a ser convertido. Se fechares agora, terá de recomeçar do início.",
+ "{name} is still being copied or moved. If you close now, you have to do it again.": "{name} ainda está a ser copiado ou movido. Se fechares agora, terás de o fazer outra vez.",
  "{added} of {total} added.": "{added} de {total} adicionados.",
  "{name} is saved. It's in your Library on your PC.": "{name} está guardado. Está na tua Biblioteca no teu PC.",
  "{name} is saved. Sign in to find it on your PC too.": "{name} está guardado. Inicia sessão para o encontrares também no teu PC.",
