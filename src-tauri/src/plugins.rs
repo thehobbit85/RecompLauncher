@@ -1202,6 +1202,42 @@ pub async fn plugin_install_zip(app: AppHandle, st: State<'_, App>, id: String, 
     r
 }
 
+/// The game a plugin's zip goes into, and the folder in it, as they are now. Refused while the
+/// game's own mods are.
+fn game_folder(st: &App, game: &str, into: &str) -> Res<(Installed, PathBuf)> {
+    if let Some(why) = crate::mods_blocked(st, game) {
+        return Err(Error::Msg(why.into()));
+    }
+    let g = st.lib.lock().unwrap().installed.get(game).cloned().ok_or_else(|| Error::Msg("That game isn't installed.".into()))?;
+    if !g.path.is_dir() {
+        return Err(Error::Msg("That game's folder isn't there.".into()));
+    }
+    let target = g.path.join(sub_folder(into)?);
+    Ok((g, target))
+}
+
+/// Puts the zip `download` brings into a game. Asked before the download, so the player hears a no
+/// at once, and again after it: by then the game may have started, moved or been uninstalled. The
+/// mods' turn is taken only to unpack: Play is refused while it's held, and a download can take long.
+async fn into_game(st: &App, game: &str, into: &str, staging: PathBuf, download: impl std::future::Future<Output = Res<PathBuf>>) -> Res<Installed> {
+    game_folder(st, game, into)?;
+    let file = download.await?;
+    let _turn = crate::mod_turn(game).await;
+    // Refused now, the file goes too: another try downloads it from the start anyway.
+    let (g, target) = game_folder(st, game, into).inspect_err(|_| {
+        let _ = std::fs::remove_file(&file);
+    })?;
+    let zip = file.clone();
+    tokio::task::spawn_blocking(move || {
+        std::fs::create_dir_all(&target)?;
+        crate::install::unpack_as_is(&zip, &target, &staging)
+    })
+    .await
+    .map_err(|e| Error::Msg(e.to_string()))??;
+    let _ = std::fs::remove_file(&file);
+    Ok(g)
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn install_zip(
     st: &State<'_, App>,
@@ -1216,46 +1252,31 @@ async fn install_zip(
     cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     tell: &(dyn Fn(&str, u64, u64, u64, Option<String>) + Send + Sync),
 ) -> Res<Installed> {
-    // Into a game: its folder (or a folder inside it), checked before anything downloads.
-    let into_game = match game.as_deref() {
-        Some(gid) => {
-            let g = st.lib.lock().unwrap().installed.get(gid).cloned().ok_or_else(|| Error::Msg("That game isn't installed.".into()))?;
-            if !g.path.is_dir() {
-                return Err(Error::Msg("That game's folder isn't there.".into()));
-            }
-            Some((g.clone(), g.path.join(sub_folder(into.as_deref().unwrap_or(""))?)))
-        }
-        None => None,
-    };
     let file_name = u.path_segments().and_then(|s| s.last()).filter(|s| !s.is_empty()).unwrap_or("download.zip").to_string();
     let low = file_name.to_lowercase();
     if !(low.ends_with(".zip") || low.ends_with(".7z") || low.ends_with(".rar")) {
         return Err(Error::Msg("Plugins can install .zip, .7z and .rar files only.".into()));
     }
     let dl_dir = st.dir.join("cache").join("plugin-downloads");
-    // Where the file really is, after the site's redirects (each one checked).
-    let client = client_for(&headers.unwrap_or_default())?;
-    let (_, at) = send(&st.dir, m, &client, reqwest::Method::GET, u, None, std::time::Duration::from_secs(60)).await?;
-    let asset = crate::assets::Asset { name: file_name, size: 0, digest: None, browser_download_url: at.to_string(), url: None };
-    let report = |p: crate::install::Progress| tell(p.phase, p.done, p.total, p.speed, None);
-    // Big files from a site that sends parts come down in pieces at once.
-    let got = match crate::install::download_split(&client, &asset.browser_download_url, &asset.name, &dl_dir, job, cancel.clone(), &report).await? {
-        Some(g) => g,
-        None => crate::install::download(&client, &asset, &dl_dir, job, cancel, &report).await?,
-    };
-    tell("unpack", 0, 0, 0, None);
     let staging = st.dir.join("cache").join("plugin-unpack");
-    let file = got.file.clone();
-    if let Some((g, target)) = into_game {
-        tokio::task::spawn_blocking(move || {
-            std::fs::create_dir_all(&target)?;
-            crate::install::unpack_as_is(&file, &target, &staging)
-        })
-        .await
-        .map_err(|e| Error::Msg(e.to_string()))??;
-        let _ = std::fs::remove_file(&got.file);
-        return Ok(g);
+    let download = async {
+        // Where the file really is, after the site's redirects (each one checked).
+        let client = client_for(&headers.unwrap_or_default())?;
+        let (_, at) = send(&st.dir, m, &client, reqwest::Method::GET, u, None, std::time::Duration::from_secs(60)).await?;
+        let asset = crate::assets::Asset { name: file_name, size: 0, digest: None, browser_download_url: at.to_string(), url: None };
+        let report = |p: crate::install::Progress| tell(p.phase, p.done, p.total, p.speed, None);
+        // Big files from a site that sends parts come down in pieces at once.
+        let got = match crate::install::download_split(&client, &asset.browser_download_url, &asset.name, &dl_dir, job, cancel.clone(), &report).await? {
+            Some(g) => g,
+            None => crate::install::download(&client, &asset, &dl_dir, job, cancel, &report).await?,
+        };
+        tell("unpack", 0, 0, 0, None);
+        Ok::<_, Error>(got.file)
+    };
+    if let Some(gid) = game.as_deref() {
+        return into_game(st, gid, into.as_deref().unwrap_or(""), staging, download).await;
     }
+    let file = download.await?;
     let lib_dir = match dir.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
         Some(d) => PathBuf::from(d),
         None => st.lib.lock().unwrap().settings.library_dir.clone(),
@@ -1267,9 +1288,9 @@ async fn install_zip(
         target = lib_dir.join(format!("{}-{n}", crate::library::folder_name(name)));
         n += 1;
     }
-    let t2 = target.clone();
-    tokio::task::spawn_blocking(move || crate::install::unpack(&file, &t2, &staging)).await.map_err(|e| Error::Msg(e.to_string()))??;
-    let _ = std::fs::remove_file(&got.file);
+    let (zip, t2) = (file.clone(), target.clone());
+    tokio::task::spawn_blocking(move || crate::install::unpack(&zip, &t2, &staging)).await.map_err(|e| Error::Msg(e.to_string()))??;
+    let _ = std::fs::remove_file(&file);
     let mut g = crate::devtools::add_folder(st, target.to_string_lossy().to_string(), None, "own")?;
     if let Some(x) = st.lib.lock().unwrap().installed.get_mut(&g.id) {
         x.name = name.to_string();
@@ -1896,6 +1917,124 @@ mod tests {
         drop(using);
         install_listed(&d, &pkg, &want).unwrap();
         assert_eq!(manifest(&d, "busy-tools").unwrap().version, "1.1.0");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A library with one game, `id`, in the folder `game`, and a zip for it with `new.txt` inside.
+    /// The mods' turns are the whole launcher's, so each test has a game of its own.
+    fn game_and_zip(id: &str) -> (PathBuf, App, PathBuf) {
+        let d = std::env::temp_dir().join(format!("rl-{id}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("game")).unwrap();
+        let file = d.join("mod.zip");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&file).unwrap());
+        z.start_file("new.txt", zip::write::SimpleFileOptions::default()).unwrap();
+        std::io::Write::write_all(&mut z, b"new").unwrap();
+        z.finish().unwrap();
+        let mut lib = crate::library::Library::default();
+        lib.installed.insert(id.into(), Installed { id: id.into(), name: "G".into(), path: d.join("game"), ..Default::default() });
+        let st = crate::tests::app_in(&d, lib);
+        (d, st, file)
+    }
+
+    /// `into_game`, with a time limit, so a turn that never comes fails the test instead of holding it.
+    async fn put_in_game(d: &Path, st: &App, id: &str, download: impl std::future::Future<Output = Res<PathBuf>>) -> Res<Installed> {
+        let going = into_game(st, id, "", d.join("unpack"), download);
+        tokio::time::timeout(std::time::Duration::from_secs(10), going).await.expect("it never ended")
+    }
+
+    #[tokio::test]
+    async fn a_zip_goes_into_a_game_that_is_free() {
+        let (d, st, file) = game_and_zip("plug-zip-free");
+        put_in_game(&d, &st, "plug-zip-free", async { Ok(file.clone()) }).await.unwrap();
+        assert!(d.join("game/new.txt").is_file());
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_for_a_running_game_is_refused_before_it_downloads() {
+        let (d, st, file) = game_and_zip("plug-zip-running");
+        let (tx, _rx) = tokio::sync::oneshot::channel();
+        st.running.lock().unwrap().insert("plug-zip-running".into(), tx);
+        let downloaded = std::cell::Cell::new(false);
+        let download = async {
+            downloaded.set(true);
+            Ok(file)
+        };
+        let got = put_in_game(&d, &st, "plug-zip-running", download).await;
+        assert!(matches!(got, Err(Error::Msg(why)) if why == "Close the game first."));
+        assert!(!downloaded.get());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_for_a_game_started_during_its_download_is_refused() {
+        let (d, st, file) = game_and_zip("plug-zip-started");
+        let (tx, _rx) = tokio::sync::oneshot::channel();
+        let download = async {
+            st.running.lock().unwrap().insert("plug-zip-started".into(), tx);
+            Ok(file.clone())
+        };
+        let got = put_in_game(&d, &st, "plug-zip-started", download).await;
+        assert!(matches!(got, Err(Error::Msg(why)) if why == "Close the game first."));
+        assert!(!d.join("game/new.txt").exists());
+        assert!(!file.exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_for_a_game_being_moved_is_refused() {
+        let (d, st, file) = game_and_zip("plug-zip-moving");
+        let download = async {
+            st.moving.lock().unwrap().insert("plug-zip-moving".into());
+            Ok(file)
+        };
+        let got = put_in_game(&d, &st, "plug-zip-moving", download).await;
+        assert!(matches!(got, Err(Error::Msg(why)) if why == crate::MOVING));
+        assert!(!d.join("game/new.txt").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_goes_to_the_folder_the_game_moved_to_during_its_download() {
+        let (d, st, file) = game_and_zip("plug-zip-moved");
+        let there = d.join("moved");
+        let download = async {
+            std::fs::rename(d.join("game"), &there).unwrap();
+            st.lib.lock().unwrap().installed.get_mut("plug-zip-moved").unwrap().path = there.clone();
+            Ok(file)
+        };
+        put_in_game(&d, &st, "plug-zip-moved", download).await.unwrap();
+        assert!(there.join("new.txt").is_file());
+        assert!(!d.join("game").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_doesnt_bring_back_a_game_uninstalled_during_its_download() {
+        let (d, st, file) = game_and_zip("plug-zip-gone");
+        let download = async {
+            std::fs::remove_dir_all(d.join("game")).unwrap();
+            st.lib.lock().unwrap().installed.remove("plug-zip-gone");
+            Ok(file)
+        };
+        assert!(put_in_game(&d, &st, "plug-zip-gone", download).await.is_err());
+        assert!(!d.join("game").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn a_zip_waits_while_a_mod_of_the_game_goes_in() {
+        let (d, st, file) = game_and_zip("plug-zip-turn");
+        let turn = crate::mod_turn("plug-zip-turn").await;
+        let going = put_in_game(&d, &st, "plug-zip-turn", async { Ok(file) });
+        tokio::pin!(going);
+        let early = tokio::time::timeout(std::time::Duration::from_secs(1), &mut going).await;
+        assert!(early.is_err(), "it didn't wait");
+        drop(turn);
+        going.await.unwrap();
+        assert!(d.join("game/new.txt").is_file());
         let _ = std::fs::remove_dir_all(&d);
     }
 
