@@ -221,8 +221,7 @@ fn a_data_file_picked_before_doesnt_stand_in_for_the_setup_files_program() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
-/// Easy Setup skipped, and a release whose start script is all there is to play: its other program
-/// is a tool, so the launcher picked none.
+/// Easy Setup skipped, and a game the launcher found no program for.
 fn skipped_without_a_program(d: &Path) -> Installed {
     Installed { mode: library::SetupMode::Own, ..game(d, None) }
 }

@@ -1394,11 +1394,11 @@ const QUICK_WORDS: [&str; 3] = ["play", "quick", "direct"];
 
 /// The version of find_exe's rules. Raise it when they pick better, and installs picked by older
 /// rules get looked at again on their next Play (repick::look_again).
-pub const EXE_RULES: u8 = 23;
-/// Rules newer than these only find programs these missed (23: a Linux one with a dot in its name).
+pub const EXE_RULES: u8 = 24;
+/// Rules newer than these only find programs these missed (as 23 did: a Linux one with a dot in its name).
 /// A game these found a program for keeps it, so one that works is never traded for a new find.
 /// Raise it too when newer rules choose better between the programs that were already found.
-pub const RULES_THAT_CHOOSE: u8 = 22;
+pub const RULES_THAT_CHOOSE: u8 = 24;
 
 /// Words in the name of a program that comes with a game but is one of its tools: a translator,
 /// shader builder, compiler, patcher or dedicated server (xcx_xlate, ultrs-shaders, xbe_recomp,
@@ -1563,6 +1563,13 @@ fn not_the_game(t: &[String], want: &[String]) -> bool {
 fn named_to_start(t: &[String], own: &[String]) -> bool {
     let not_a_launch = t.iter().any(|x| !own.contains(x) && NOT_A_LAUNCH.contains(&x.as_str()));
     t.iter().any(|x| LAUNCH_WORDS.contains(&x.as_str())) && !not_a_launch
+}
+
+/// Whether a name says only to start the game, not which one: "Play", "Start Game". A bare Launcher
+/// doesn't say even that: it can be the launcher of anything the release brings along.
+fn only_says_start(t: &[String]) -> bool {
+    let start = |x: &String| x != "launcher" && LAUNCH_WORDS.contains(&x.as_str());
+    t.iter().any(start) && t.iter().all(|x| x == "game" || start(x))
 }
 
 /// Words of a script that cleans something up ("run_cleanup.bat"). Not among TOOL_WORDS: those also
@@ -1751,8 +1758,8 @@ struct Candidate {
 
 /// What a folder says about the program that starts it.
 enum Programs {
-    /// The folder names it itself (a Mac app's Info.plist, an unpacked AppImage's AppRun), or
-    /// says nothing in it can start.
+    /// The folder names it itself (a Mac app's Info.plist, an unpacked AppImage's AppRun, the one
+    /// way in at its top), or says nothing in it can start.
     Given(Option<PathBuf>),
     /// Every program that could be the game, in the order they were found.
     Weighed(Vec<Candidate>),
@@ -1807,6 +1814,8 @@ fn programs(dir: &Path, os: &str, names: &[&str]) -> Programs {
     want.sort();
     want.dedup();
     let mut list: Vec<Candidate> = vec![];
+    // At the top of the folder: its programs, and the start scripts that don't name the game.
+    let (mut on_top, mut start_scripts) = (vec![], vec![]);
     let mut stack = vec![(dir.to_path_buf(), 0usize)];
     while let Some((d, depth)) = stack.pop() {
         for e in fs::read_dir(&d).into_iter().flatten().flatten() {
@@ -1855,6 +1864,9 @@ fn programs(dir: &Path, os: &str, names: &[&str]) -> Programs {
                 // program needs before starting it, so they go ahead of the program they start.
                 let generic_linux = os == "linux";
                 if !generic_linux && named == 0 {
+                    if depth == 0 {
+                        start_scripts.push(PathBuf::from(e.file_name()));
+                    }
                     continue;
                 }
                 s = if generic_linux {
@@ -1896,8 +1908,18 @@ fn programs(dir: &Path, os: &str, names: &[&str]) -> Programs {
             let tool = looks_like_tool(&rel, names);
             if tool {
                 s -= 1000;
+            } else if depth == 0 {
+                on_top.push(rel.clone());
             }
             list.push(Candidate { rel, score: s, named: named > 0, script, tool });
+        }
+    }
+    // One way in at the top, named only to start ("Start Game.exe", or "PLAY.bat" with no program
+    // beside it): the release's own. It gives the program in a folder below what that needs to run.
+    let ways_in = if on_top.is_empty() { start_scripts } else { on_top };
+    if let [only] = ways_in.as_slice() {
+        if only_says_start(&tokens(program_name(only))) {
+            return Programs::Given(Some(only.clone()));
         }
     }
     Programs::Weighed(list)
@@ -3142,6 +3164,53 @@ mod tests {
         sparse(&d.join("vc_redist.x64.exe"), 9_000_000);
         sparse(&d.join("DirectX/DXSETUP.exe"), 500_000);
         assert!(find_installer(&d).is_none());
+    }
+
+    /// The program found in a Windows release with these files (and their sizes). find_game_exe says
+    /// none when it can only guess, so it has to agree with find_exe.
+    fn night_harbor(tag: &str, files: &[(&str, u64)]) -> Option<PathBuf> {
+        let d = tmp(tag);
+        for (name, size) in files {
+            sparse(&d.join(name), *size);
+        }
+        let names = ["Night Harbor Recomp", "NightHarborRecomp", "Night Harbor"];
+        let found = find_game_exe(&d, "windows", &names);
+        assert_eq!(found, find_exe(&d, "windows", &names));
+        found
+    }
+
+    #[test]
+    fn a_start_script_alone_at_the_top_goes_ahead_of_the_program_below() {
+        let found = night_harbor("way-in-script", &[("PLAY.bat", 400), ("setup.bat", 900), ("runtime/nightharbor.exe", 90_000_000)]);
+        assert_eq!(found, Some("PLAY.bat".into()));
+    }
+
+    #[test]
+    fn a_start_program_alone_at_the_top_goes_ahead_of_the_engine_below() {
+        let files = [("Start Game.exe", 90_000), ("Start Game.cmd", 300), ("native/NightHarborRecomp.exe", 90_000_000), ("native/Launcher.exe", 90_000), ("python/pythonw.exe", 100_000)];
+        assert_eq!(night_harbor("way-in-program", &files), Some("Start Game.exe".into()));
+    }
+
+    #[test]
+    fn a_program_named_for_the_game_beside_a_start_program_stays_the_pick() {
+        assert_eq!(night_harbor("way-in-named", &[("Harbor.exe", 9_000_000), ("Start Game.exe", 90_000)]), Some("Harbor.exe".into()));
+    }
+
+    #[test]
+    fn a_program_beside_a_start_script_that_names_no_game_stays_the_pick() {
+        assert_eq!(night_harbor("way-in-beside", &[("Harbor.exe", 9_000_000), ("PLAY.bat", 400)]), Some("Harbor.exe".into()));
+    }
+
+    #[test]
+    fn of_two_start_scripts_at_the_top_neither_is_the_way_in() {
+        let files = [("PLAY.bat", 400), ("PLAY_WINDOWED.bat", 400), ("runtime/nightharbor.exe", 90_000_000)];
+        assert_eq!(night_harbor("way-in-two", &files), Some("runtime/nightharbor.exe".into()));
+    }
+
+    #[test]
+    fn a_bare_launcher_at_the_top_does_not_go_ahead_of_the_game_below() {
+        let files = [("Launcher.exe", 90_000), ("bin/NightHarbor.exe", 90_000_000)];
+        assert_eq!(night_harbor("way-in-launcher", &files), Some("bin/NightHarbor.exe".into()));
     }
 
     #[test]
