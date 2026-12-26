@@ -4350,7 +4350,7 @@ mod put_back_tests {
         let dir = Folder::new("former-not-sent");
         let cloud = Pc::new(&dir, "deck").sends("1", "from the deck");
         let mut pc = Pc::new(&dir, "desk");
-        std::fs::create_dir_all(pc.slot().with_extension("rl-part")).unwrap();
+        std::fs::create_dir_all(pc.slot().with_extension("sav.rl-part")).unwrap();
         std::fs::write(pc.slot(), "in the former folder").unwrap();
         pc.saves_in(&["{install}/new", "{install}/more"]);
 
