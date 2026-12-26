@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Các bản cập nhật tự bắt đầu sẽ dừng lại khi tải xong và được cài khi bạn nhấn Cập nhật.",
  "{name} {version} is downloaded. Press Update to install it.": "Đã tải {name} {version}. Nhấn Cập nhật để cài.",
  "Downloaded": "Đã tải",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Giữ View + B trên tay cầm trong 2 giây để đóng trò chơi. Mọi thứ chưa lưu sẽ bị mất."
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Giữ View + B trên tay cầm trong 2 giây để đóng trò chơi. Mọi thứ chưa lưu sẽ bị mất.",
+ "Install Straight into a Folder…": "Cài thẳng vào một thư mục…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Chọn một thư mục trống chỉ dành cho game này. Bản recomp bạn đã có trong một thư mục thì thêm bằng Tìm bản đã cài."
 }

@@ -518,6 +518,45 @@ fn new_game_place(st: State<'_, App>, id: String, lib: PathBuf, on: bool, layout
     new_game_folder(&l, &cat, &id, &lib, on, &layout).0
 }
 
+/// The folder a player picked for one new game (Install Straight into a Folder): the game's files go
+/// right into it. Only an empty one that's for nothing else, because uninstalling a game takes the
+/// whole folder when it's in a library.
+fn players_folder(l: &library::Library, dir: &Path) -> Res<PathBuf> {
+    // What the system itself leaves in a folder that was only looked at.
+    let clutter = |e: &std::fs::DirEntry| [".DS_Store", "desktop.ini", "Thumbs.db"].iter().any(|n| e.file_name().eq_ignore_ascii_case(n));
+    let in_use = std::fs::read_dir(dir).into_iter().flatten().flatten().any(|e| !clutter(&e));
+    let another_games = l.installed.values().any(|g| library::same_path(&g.path, dir) || library::inside(dir, &g.path));
+    if in_use || another_games || library::shared_folder(dir, &l.settings.all_libraries()) {
+        return Err(Error::Msg("Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.".into()));
+    }
+    Ok(dir.to_path_buf())
+}
+
+/// Asked as the player picks it, while they can still pick another.
+#[tauri::command(async)]
+fn check_players_folder(st: State<'_, App>, path: PathBuf) -> Res<()> {
+    let l = st.lib.lock().unwrap();
+    players_folder(&l, &path).map(|_| ())
+}
+
+/// The hidden folders an install works in, beside the game's own. In a library they stay for the next
+/// one. Anywhere else that place is the player's, so the empty ones go on every way out of the install.
+struct WorkFolders(PathBuf);
+
+impl Drop for WorkFolders {
+    fn drop(&mut self) {
+        for name in [".staging", ".downloads"] {
+            // Only an empty folder can be removed this way: a paused download stays.
+            let _ = std::fs::remove_dir(self.0.join(name));
+        }
+    }
+}
+
+fn work_folders(l: &library::Library, home: &Path) -> Option<WorkFolders> {
+    let in_library = l.settings.all_libraries().iter().any(|lib| library::same_path(lib, home));
+    (!in_library).then(|| WorkFolders(home.to_path_buf()))
+}
+
 /// "Getting ready": asking the website for the list and the recomp's releases. Cancel works while it
 /// waits, and it never waits more than a minute.
 async fn getting_ready<T>(f: impl std::future::Future<Output = Result<T, Error>>, cancel: &AtomicBool) -> Result<T, Error> {
@@ -828,7 +867,7 @@ fn can_install(entry: Option<&Value>, r: &Release, os: &str) -> bool {
 
 /// `only_download`: an update that waits for the player once it's here (Only Download Updates).
 #[cfg_attr(target_os = "android", allow(unreachable_code, unused_variables))]
-async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, tag: Option<String>, update: bool, system: Option<String>, only_download: bool, cancel: Arc<AtomicBool>) -> Res<()> {
+async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, own_folder: bool, tag: Option<String>, update: bool, system: Option<String>, only_download: bool, cancel: Arc<AtomicBool>) -> Res<()> {
     // Android installs the game's app through Android itself. An update goes to the list's release.
     #[cfg(target_os = "android")]
     return android::install(app, st, id, tag.filter(|_| !update), cancel).await;
@@ -907,12 +946,17 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     // A new game goes where the Folder Layout says. An installed one stays where it is.
     let (target, layout_depth) = match &prev {
         Some(p) => (p.path.clone(), p.layout_depth),
+        None if own_folder => {
+            let l = st.lib.lock().unwrap();
+            (players_folder(&l, &lib_dir)?, 0)
+        }
         None => {
             let l = st.lib.lock().unwrap();
             new_game_folder(&l, &cat, id, &lib_dir, l.settings.sort_new_games, &l.settings.folder_layout)
         }
     };
-    let home = prev.as_ref().and_then(Installed::home).map(Path::to_path_buf).unwrap_or(lib_dir.clone());
+    let home = prev.as_ref().and_then(Installed::home).map(Path::to_path_buf).unwrap_or_else(|| if own_folder { target.parent().unwrap_or(&lib_dir).to_path_buf() } else { lib_dir.clone() });
+    let _tidied = work_folders(&st.lib.lock().unwrap(), &home);
     std::fs::create_dir_all(&home).map_err(|e| {
         // The drive it's on isn't there (unplugged, or a letter that changed): said plainly.
         let drive = home.ancestors().last().filter(|r| !r.as_os_str().is_empty() && !r.exists());
@@ -1628,7 +1672,7 @@ fn install_jobs(st: State<'_, App>) -> Vec<Progress> {
 }
 
 #[tauri::command]
-async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, tag: Option<String>, update: Option<bool>, system: Option<String>, only_download: Option<bool>) -> Res<()> {
+async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<String>, own_folder: Option<bool>, tag: Option<String>, update: Option<bool>, system: Option<String>, only_download: Option<bool>) -> Res<()> {
     if let Some(why) = files_busy(&st, &id) {
         return Err(Error::Msg(why.into()));
     }
@@ -1661,7 +1705,7 @@ async fn install(app: AppHandle, st: State<'_, App>, id: String, dir: Option<Str
             let (app3, id) = (app2.clone(), id.clone());
             tauri::async_runtime::spawn(async move {
                 let st = app3.state::<App>();
-                do_install(&app3, &st, &id, dir, tag.filter(|t| !t.is_empty()), update.unwrap_or(false), system.filter(|s| !s.is_empty()), only_download == Some(true), cancel).await
+                do_install(&app3, &st, &id, dir, own_folder == Some(true), tag.filter(|t| !t.is_empty()), update.unwrap_or(false), system.filter(|s| !s.is_empty()), only_download == Some(true), cancel).await
             })
         };
         let r = inner.await.unwrap_or_else(|e| {
@@ -15266,7 +15310,7 @@ pub fn run() {
             take_options_asked,
             get_state, get_catalog, pc_list, get_releases, net_state, check_updates, launcher_update, install, cancel, uninstall, play, stop, set_exe, forget_program, set_setup_mode, open_folder, open_setup_log,
             save_settings, set_start_at_login, list_monitors, prepare_tv_mode, leave_tv_mode, open_url, libraries, new_game_place, move_game, game_sizes, game_size, backups, backup_now, restore_backup, pc_check, set_ui_scale, update_retry, install_jobs, ge_proton_install, proton_now, repo_readme, asked_already, install_vcredist, scan_roms, rom_matches, copy_files,
-            desktop_shortcut, move_shortcuts, take_play_time, refresh_shortcut_art, open_app_control, fs_paste, portable_info, make_portable, add_to_steam, launcher_to_steam, steam_sync::steam_sync_now, steam_sync::steam_sync_state, steam_sync::steam_remove_all, recent_log, screenshots, open_shots, overlay_action, overlay_state, is_handheld, skip_backup, set_cover, art::art_source, art::backdrop_pick, art::art_open, art::art_save, art::art_search, art::art_for, launchbox::launchbox_find, launchbox::launchbox_search, launchbox::launchbox_pictures, all_screenshots, delete_screenshot, art::music_read,
+            desktop_shortcut, move_shortcuts, take_play_time, refresh_shortcut_art, open_app_control, fs_paste, portable_info, make_portable, add_to_steam, launcher_to_steam, steam_sync::steam_sync_now, steam_sync::steam_sync_state, steam_sync::steam_remove_all, recent_log, screenshots, open_shots, overlay_action, overlay_state, is_handheld, skip_backup, set_cover, art::art_source, art::backdrop_pick, art::art_open, art::art_save, art::art_search, art::art_for, launchbox::launchbox_find, launchbox::launchbox_search, launchbox::launchbox_pictures, all_screenshots, delete_screenshot, art::music_read, check_players_folder,
             copy_screenshot, show_screenshot, screenshots_set_root, controllers, pads_window_off, pad_right_stick, prefetch_images, versions, build_check, news, game_info, mods_state,
             mod_install, mod_remove, open_mods, send_report, beta_feedback, logs_zip::export_logs, library_list::library_list_save, library_list::library_list_open, library_list::library_list_version, game_programs, start_with_programs, game_root, update_launcher, resume_game, game_setup, set_game_copy, free_up_space, set_update_copy, set_game_setting, set_game_slider, set_game_binding, reset_game_bindings, usage::report_preview, usage::my_reports, usage::report_reply, usage::review_delete,
             recomp_games, adopt::move_listing, update_info, set_proxy, umu_repair, dlss_fetch, dlss_set, dlss_state, dlss_remove, cloud::library_pull, cloud::library_push, cloud::playtime_push, cloud::playtime_pull, cloud::playtime_reset, cloud::spons_mine, cloud::spons_seen, cloud::home_layout, cloud::announce, cloud::ultra_supporters, cloud::saves_open_backups, game_action, setup_copy, setup_cancel, setup_status, setup_begin, setup_end, setup_window_copy, setup_input_set, setup_key_remove, setup_inputs_run, game_support, set_game_options,
@@ -19741,6 +19785,66 @@ mod tests {
             Err(Error::Msg(m)) => m,
             other => panic!("expected a refusal, got {other:?}"),
         }
+    }
+
+    /// The folder `picked` beside the game "g" of one_game, for another game to go straight into.
+    fn picked_folder(name: &str) -> (PathBuf, App, PathBuf) {
+        let (d, st) = one_game(name);
+        let picked = d.join("Hopper (my own name)");
+        std::fs::create_dir_all(&picked).unwrap();
+        (d, st, picked)
+    }
+
+    #[test]
+    fn a_new_game_goes_straight_into_the_folder_the_player_picked() {
+        let (d, st, picked) = picked_folder("straight");
+        std::fs::write(picked.join(".DS_Store"), b"").unwrap();
+        assert_eq!(players_folder(&st.lib.lock().unwrap(), &picked).unwrap(), picked);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_new_game_never_goes_straight_into_a_folder_with_files() {
+        let (d, st, picked) = picked_folder("straight-files");
+        std::fs::write(picked.join("photo.jpg"), b"mine").unwrap();
+        assert!(players_folder(&st.lib.lock().unwrap(), &picked).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_new_game_never_goes_straight_into_another_games_folder() {
+        let (d, st, _) = picked_folder("straight-taken");
+        assert!(players_folder(&st.lib.lock().unwrap(), &d.join("g")).is_err());
+        assert!(players_folder(&st.lib.lock().unwrap(), &d.join("g").join("mods")).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_new_game_never_goes_straight_into_a_library() {
+        let (d, st, picked) = picked_folder("straight-library");
+        st.lib.lock().unwrap().settings.library_dirs.push(picked.clone());
+        assert!(players_folder(&st.lib.lock().unwrap(), &picked).is_err());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn an_install_outside_the_libraries_leaves_no_empty_folders_beside_the_game() {
+        let (d, st, _) = picked_folder("straight-beside");
+        std::fs::create_dir_all(d.join(".staging")).unwrap();
+        std::fs::create_dir_all(d.join(".downloads")).unwrap();
+        std::fs::write(d.join(".downloads").join("paused.part"), b"half").unwrap();
+        drop(work_folders(&st.lib.lock().unwrap(), &d));
+        assert!(!d.join(".staging").exists());
+        assert!(d.join(".downloads").join("paused.part").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn an_install_in_a_library_keeps_its_folders_for_the_next_one() {
+        let (d, st, _) = picked_folder("straight-kept");
+        st.lib.lock().unwrap().settings.library_dir = d.clone();
+        assert!(work_folders(&st.lib.lock().unwrap(), &d).is_none());
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "自动开始的更新在下载完后会停下，等你按“更新”时再安装。",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} 已下载。按“更新”即可安装。",
  "Downloaded": "已下载",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "在手柄上按住 View + B 2 秒即可关闭游戏。未保存的内容将会丢失。"
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "在手柄上按住 View + B 2 秒即可关闭游戏。未保存的内容将会丢失。",
+ "Install Straight into a Folder…": "直接安装到文件夹…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "请选择一个只给这款游戏用的空文件夹。已经放在文件夹里的重编译游戏，可以用“查找已安装的”添加。"
 }

@@ -566,6 +566,11 @@
     const places = on ? await Promise.all(libs.map((l) => newGamePlace(id, l.path, on))) : [];
     const items = libs.map((l, i) => ({ label: l.path, sub: [l.free != null ? tf('{free} free', { free: fmtB(l.free) }) : '', l.default ? t('default') : '', on ? places[i].slice(l.path.length).replace(/^[\\/]+/, '') : ''].filter(Boolean).join(' · '), icon: 'folder', run: () => go(l.path) }));
     items.push({ label: t('Sort New Games into Folders'), sub: on ? layoutName(folderLayout()) : t('Off'), icon: on ? 'check' : 'close', gap: true, focus: at === 'sort', run: async () => { await saveSettings({ sort_new_games: !on }, true); return window.tvLocation(id, tag, 'sort'); } });
+    items.push({ label: t('Install Straight into a Folder…'), icon: 'openfolder', focus: at === 'own', run: async () => {
+      const folder = await pickGameFolder(a.name);
+      if (!folder) return window.tvLocation(id, tag, 'own');
+      await saveSettings({ asked_location: true }); await startInstall(id, folder, tag, false, false, true); draw(true);
+    } });
     items.push({ label: t('Cancel'), icon: 'chevL', gap: true, run: () => {} });
     const title = tf('Where should {name} go?', { name: a.name });
     sheet(title, items, 'where', `<h3>${esc(title)}</h3><p class="tv-sreq-p dim">${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>`);

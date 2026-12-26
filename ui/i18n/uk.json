@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Оновлення, які починаються самі, зупиняються після завантаження й встановлюються, коли ти натиснеш «Оновити».",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version}: завантажено. Натисни «Оновити», щоб установити.",
  "Downloaded": "Завантажено",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Утримуйте View + B на контролері 2 секунди, щоб закрити гру. Усе незбережене буде втрачено."
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Утримуйте View + B на контролері 2 секунди, щоб закрити гру. Усе незбережене буде втрачено.",
+ "Install Straight into a Folder…": "Установити прямо в теку…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Вибери порожню теку, яка буде лише для цієї гри. Рекомпіляція, яка вже лежить у тебе в теці, додається через «Знайти встановлену»."
 }

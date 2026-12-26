@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Las actualizaciones que empiezan solas se detienen una vez descargadas y se instalan cuando pulsas Actualizar.",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} está descargado. Pulsa Actualizar para instalarlo.",
  "Downloaded": "Descargada",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Mantén View + B en tu mando durante 2 segundos para cerrar el juego. Se perderá lo que no hayas guardado."
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Mantén View + B en tu mando durante 2 segundos para cerrar el juego. Se perderá lo que no hayas guardado.",
+ "Install Straight into a Folder…": "Instalar directamente en una carpeta…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Elige una carpeta vacía que sea solo para este juego. Un recomp que ya tengas en una carpeta se añade con Localizar instalación."
 }

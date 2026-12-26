@@ -14,10 +14,11 @@ const fn = (name) => app.match(new RegExp(`^(?:async )?function ${name}\\([^]*?^
 const MORE_ACT = more.match(/^window\.moreAct = [^]*?^};/m)[0];
 const TV_LOCATION = tv.match(/^ {2}window\.tvLocation = [^]*?^ {2}};/m)[0];
 
-const HOME = '/games', OTHER = '/drive/games';
+const HOME = '/games', OTHER = '/drive/games', MINE = '/mine/Sky Racer';
 
 // A PC with two library folders, so a new game's folder is asked for. bp: in Big Picture.
-function world({ library = {}, bp = false } = {}) {
+// refused: why the core won't have the folder of the player's own.
+function world({ library = {}, bp = false, refused = '' } = {}) {
   const installs = [], shown = [];
   const plain = (x) => JSON.parse(JSON.stringify(x));
   const S = {
@@ -27,16 +28,19 @@ function world({ library = {}, bp = false } = {}) {
   const c = vm.createContext({
     S, TV: { on: bp }, window: {}, document: { body: { classList: { contains: (k) => bp && k === 'tv-on' } } },
     t: (x) => x, tf: (x) => x, esc: String, byId: (id) => ({ id, name: id }), subOf: () => '', parentId: (id) => id, gamesOf: () => [], hasGames: () => false,
-    askSwitch: async () => true, badVersion: () => null, loadLibs: async () => {}, libChoices: () => '', render() {}, draw() {}, toast() {}, fail: (e) => { throw e; },
+    askSwitch: async () => true, badVersion: () => null, loadLibs: async () => {}, libChoices: () => '', render() {}, draw() {}, toast() {}, fail: (e) => { if (e !== refused) throw e; }, pickFile: async () => MINE,
     saveSettings: async (x) => Object.assign(S.settings, x), saveUi: async (x) => Object.assign(S.settings.ui, x),
     newGamePlace: async () => '', layoutName: () => '', folderLayout: () => [], betaOf: (id) => ({ id: 'b1', app: id, name: id }), betaTag: async () => 'v2.0-test', buildPill: () => '',
     // The folder picked in the desktop's window is its checked choice.
     $: (sel, m) => (sel === 'input[name=lib]:checked' ? { value: m.folder } : { checked: false }),
-    modal: (html, press) => { const m = { folder: HOME, press: (x) => press({ dataset: x }, () => {}), addEventListener() {} }; shown.push(m); return m; },
+    modal: (html, press) => { const m = { folder: HOME, press: (x, close = () => {}) => press({ dataset: x }, close), addEventListener() {} }; shown.push(m); return m; },
     sheet: (title, items) => shown.push({ items }),
-    invoke: async (cmd, args) => { if (cmd === 'install') installs.push(plain(args)); },
+    invoke: async (cmd, args) => {
+      if (cmd === 'install') installs.push(plain(args));
+      if (cmd === 'check_players_folder' && refused) throw refused;
+    },
   });
-  vm.runInContext(['startInstall', 'dlArgs', 'locationModal', 'pickBuild'].map(fn).join('\n') + '\n' + MORE_ACT + '\n' + TV_LOCATION, c);
+  vm.runInContext(['startInstall', 'dlArgs', 'resumeDl', 'pickGameFolder', 'locationModal', 'pickBuild'].map(fn).join('\n') + '\n' + MORE_ACT + '\n' + TV_LOCATION, c);
   const settle = () => new Promise((ok) => setImmediate(ok));
   return {
     c, installs, shown, settle,
@@ -95,4 +99,60 @@ test('Play the beta on a game that is installed asks for no folder', async () =>
   await w.installBeta();
   assert.equal(w.shown.length, 0);
   assert.deepEqual(w.installs, [{ id: 'skyracer', dir: null, tag: 'v2.0-test' }]);
+});
+
+test('a game can go straight into a folder of the player\'s own', async () => {
+  const w = world();
+  await w.c.startInstall('skyracer', undefined, 'v1.0');
+  await w.shown.pop().press({ x: 'own' });
+  assert.deepEqual(w.installs, [{ id: 'skyracer', dir: MINE, tag: 'v1.0', ownFolder: true }]);
+});
+
+test('Big Picture can put a game straight into a folder too', async () => {
+  const w = world({ bp: true });
+  await w.c.startInstall('skyracer', undefined, 'v1.0');
+  await w.shown.pop().items.find((x) => x.label === 'Install Straight into a Folder…').run();
+  assert.deepEqual(w.installs, [{ id: 'skyracer', dir: MINE, tag: 'v1.0', ownFolder: true }]);
+});
+
+test('a folder that can\'t be the game\'s own installs nothing, and another can be picked', async () => {
+  const w = world({ refused: 'Pick an empty folder.' });
+  await w.c.startInstall('skyracer');
+  let closed = false;
+  await w.shown[0].press({ x: 'own' }, () => { closed = true; });
+  assert.deepEqual(w.installs, []);
+  assert.equal(closed, false);
+});
+
+test('Big Picture asks again on the same choice when the folder can\'t be the game\'s own', async () => {
+  const w = world({ bp: true, refused: 'Pick an empty folder.' });
+  await w.c.startInstall('skyracer');
+  await w.shown.pop().items.find((x) => x.label === 'Install Straight into a Folder…').run();
+  assert.deepEqual(w.shown.pop().items.filter((x) => x.focus).map((x) => x.label), ['Install Straight into a Folder…']);
+  assert.deepEqual(w.installs, []);
+});
+
+test('a paused download goes on into the player\'s own folder', async () => {
+  const w = world();
+  await w.c.startInstall('skyracer');
+  await w.shown.pop().press({ x: 'own' });
+  w.c.resumeDl('skyracer');
+  assert.equal(w.installs[1].ownFolder, true);
+});
+
+test('the build picked goes into the player\'s own folder', async () => {
+  const w = world();
+  await w.c.startInstall('skyracer');
+  await w.shown.pop().press({ x: 'own' });
+  w.c.pickBuild('skyracer', { tag: 'v1.0', linux: 'sky-linux.zip', windows: 'sky-win.zip' });
+  w.shown.pop().press({ x: 'b', system: 'linux' });
+  assert.deepEqual(w.installs.pop(), { id: 'skyracer', dir: MINE, tag: null, system: 'linux', ownFolder: true });
+});
+
+test('Ask Every Time ticked beside a folder of the player\'s own is kept', async () => {
+  const w = world();
+  await w.c.startInstall('skyracer');
+  w.c.$ = () => ({ checked: true });
+  await w.shown.pop().press({ x: 'own' });
+  assert.equal(w.c.S.settings.ui.ask_where, true);
 });

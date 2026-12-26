@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "Aktualizacje, które zaczynają się same, zatrzymują się po pobraniu i instalują się, gdy naciśniesz Aktualizuj.",
  "{name} {version} is downloaded. Press Update to install it.": "Pobrano {name} {version}. Naciśnij Aktualizuj, aby zainstalować.",
  "Downloaded": "Pobrano",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Przytrzymaj View + B na kontrolerze przez 2 sekundy, aby zamknąć grę. Wszystko, czego nie zapiszesz, przepadnie."
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "Przytrzymaj View + B na kontrolerze przez 2 sekundy, aby zamknąć grę. Wszystko, czego nie zapiszesz, przepadnie.",
+ "Install Straight into a Folder…": "Zainstaluj prosto do folderu…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Wybierz pusty folder przeznaczony tylko dla tej gry. Recomp, który masz już w folderze, dodasz przez Znajdź instalację."
 }

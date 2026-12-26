@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "อัปเดตที่เริ่มเองจะหยุดเมื่อดาวน์โหลดเสร็จ และจะติดตั้งเมื่อคุณกดอัปเดต",
  "{name} {version} is downloaded. Press Update to install it.": "ดาวน์โหลด {name} {version} แล้ว กดอัปเดตเพื่อติดตั้ง",
  "Downloaded": "ดาวน์โหลดแล้ว",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "กด View + B ค้างไว้บนคอนโทรลเลอร์ 2 วินาทีเพื่อปิดเกม สิ่งที่ยังไม่ได้เซฟจะหายไป"
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "กด View + B ค้างไว้บนคอนโทรลเลอร์ 2 วินาทีเพื่อปิดเกม สิ่งที่ยังไม่ได้เซฟจะหายไป",
+ "Install Straight into a Folder…": "ติดตั้งลงในโฟลเดอร์โดยตรง…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "เลือกโฟลเดอร์ว่างที่ใช้สำหรับเกมนี้เท่านั้น Recomp ที่คุณมีอยู่ในโฟลเดอร์แล้วเพิ่มได้ด้วยค้นหาที่ติดตั้งไว้"
 }

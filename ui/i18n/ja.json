@@ -4365,5 +4365,7 @@
  "Updates that start on their own stop once they're downloaded, and install when you press Update.": "自動で始まるアップデートはダウンロードが終わると止まり、「アップデート」を押すとインストールされます。",
  "{name} {version} is downloaded. Press Update to install it.": "{name} {version} をダウンロードしました。「アップデート」を押すとインストールされます。",
  "Downloaded": "ダウンロード済み",
- "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "コントローラーの View + B を 2 秒間長押しすると、ゲームを終了できます。保存していないデータは失われます。"
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "コントローラーの View + B を 2 秒間長押しすると、ゲームを終了できます。保存していないデータは失われます。",
+ "Install Straight into a Folder…": "フォルダーに直接インストール…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "このゲーム専用の空のフォルダーを選んでください。すでにフォルダーにあるリコンパイル版は「インストール済みを探す」で追加できます。"
 }
