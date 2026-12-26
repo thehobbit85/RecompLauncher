@@ -1147,11 +1147,7 @@ pub(crate) fn change_project(st: &App, old: &str, project: &str, cat: &Value) ->
     let before = l.clone();
     l.installed.remove(old);
     l.installed.insert(new.clone(), next.clone());
-    l.project_aliases.remove(&new);
-    for target in l.project_aliases.values_mut() {
-        if target == old { *target = new.clone(); }
-    }
-    if new != old { l.project_aliases.insert(old.to_string(), new.clone()); }
+    l.move_project_id(old, &new);
     if let Some(mods) = l.mods.remove(old) { l.mods.insert(new.clone(), mods); }
     for (from, to) in crate::games::renames(l.arts.keys(), old, &new) {
         if let Some(art) = l.arts.remove(&from) { l.arts.insert(to, art); }

@@ -3109,9 +3109,7 @@ pub(crate) fn merge_mine(st: &App, cat: &Value) -> Vec<(String, String, String)>
                     g.id = new.clone();
                     l.put(&new, g);
                 }
-                for target in l.project_aliases.values_mut() {
-                    if target == &old { *target = new.clone(); }
-                }
+                l.move_project_id(&old, &new);
                 if let Some(m) = l.mods.remove(&old) {
                     l.mods.entry(new.clone()).or_insert(m);
                 }
@@ -19790,6 +19788,20 @@ mod tests {
         // Nothing more to do the next time.
         assert!(merge_mine(&st, &catalog::with_mine(&d, json!({ "apps": [{ "id": "game", "repo": "me/game" }] }))).is_empty());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_shortcut_to_a_game_added_by_link_starts_the_lists_one() {
+        let d = std::env::temp_dir().join(format!("rl-merge-shortcut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        catalog::save_mine(&d, json!([{ "id": "gh-me-game", "repo": "me/game", "custom": true }]).as_array().unwrap()).unwrap();
+        let mut lib = Library::default();
+        lib.installed.insert("gh-me-game".into(), Installed { id: "gh-me-game".into(), path: d.join("game"), ..Default::default() });
+        let st = app_in(&d, lib);
+        merge_mine(&st, &catalog::with_mine(&d, json!({ "apps": [{ "id": "game", "repo": "me/game" }] })));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(st.lib.lock().unwrap().resolve_project_id("gh-me-game"), "game");
     }
 
     #[test]
