@@ -247,6 +247,82 @@ fn a_games_setup_run_leaves_other_recomps_free() {
     assert!(!busy);
 }
 
+/// Why something wasn't done, or None when it went through.
+fn refused<T>(r: Res<T>) -> Option<String> {
+    r.err().map(|e| e.to_string())
+}
+
+#[test]
+fn a_game_isnt_uninstalled_while_its_set_up() {
+    let f = Fixture::new("uninstall-in-setup");
+    let _setting_up = start_setting_up(&f.0, "uninstall-in-setup", "uninstall-in-setup").unwrap();
+    let said = refused(uninstall_game(&f.0, "uninstall-in-setup".into(), true, None));
+    assert_eq!(said.as_deref(), Some(SETTING_UP));
+}
+
+#[test]
+fn a_recomp_isnt_uninstalled_while_one_of_its_games_is_set_up() {
+    let f = Fixture::new("uninstall-cogbox");
+    let _setting_up = start_setting_up(&f.0, "uninstall-cogbox--gow1", "uninstall-cogbox").unwrap();
+    let said = refused(uninstall_game(&f.0, "uninstall-cogbox".into(), true, None));
+    assert_eq!(said.as_deref(), Some(SETTING_UP));
+}
+
+/// Cancel Setup only tells a setup to stop: until it has, it may still be writing a file.
+#[test]
+fn a_game_isnt_uninstalled_while_its_cancelled_setup_still_stops() {
+    let f = Fixture::new("uninstall-in-cancel");
+    let _setting_up = start_setting_up(&f.0, "uninstall-in-cancel", "uninstall-in-cancel").unwrap();
+    SETUP_RUN.lock().unwrap().get_or_insert_with(HashMap::new).insert("uninstall-in-cancel".into(), 1);
+    setup_cancel("uninstall-in-cancel".into());
+    let said = refused(uninstall_game(&f.0, "uninstall-in-cancel".into(), true, None));
+    assert_eq!(said.as_deref(), Some(SETTING_UP));
+}
+
+#[test]
+fn a_game_can_be_uninstalled_once_its_setup_has_ended() {
+    let f = Fixture::new("uninstall-after-setup");
+    drop(start_setting_up(&f.0, "uninstall-after-setup", "uninstall-after-setup").unwrap());
+    assert_eq!(refused(uninstall_game(&f.0, "uninstall-after-setup".into(), true, None)), None);
+}
+
+#[test]
+fn a_game_isnt_moved_while_its_set_up() {
+    let f = Fixture::new("move-in-setup");
+    let _setting_up = start_setting_up(&f.0, "move-in-setup", "move-in-setup").unwrap();
+    assert_eq!(refused(ready_to_move(&f.0, "move-in-setup")).as_deref(), Some(SETTING_UP));
+}
+
+#[test]
+fn a_game_can_be_moved_once_its_setup_has_ended() {
+    let f = Fixture::new("move-after-setup");
+    drop(start_setting_up(&f.0, "move-after-setup", "move-after-setup").unwrap());
+    assert_eq!(refused(ready_to_move(&f.0, "move-after-setup")), None);
+}
+
+#[test]
+fn a_game_isnt_set_up_while_it_moves() {
+    let f = Fixture::new("setup-in-move");
+    let _moving = start_moving(&f.0, "setup-in-move").unwrap();
+    assert_eq!(refused(start_setting_up(&f.0, "setup-in-move", "setup-in-move")).as_deref(), Some(MOVING));
+}
+
+#[test]
+fn a_game_of_several_isnt_set_up_while_its_recomp_is_uninstalled() {
+    let f = Fixture::new("setup-cogbox");
+    let _uninstalling = start_uninstalling(&f.0, "setup-cogbox").unwrap();
+    assert_eq!(refused(start_setting_up(&f.0, "setup-cogbox--gow1", "setup-cogbox")).as_deref(), Some(UNINSTALLING));
+}
+
+#[test]
+fn a_setup_refused_during_a_move_can_start_after_it() {
+    let f = Fixture::new("setup-after-move");
+    let moving = start_moving(&f.0, "setup-after-move").unwrap();
+    let _ = refused(start_setting_up(&f.0, "setup-after-move", "setup-after-move"));
+    drop(moving);
+    assert_eq!(refused(start_setting_up(&f.0, "setup-after-move", "setup-after-move")), None);
+}
+
 /// A window opened again while setup runs: each finished step keeps the last line it said, and
 /// the running step's progress lines don't land on the ones before it.
 #[test]

@@ -1729,6 +1729,17 @@ pub(crate) fn files_busy(st: &App, id: &str) -> Option<&'static str> {
     None
 }
 
+/// Why a game's folder can't be moved or deleted yet: one of its mods is going in or coming out, or
+/// it's being set up. Asked once the game is marked as moving or being uninstalled: a mod or a setup
+/// that starts from now on sees the mark (mods_blocked, start_setting_up), and one that started
+/// already finishes first.
+fn folder_in_use(id: &str) -> Option<&'static str> {
+    if mods_busy_under(id) {
+        return Some(MODS_BUSY);
+    }
+    setup_busy(id).then_some(SETTING_UP)
+}
+
 /// Android: the Library brought in line with the games installed on the device. True when it changed.
 #[tauri::command(async)]
 fn android_sync(st: State<'_, App>) -> bool {
@@ -1953,10 +1964,8 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
     return android::uninstall(st, &id);
     // Marked first, so a second call (test control, another window) can't start on the same folder.
     let Some(_uninstalling) = start_uninstalling(st, &id) else { return Err(Error::Msg(UNINSTALLING.into())) };
-    // Asked once it's marked: a mod that takes its turn from now on sees the uninstall
-    // (mods_blocked), and one that took it already, an automatic update say, finishes first.
-    if mods_busy_under(&id) {
-        return Err(Error::Msg(MODS_BUSY.into()));
+    if let Some(why) = folder_in_use(&id) {
+        return Err(Error::Msg(why.into()));
     }
     if st.running.lock().unwrap().contains_key(&id) {
         return Err(Error::Msg("Close the game first.".into()));
@@ -2252,33 +2261,37 @@ async fn game_size(st: State<'_, App>, id: String) -> Res<Option<u64>> {
         .map_err(|e| Error::Msg(e.to_string()))
 }
 
-#[tauri::command]
-async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, use_there: Option<bool>) -> Res<Installed> {
-    if st.running.lock().unwrap().contains_key(&id) {
+/// Marks a game as moving, or says why it can't be moved right now. Gives its record with the mark.
+fn ready_to_move<'a>(st: &'a App, id: &str) -> Res<(Installed, Moving<'a>)> {
+    if st.running.lock().unwrap().contains_key(id) {
         return Err(Error::Msg("Close the game first.".into()));
     }
-    let g = st.lib.lock().unwrap().installed.get(&id).cloned().ok_or_else(|| Error::Msg("It isn't installed.".into()))?;
+    let g = st.lib.lock().unwrap().installed.get(id).cloned().ok_or_else(|| Error::Msg("It isn't installed.".into()))?;
     if g.local {
         return Err(Error::Msg("A local build stays in its own folder.".into()));
     }
-    if let Some(why) = files_busy(&st, &id) {
+    if let Some(why) = files_busy(st, id) {
         return Err(Error::Msg(why.into()));
     }
-    if st.jobs.lock().unwrap().contains_key(&id) {
+    if st.jobs.lock().unwrap().contains_key(id) {
         return Err(Error::Msg(MOVING.into()));
     }
-    // Marked as moving before its mods are looked at: a mod that takes its turn from now on sees the
-    // move (mods_blocked), and one that took it already is seen here, so a mod never lands in the
-    // folder as it moves. Held until the library has the new folder.
-    let Some(_moving) = start_moving(&st, &id) else {
+    let Some(moving) = start_moving(st, id) else {
         return Err(Error::Msg(MOVING.into()));
     };
-    if mods_busy_under(&id) {
-        return Err(Error::Msg(MODS_BUSY.into()));
+    if let Some(why) = folder_in_use(id) {
+        return Err(Error::Msg(why.into()));
     }
     if library::shared_folder(&g.path, &st.lib.lock().unwrap().settings.all_libraries()) {
         return Err(Error::Msg("Its folder holds more than the game, so it stays where it is. Install it into a library to be able to move it.".into()));
     }
+    Ok((g, moving))
+}
+
+#[tauri::command]
+async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, use_there: Option<bool>) -> Res<Installed> {
+    // The mark is held until the library has the new folder.
+    let (g, _moving) = ready_to_move(&st, &id)?;
     let dest = PathBuf::from(&to).join(g.path.file_name().unwrap_or_default());
     if dest == g.path {
         return Ok(g);
@@ -5325,6 +5338,32 @@ pub(crate) fn setup_busy(id: &str) -> bool {
     running || INPUT_WORKERS.lock().unwrap().iter().any(|x| busy(x))
 }
 
+/// Holds a game in INPUT_WORKERS while it's set up, or waits its turn for that. Dropped on every way
+/// out of it, an error before the setup starts included.
+struct SettingUp(String);
+
+impl Drop for SettingUp {
+    fn drop(&mut self) {
+        INPUT_WORKERS.lock().unwrap().retain(|x| x != &self.0);
+    }
+}
+
+/// Marks a game as being set up, or says why it can't be right now. `rid`: the install it's set up
+/// in. Whether that one is moving or being uninstalled is asked once the game is marked: a move or an
+/// uninstall that starts from now on sees the setup (folder_in_use), and one that started already is
+/// seen here, so a build never goes into a folder that's on its way out.
+fn start_setting_up(st: &App, id: &str, rid: &str) -> Res<SettingUp> {
+    if setup_busy(id) || setup_busy(rid) || st.running.lock().unwrap().contains_key(rid) {
+        return Err(Error::Msg("Close the game or stop setup first.".into()));
+    }
+    INPUT_WORKERS.lock().unwrap().push(id.to_string());
+    let setting_up = SettingUp(id.to_string());
+    if let Some(why) = files_busy(st, rid) {
+        return Err(Error::Msg(why.into()));
+    }
+    Ok(setting_up)
+}
+
 fn setup_stopped(id: &str, run: u64) -> bool {
     SETUP_RUN.lock().unwrap().as_ref().and_then(|m| m.get(id).copied()) != Some(run)
 }
@@ -5492,9 +5531,8 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
     let pick = game_of(st, &id);
     let rid = pick.as_ref().map(|p| p.recomp.clone()).unwrap_or_else(|| id.clone());
     let sub = pick.as_ref().map(|p| p.game.id.clone());
-    if setup_busy(&id) || setup_busy(&rid) || st.running.lock().unwrap().contains_key(&rid) {
-        return Err("Close the game or stop setup first.".into());
-    }
+    // Before its record is read: a move that ends meanwhile gives the game another folder.
+    let setting_up = start_setting_up(st, &id, &rid)?;
     // The window whose picks it runs with: only that one is told what its step refuses.
     let (window, mut g) = window_picks(&rid, in_plain_folder(st, &rid)?);
     let mut p = profile_of(st, &rid, &g).ok_or_else(|| Error::Msg("The launcher can't set this game up yet.".into()))?;
@@ -5532,7 +5570,6 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
         required_ticked(&st.dir, pr, &g)?;
         settle_prepare_opts(st, &rid, pr);
     }
-    INPUT_WORKERS.lock().unwrap().push(id.clone());
     let run = SETUP_NEXT.fetch_add(1, Ordering::Relaxed);
     SETUP_RUN.lock().unwrap().get_or_insert_with(HashMap::new).insert(id.clone(), run);
     // Its place is taken now, not in the thread, so setups started one after another run in that order.
@@ -5569,7 +5606,7 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
                 m.remove(&id);
             }
         }
-        INPUT_WORKERS.lock().unwrap().retain(|x| x != &id);
+        drop(setting_up);
     });
     Ok(())
 }
@@ -11718,7 +11755,7 @@ fn mods_blocked(st: &App, id: &str) -> Option<&'static str> {
     }
     let installing = st.jobs.lock().unwrap().keys().any(|k| k == id || *k == recomp);
     if installing || mods_setup_busy(id, &recomp) {
-        return Some("Wait until the game finishes installing or setting up, then try again.");
+        return Some(SETTING_UP);
     }
     files_busy(st, id)
 }
@@ -11729,6 +11766,7 @@ fn mods_setup_busy(id: &str, recomp: &str) -> bool {
     setup_busy(id) || setup_busy(recomp)
 }
 
+const SETTING_UP: &str = "Wait until the game finishes installing or setting up, then try again.";
 const MODS_BUSY: &str = "Wait until the mod finishes going in or coming out, then try again.";
 
 /// A mod is going in or coming out for the game or, given a recomp's id, for any of its games.
