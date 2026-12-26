@@ -3398,7 +3398,7 @@ struct ShortcutParts {
 async fn shortcut_parts(st: &App, id: &str) -> Res<ShortcutParts> {
     let g = installed_or_game(st, id)?;
     // The player's icon (Customize) or the list's, else the game's program.
-    let icon = game_art(st, id, &g).await.icon;
+    let icon = game_icon(st, id, &g).await;
     let name = shown_name(st, id, &g).await;
     let direct = shortcut_program(st, id, &g);
     Ok(ShortcutParts { name, icon, direct })
@@ -3784,20 +3784,28 @@ async fn game_art(st: &App, id: &str, g: &Installed) -> GameArt {
     let logo = pick(st, own.logo_file.as_ref(), &url("logo")).await;
     let own_look = own.hero_file.iter().chain(&own.logo_file).any(|f| f.is_file());
     let grid = if own_look { (vec![], "jpg") } else { pick(st, None, &url("grid")).await };
-    // The icon: the player's, else the list's (kept in the covers folder), else (Windows) the
-    // game's program.
-    let mut icon = own.icon_file.clone().filter(|f| f.is_file());
-    let icon_url = url("icon");
-    if icon.is_none() && !icon_url.is_empty() {
-        icon = list_icon(st, id, &icon_url).await;
+    let icon = game_icon(st, id, g).await;
+    GameArt { cover, hero, logo, grid, icon }
+}
+
+/// The file with a game's icon: the player's, else the list's (kept in the covers folder), else
+/// (Windows) the game's program.
+async fn game_icon(st: &App, id: &str, g: &Installed) -> Option<PathBuf> {
+    let sel = game_of(st, id);
+    let mut icon = own_pics(st, g, sel.as_ref()).icon_file.filter(|f| f.is_file());
+    if icon.is_none() {
+        let a = art_entry(st, id, sel.as_ref()).await;
+        let url = catalog::art_url(&a, "icon", game_art_only(st, id, g, sel.as_ref()));
+        if !url.is_empty() {
+            icon = list_icon(st, id, url).await;
+        }
     }
-    let icon = match icon {
+    match icon {
         Some(p) if cfg!(windows) => Some(Some(p.with_extension("ico")).filter(|i| i.is_file()).unwrap_or(p)),
         Some(p) => Some(p),
         None if cfg!(windows) => g.exe.as_ref().map(|e| g.path.join(e)),
         None => None,
-    };
-    GameArt { cover, hero, logo, grid, icon }
+    }
 }
 
 /// Steam's wide picture (920x430): the background filled to that shape, with the logo on it when
@@ -5288,21 +5296,30 @@ fn start_game_with_monitor_context(
         });
     }
     ping::game_start(app, &id);
-    // The player's own icon (Customize) on the game's window and taskbar button, once its window
-    // is up. Looked for a few times, since games take a while to open their window.
+    // On the game's windows, once they're up: the player's own icon (Customize), and what the
+    // taskbar pins when the player pins them. Looked for a few times, since games take a while to
+    // open their window.
     #[cfg(windows)]
-    let own_icon = window_icon(&st, &g, pick.as_ref());
-    #[cfg(windows)]
-    if let Some(png) = own_icon.as_ref().filter(|f| f.extension().map(|e| e.eq_ignore_ascii_case("png")).unwrap_or(false)).and_then(|f| std::fs::read(f).ok()) {
+    {
+        let own_icon = window_icon(&st, &g, pick.as_ref());
+        let png = own_icon.filter(|f| f.extension().map(|e| e.eq_ignore_ascii_case("png")).unwrap_or(false)).and_then(|f| std::fs::read(f).ok());
         let dir = if exe.starts_with(&g.path) { g.path.clone() } else { exe.parent().map(Path::to_path_buf).unwrap_or_else(|| g.path.clone()) };
-        let (a, idc) = (app.clone(), id.clone());
+        let (a, idc, played) = (app.clone(), id.clone(), full_id.clone());
         std::thread::spawn(move || {
+            let st = a.state::<App>();
+            let parts = tauri::async_runtime::block_on(shortcut_parts(&st, &played)).ok();
+            let pin = parts.map(|p| shortcuts::taskbar_pin(&played, &p.name, p.icon));
             for wait in [3u64, 5, 7, 15, 30] {
                 std::thread::sleep(std::time::Duration::from_secs(wait));
-                if !a.state::<App>().running.lock().unwrap().contains_key(&idc) {
+                if !st.running.lock().unwrap().contains_key(&idc) {
                     break;
                 }
-                win::set_window_icon(&dir, &png);
+                if let Some(png) = &png {
+                    win::set_window_icon(&dir, png);
+                }
+                if let Some(pin) = &pin {
+                    win::set_window_pin(&dir, pin);
+                }
             }
         });
     }
