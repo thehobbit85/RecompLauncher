@@ -10693,7 +10693,8 @@ fn not_a_program_on(p: &Path, os: &str) -> Option<&'static str> {
     let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     match ext.as_str() {
         e if roms::SWITCH_DUMPS.contains(&e) => Some(disc_image),
-        "iso" | "img" | "mdf" | "nrg" | "gdi" | "pbp" | "cue" | "chd" | "cso" | "gcm" | "rvz" | "wbfs" | "wia" | "gcz" | "nup" | "nca" | "wad" | "wux" | "wud" | "rpx" | "xex" | "xbe" | "elf" | "z64" | "n64" | "v64" | "sfc" | "smc" | "gba" | "nds" | "3ds" | "cia" | "pkg" =>
+        _ if convert::kind_of(p).is_some() => Some(disc_image),
+        "iso" | "img" | "mdf" | "nrg" | "gdi" | "pbp" | "cue" | "gcm" | "nup" | "nca" | "wad" | "wux" | "wud" | "rpx" | "xex" | "xbe" | "elf" | "z64" | "n64" | "v64" | "sfc" | "smc" | "gba" | "nds" | "3ds" | "cia" | "pkg" =>
             Some(disc_image),
         "zip" | "7z" | "rar" | "gz" | "xz" | "tar" =>
             Some("That's a compressed file, not a program. Unpack it first, then pick the program inside."),
@@ -15277,6 +15278,14 @@ mod tests {
     fn a_mac_names_the_recomp_s_app_for_a_disc_image() {
         let why = super::not_a_program_on(std::path::Path::new("Games/game.iso"), "macos");
         assert_eq!(why, Some("That's your game's disc image or ROM, not the program that starts it. Pick the recomp's own program (usually its app); your copy of the game goes in its setup."));
+    }
+
+    #[test]
+    fn no_compressed_disc_image_is_taken_as_the_program() {
+        for ext in ["rvz", "wia", "wbfs", "gcz", "ciso", "tgc", "chd", "cso", "ZSO"] {
+            let why = super::not_a_program_on(std::path::Path::new(&format!("Games/Hopper.{ext}")), "windows");
+            assert!(why.is_some_and(|w| w.starts_with("That's your game's disc image")), "{ext}: {why:?}");
+        }
     }
 
     #[test]
