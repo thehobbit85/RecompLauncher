@@ -177,6 +177,9 @@ static PAUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::ne
 pub(crate) fn paused() -> bool {
     PAUSED.load(std::sync::atomic::Ordering::Relaxed)
 }
+/// Held by the tests that pause cloud saves or note a failed upload, since they all share PAUSED.
+#[cfg(test)]
+static PAUSED_TESTS: Mutex<()> = Mutex::new(());
 /// What the site says while cloud saves are paused, when it doesn't say it itself.
 const PAUSED_TEXT: &str = "Cloud saves are paused for now. Your saves on this PC are safe.";
 /// Larger than this, a copy isn't sent (the site and what's in front of it refuse bigger ones).
@@ -1828,6 +1831,17 @@ enum Check {
     Clean(std::time::Instant),
 }
 
+/// What a check says when the cloud's saves couldn't be looked at. To Play, cloud saves paused or
+/// blocked on the site are the same as no connection: the game starts with this PC's save. Sync Now
+/// says why, and for a pack's other games the log does.
+fn not_checked(how: &Check, why: Error) -> Res<Value> {
+    let play_without = *how == Check::Play && paused();
+    if play_without || matches!(why, Error::Net(_)) {
+        return Ok(json!({"action": "offline"}));
+    }
+    Err(why)
+}
+
 async fn check_saves(app: AppHandle, id: String, how: Check) -> Res<Value> {
     let manual = how == Check::Manual;
     let clean_by = match how {
@@ -1852,8 +1866,7 @@ async fn check_saves(app: AppHandle, id: String, how: Check) -> Res<Value> {
     };
     let (list, _) = match listed {
         Ok(x) => x,
-        Err(Error::Net(_)) => return Ok(json!({"action": "offline"})),
-        Err(e) => return Err(e),
+        Err(e) => return not_checked(&how, e),
     };
     let top = list.first();
     if !manual && top.is_none() {
@@ -2965,11 +2978,44 @@ mod account_tests {
         let asked = format!("https://{name}.example/api/launcher.php");
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
         let said = rt.block_on(async {
-            let http = reqwest::Client::builder().no_proxy().build().unwrap();
-            let r = http.get(&here).send().await.unwrap();
+            let http = reqwest::Client::builder().no_proxy().timeout(std::time::Duration::from_secs(10)).build().unwrap();
+            let r = http.get(&here).query(&[("a", "saves")]).send().await.unwrap();
             read_answer(r, &asked).await
         });
         (said, asked)
+    }
+
+    /// What a check says when the site answers it with `status` and `body` instead of the saves.
+    fn checked(how: Check, status: &str, body: &'static str) -> Res<Value> {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
+        let (said, _) = read_from_site("saves-refused", status, body, false);
+        let answer = said.or_else(|why| not_checked(&how, why));
+        PAUSED.store(false, Ordering::Relaxed);
+        answer
+    }
+
+    #[test]
+    fn play_goes_on_with_this_pcs_save_while_cloud_saves_are_paused() {
+        let said = checked(Check::Play, "423 Locked", r#"{"ok":false,"error":"Cloud saves are paused."}"#);
+        assert_eq!(said.unwrap()["action"], "offline");
+    }
+
+    #[test]
+    fn play_goes_on_with_this_pcs_save_while_cloud_saves_are_blocked() {
+        let said = checked(Check::Play, "403 Forbidden", "<html>Blocked</html>");
+        assert_eq!(said.unwrap()["action"], "offline");
+    }
+
+    #[test]
+    fn sync_now_says_that_cloud_saves_are_paused() {
+        let said = checked(Check::Manual, "423 Locked", r#"{"ok":false,"error":"Cloud saves are paused."}"#);
+        assert!(matches!(&said, Err(Error::Msg(why)) if why == "Cloud saves are paused."), "{said:?}");
+    }
+
+    #[test]
+    fn play_still_says_that_the_website_signed_this_pc_out() {
+        let said = checked(Check::Play, "401 Unauthorized", r#"{"ok":false}"#);
+        assert!(matches!(&said, Err(Error::Msg(why)) if why.starts_with("You were signed out.")), "{said:?}");
     }
 
     #[test]
@@ -3758,27 +3804,32 @@ mod status_tests {
 
     #[test]
     fn a_full_cloud_is_its_own_problem() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(problem_kind(&Error::Msg(FULL_TEXT.into())), "full");
     }
 
     #[test]
     fn a_copy_over_the_limit_is_too_big() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         let e = Error::Msg("This save is too big for cloud saves (over 95 MB). It's kept on this PC.".into());
         assert_eq!(problem_kind(&e), "too-big-copy");
     }
 
     #[test]
     fn no_connection_is_offline() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(problem_kind(&Error::Net("Can't reach recomplauncher.com right now.".into())), "offline");
     }
 
     #[test]
     fn any_other_refusal_is_an_error() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(problem_kind(&Error::Msg("That copy is gone.".into())), "error");
     }
 
     #[test]
     fn a_failed_upload_is_remembered() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         let d = tmp("failed");
         sign_in_for_tests(&d, "A");
         note_failure(&d, "g", &Error::Net("Can't reach recomplauncher.com right now.".into()));
@@ -3809,6 +3860,7 @@ mod status_tests {
 
     #[test]
     fn a_readable_folder_keeps_other_problems() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         let d = tmp("folder-other");
         sign_in_for_tests(&d, "A");
         note_failure(&d, "g", &Error::Msg(FULL_TEXT.into()));
@@ -3855,6 +3907,7 @@ mod status_tests {
 
     #[test]
     fn a_copy_keeps_other_problems() {
+        let _one = PAUSED_TESTS.lock().unwrap_or_else(|e| e.into_inner());
         let d = tmp("copy-other");
         sign_in_for_tests(&d, "A");
         let game = Installed { id: "g".into(), ..Default::default() };
