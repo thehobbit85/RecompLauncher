@@ -12156,7 +12156,8 @@ fn start_with_programs(st: State<'_, App>, id: String) -> Res<Vec<String>> {
 }
 
 /// Every program in a game's folder, three folders down at most, relative to it, and a Windows
-/// game's own start scripts (PLAY.bat), which Play starts like a program.
+/// game's own start scripts (PLAY.bat), which Play starts like a program. The likely ones first: a
+/// release can bring its tools along (a compiler, Python), and the windows show only a few.
 fn programs_in(g: &Installed) -> Vec<String> {
     let os = if g.proton { "windows" } else { assets::os_now() };
     let mut out = vec![];
@@ -12171,7 +12172,7 @@ fn programs_in(g: &Installed) -> Vec<String> {
                 if os == "macos" && macos::is_bundle(&p) {
                     if let Some(exe) = macos::bundle_executable(&p, assets::arch_now()) {
                         if let Ok(rel) = exe.strip_prefix(&g.path) {
-                            out.push(rel.to_string_lossy().to_string());
+                            out.push((depth, rel.to_string_lossy().to_string()));
                         }
                     }
                     continue;
@@ -12181,15 +12182,13 @@ fn programs_in(g: &Installed) -> Vec<String> {
                 }
             } else if let Ok(rel) = p.strip_prefix(&g.path) {
                 if install::is_program(&p, os) || (os == "windows" && install::is_start_script(rel, &g.name)) {
-                    out.push(rel.to_string_lossy().to_string());
+                    out.push((depth, rel.to_string_lossy().to_string()));
                 }
-            }
-            if out.len() >= 60 {
-                return out;
             }
         }
     }
-    out
+    out.sort_by_cached_key(|(depth, rel)| (install::never_the_game(Path::new(rel), &[&g.name]), *depth));
+    out.into_iter().map(|(_, rel)| rel).collect()
 }
 
 /// The folder with the game's files, from the one the player picked: that folder, or the one
@@ -17010,6 +17009,13 @@ mod tests {
 
     /// What the lists the player picks a program from hold, for a Windows game with these files.
     fn listed_programs(tag: &str, files: &[&str]) -> Vec<String> {
+        let mut out = programs_offered(tag, files);
+        out.sort();
+        out
+    }
+
+    /// The same, in the order they're offered.
+    fn programs_offered(tag: &str, files: &[&str]) -> Vec<String> {
         let d = std::env::temp_dir().join(format!("rl-listed-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         for f in files {
@@ -17018,10 +17024,25 @@ mod tests {
         }
         // Through Proton, so it's a Windows game on any PC the test runs on.
         let g = crate::library::Installed { name: "Hopper".into(), proton: true, ..installed_at(&d) };
-        let mut out: Vec<String> = super::programs_in(&g).into_iter().map(|p| p.replace('\\', "/")).collect();
+        let out = super::programs_in(&g).into_iter().map(|p| p.replace('\\', "/")).collect();
         let _ = std::fs::remove_dir_all(&d);
-        out.sort();
         out
+    }
+
+    #[test]
+    fn the_games_program_is_offered_ahead_of_a_releases_many_tools() {
+        let mut files: Vec<String> = (0..70).map(|i| format!("unpacker-{i}.exe")).collect();
+        files.push("game/swan.exe".into());
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        assert_eq!(programs_offered("many", &files)[0], "game/swan.exe");
+    }
+
+    #[test]
+    fn programs_near_the_top_of_the_folder_are_offered_first() {
+        let mut first = programs_offered("near", &["swan/swan.exe", "swan/lib/duck.exe", "goose/goose.exe", "goose/lib/duck.exe"]);
+        first.truncate(2);
+        first.sort();
+        assert_eq!(first, ["goose/goose.exe", "swan/swan.exe"]);
     }
 
     #[test]
