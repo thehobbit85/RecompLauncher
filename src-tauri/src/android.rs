@@ -181,7 +181,7 @@ fn kept_download(cache: &std::path::Path, id: &str, asset: &str, tag: &str, size
         }
         return None;
     }
-    Some(install::Downloaded { file: k.file, sha256: k.sha256, verified: k.verified })
+    Some(install::Downloaded { file: k.file, sha256: k.sha256, verified: k.verified, place: None })
 }
 
 /// Downloads the game's APK, checks it, and has Android install it (or update it). Called from
