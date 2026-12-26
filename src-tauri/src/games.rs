@@ -129,6 +129,22 @@ pub fn split(full: &str) -> Option<(&str, &str)> {
     (!r.is_empty() && id_ok(g)).then_some((r, g))
 }
 
+/// Whether an id is this recomp's own, or the full id of one of its games.
+pub fn is_of(id: &str, recomp: &str) -> bool {
+    id == recomp || split(id).is_some_and(|(r, _)| r == recomp)
+}
+
+/// What an id becomes when a recomp's id changes from `old` to `new`: the recomp's own, and each of
+/// its games'. None for any other id, which stays.
+pub fn renamed(id: &str, old: &str, new: &str) -> Option<String> {
+    is_of(id, old).then(|| format!("{new}{}", &id[old.len()..]))
+}
+
+/// The ids among these that change with the recomp's, each with what it becomes (`renamed`).
+pub fn renames<'a>(ids: impl IntoIterator<Item = &'a String>, old: &str, new: &str) -> Vec<(String, String)> {
+    ids.into_iter().filter_map(|id| Some((id.clone(), renamed(id, old, new)?))).collect()
+}
+
 /// What's wrong with a list, for the developer tools. Ok for a list the launcher uses as it is.
 pub fn check(list: &Value) -> Result<(), String> {
     let Some(arr) = list.as_array() else { return Err("\"games\" has to be a list.".into()) };
@@ -426,6 +442,19 @@ mod tests {
         assert_eq!(split("cogbox"), None);
         assert_eq!(split("--gow2"), None);
         assert_eq!(split("cogbox--GOW2"), None);
+    }
+
+    #[test]
+    fn a_packs_games_take_its_new_id() {
+        assert_eq!(renamed("cogbox--gow2", "cogbox", "gears").as_deref(), Some("gears--gow2"));
+    }
+
+    #[test]
+    fn only_a_recomps_own_ids_change_with_it() {
+        assert_eq!(renamed("cogbox", "cogbox", "gears").as_deref(), Some("gears"));
+        assert_eq!(renamed("cogbox-2", "cogbox", "gears"), None);
+        assert_eq!(renamed("cogbox-2--gow2", "cogbox", "gears"), None);
+        assert_eq!(renamed("my--cogbox", "cogbox", "gears"), None);
     }
 
     #[test]

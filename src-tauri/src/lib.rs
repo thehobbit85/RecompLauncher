@@ -3070,12 +3070,14 @@ pub(crate) fn merge_mine(st: &App, cat: &Value) -> Vec<(String, String, String)>
             || saves::chosen_root().is_some_and(|p| !p.is_dir());
         let had = {
             let mut l = st.lib.lock().unwrap();
-            let had = l.installed.contains_key(&old);
-            if busy || (had && l.installed.contains_key(&new)) {
+            let had = l.installed.get(&old).cloned();
+            if busy || (had.is_some() && l.installed.contains_key(&new)) {
                 None
             } else {
-                if let Some(a) = l.arts.remove(&old) {
-                    l.arts.entry(new.clone()).or_insert(a);
+                for (from, to) in games::renames(l.arts.keys(), &old, &new) {
+                    if let Some(a) = l.arts.remove(&from) {
+                        l.arts.entry(to).or_insert(a);
+                    }
                 }
                 l.move_play_history(&old, &new);
                 l.move_shortcut_records(&old, &new);
@@ -3102,11 +3104,18 @@ pub(crate) fn merge_mine(st: &App, cat: &Value) -> Vec<(String, String, String)>
         };
         // Its save backups and this PC's notes about them, and its Look. What the official one
         // already has stays as it is.
-        // Copies in the player's folder are kept by id. Beside the game they're kept by its
-        // folder, which doesn't change: then both are the same folder and nothing moves.
+        // Copies in the player's folder, or of a game outside the libraries, are kept by id. In a
+        // library they're beside the game, by its folder, which doesn't change: then both are the
+        // same folder and nothing moves. A recomp's games keep their own saves under their own ids.
         let renamed = st.lib.lock().unwrap().installed.get(&new).cloned();
-        let copies = (saves::place(&st.dir, &old, renamed.as_ref()), saves::place(&st.dir, &new, renamed.as_ref()));
-        let mut dirs = vec![copies, (st.dir.join("saves").join(&old), st.dir.join("saves").join(&new)), (st.dir.join("looks").join(&old), st.dir.join("looks").join(&new))];
+        let mut dirs = vec![(st.dir.join("looks").join(&old), st.dir.join("looks").join(&new))];
+        for (from, to) in games::renames(&saves::kept_ids(&st.dir, &old, had.as_ref()), &old, &new) {
+            dirs.push((saves::place(&st.dir, &from, had.as_ref()), saves::place(&st.dir, &to, renamed.as_ref())));
+            dirs.push((st.dir.join("saves").join(&from), st.dir.join("saves").join(&to)));
+        }
+        if let (Some(was), Some(now)) = (&had, &renamed) {
+            move_backups(&st.dir, was, now);
+        }
         dirs.retain(|(from, to)| from != to);
         dirs.dedup();
         for (from, to) in dirs {
@@ -3114,7 +3123,7 @@ pub(crate) fn merge_mine(st: &App, cat: &Value) -> Vec<(String, String, String)>
                 trail::note(format!("{new}: couldn't move all of {} to {} ({err})", from.display(), to.display()));
             }
         }
-        trail::note(format!("{old}: the list has it now as {new}; {}", if had { "the copy here moved over to it" } else { "the list's one is used from now on" }));
+        trail::note(format!("{old}: the list has it now as {new}; {}", if had.is_some() { "the copy here moved over to it" } else { "the list's one is used from now on" }));
         out.push((old, new, str_of(o, "name").to_string()));
     }
     if !out.is_empty() {
@@ -3150,20 +3159,27 @@ fn move_into(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
-/// A game's id changed (`old` to `new`) in the player's own settings: lists of ids (favorites,
-/// pins, hidden games) and maps keyed by id (covers, names, choices kept per game).
+/// A game's id changed (`old` to `new`) in the player's own settings, and with it the ids of its
+/// games when it has several: lists of ids (favorites, pins, hidden games) and maps keyed by id
+/// (covers, names, choices kept per game).
 fn rename_id(v: &mut Value, old: &str, new: &str) {
     match v {
-        Value::String(s) if s == old => *s = new.to_string(),
+        Value::String(s) => {
+            if let Some(id) = games::renamed(s, old, new) {
+                *s = id;
+            }
+        }
         Value::Array(a) => {
             a.iter_mut().for_each(|x| rename_id(x, old, new));
             // A list that had both keeps one.
-            let mut seen = false;
-            a.retain(|x| x.as_str() != Some(new) || !std::mem::replace(&mut seen, true));
+            let mut seen = HashSet::new();
+            a.retain(|x| !x.as_str().is_some_and(|id| games::is_of(id, new)) || seen.insert(x.to_string()));
         }
         Value::Object(o) => {
-            if let Some(x) = o.remove(old) {
-                o.entry(new.to_string()).or_insert(x);
+            for (from, to) in games::renames(o.keys(), old, new) {
+                if let Some(x) = o.remove(&from) {
+                    o.entry(to).or_insert(x);
+                }
             }
             o.values_mut().for_each(|x| rename_id(x, old, new));
         }
@@ -19653,6 +19669,81 @@ mod tests {
         assert_eq!(st.lib.lock().unwrap().installed.len(), 2);
         assert_eq!(catalog::mine(&d).len(), 1);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// A data folder for a pack kept outside the libraries, and a Library with that pack in it as
+    /// `id`. One of its games has a sync note, a save copy, a cover and a place in the favorites.
+    fn pack_with_a_played_game(name: &str, id: &str) -> (PathBuf, Library) {
+        let d = std::env::temp_dir().join(format!("rl-pack-new-id-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let one = games::full(id, "one");
+        saves::set_state(&d, &one, &saves::State { last_hash: "one's save".into(), ..Default::default() });
+        let copies = d.join("backups").join(id).join("saves/one");
+        std::fs::create_dir_all(&copies).unwrap();
+        std::fs::write(copies.join("100.zip"), b"save").unwrap();
+        let mut lib = Library::default();
+        lib.installed.insert(id.into(), Installed { id: id.into(), repo: "me/pack".into(), tag: "v1".into(), path: d.join("games/pack"), ..Default::default() });
+        lib.arts.insert(one.clone(), library::ArtSet { cover_file: Some(d.join("one.jpg")), ..Default::default() });
+        lib.settings.ui = json!({ "favs": [one] });
+        (d, lib)
+    }
+
+    /// What that game still has under the pack's id `new`: its note, copy, cover and favorite.
+    fn followed_to(d: &Path, app: &App, new: &str) -> [bool; 4] {
+        let one = games::full(new, "one");
+        let l = app.lib.lock().unwrap();
+        [
+            saves::state(d, &one).last_hash == "one's save",
+            d.join("backups").join(new).join("saves/one/100.zip").is_file(),
+            l.arts.contains_key(&one),
+            l.settings.ui["favs"] == json!([one]),
+        ]
+    }
+
+    #[test]
+    fn a_packs_games_keep_what_is_theirs_when_it_moves_to_its_new_listing() {
+        let (d, lib) = pack_with_a_played_game("listing", "old");
+        let app = app_in(&d, lib);
+        let cat = json!({ "replaced": { "old": "new" }, "apps": [{ "id": "new", "repo": "me/pack", "name": "Pack" }] });
+        adopt::move_listing_in(&app, &cat, "old", "new").unwrap();
+        let followed = followed_to(&d, &app, "new");
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(followed, [true; 4], "note, copy, cover, favorite");
+    }
+
+    /// The list has the pack `gh-me-pack`, added by its link, as `pack` now.
+    fn list_the_pack(d: &Path, app: &App) {
+        catalog::save_mine(d, json!([{ "id": "gh-me-pack", "repo": "me/pack", "custom": true }]).as_array().unwrap()).unwrap();
+        let cat = catalog::with_mine(d, json!({ "apps": [{ "id": "pack", "repo": "me/pack", "name": "Pack" }] }));
+        assert_eq!(merge_mine(app, &cat).len(), 1);
+    }
+
+    #[test]
+    fn backups_kept_outside_the_libraries_follow_a_game_the_list_has_now() {
+        let (d, lib) = pack_with_a_played_game("backups", "gh-me-pack");
+        std::fs::write(d.join("backups/gh-me-pack/200.zip"), b"backup").unwrap();
+        std::fs::write(d.join("backups/gh-me-pack/saves/300.zip"), b"save").unwrap();
+        list_the_pack(&d, &app_in(&d, lib));
+        let followed = ["200.zip", "saves/300.zip"].map(|f| d.join("backups/pack").join(f).is_file());
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(followed, [true; 2]);
+    }
+
+    #[test]
+    fn a_packs_games_keep_what_is_theirs_when_the_list_has_it() {
+        let (d, lib) = pack_with_a_played_game("listed", "gh-me-pack");
+        let app = app_in(&d, lib);
+        list_the_pack(&d, &app);
+        let followed = followed_to(&d, &app, "pack");
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(followed, [true; 4], "note, copy, cover, favorite");
+    }
+
+    #[test]
+    fn a_list_with_a_packs_game_under_both_ids_keeps_one() {
+        let mut ui = json!({ "favs": ["old--one", "x", "new--one", "x"] });
+        rename_id(&mut ui, "old", "new");
+        assert_eq!(ui["favs"], json!(["new--one", "x", "x"]));
     }
 
     #[test]

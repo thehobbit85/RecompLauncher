@@ -1124,15 +1124,14 @@ pub(crate) fn change_project(st: &App, old: &str, project: &str, cat: &Value) ->
     // Library ids also key this PC's save notes and looks. Rename them before committing the
     // library; reject collisions, and roll back if moving data or saving the library fails.
     // The save copies and the backups kept by id (a game outside the libraries) move after (see below).
-    let copies = [
-        (crate::saves::dir_of(&st.dir, old, &g), crate::saves::dir_of(&st.dir, &new, &next)),
-        (crate::backups_dir(&st.dir, &g), crate::backups_dir(&st.dir, &next)),
-    ];
-    let mut dirs = vec![
-        (st.dir.join("saves").join(old), st.dir.join("saves").join(&new)),
-        (st.dir.join("looks").join(old), st.dir.join("looks").join(&new)),
-    ];
-    dirs.dedup();
+    let mut copies = vec![];
+    let mut dirs = vec![(st.dir.join("looks").join(old), st.dir.join("looks").join(&new))];
+    // A recomp's games keep their own saves under their own ids, which change with its id.
+    for (from, to) in crate::games::renames(&crate::saves::kept_ids(&st.dir, old, Some(&g)), old, &new) {
+        copies.push((crate::saves::dir_of(&st.dir, &from, &g), crate::saves::dir_of(&st.dir, &to, &next)));
+        dirs.push((st.dir.join("saves").join(&from), st.dir.join("saves").join(&to)));
+    }
+    copies.push((crate::backups_dir(&st.dir, &g), crate::backups_dir(&st.dir, &next)));
     dirs.retain(|(from, to)| from != to && from.exists());
     if dirs.iter().any(|(_, to)| to.exists()) {
         return Err(Error::Msg("The selected project already has backup or shader data. Nothing was changed.".into()));
@@ -1154,7 +1153,9 @@ pub(crate) fn change_project(st: &App, old: &str, project: &str, cat: &Value) ->
     }
     if new != old { l.project_aliases.insert(old.to_string(), new.clone()); }
     if let Some(mods) = l.mods.remove(old) { l.mods.insert(new.clone(), mods); }
-    if let Some(art) = l.arts.remove(old) { l.arts.insert(new.clone(), art); }
+    for (from, to) in crate::games::renames(l.arts.keys(), old, &new) {
+        if let Some(art) = l.arts.remove(&from) { l.arts.insert(to, art); }
+    }
     l.move_shortcut_records(old, &new);
     l.seen_versions.remove(old);
     crate::rename_id(&mut l.settings.ui, old, &new);

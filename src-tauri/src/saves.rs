@@ -856,6 +856,13 @@ fn copy_sets(app_dir: &Path, installed: &[Installed]) -> Vec<(String, Option<Ins
     }).collect()
 }
 
+/// The ids this recomp's copies and notes are kept under: its own, and those of its games that have
+/// some. `g` is the installed game, when it is.
+pub(crate) fn kept_ids(app_dir: &Path, id: &str, g: Option<&Installed>) -> Vec<String> {
+    let installed: Vec<Installed> = g.into_iter().cloned().collect();
+    copy_sets(app_dir, &installed).into_iter().map(|(kept, _)| kept).filter(|kept| crate::games::is_of(kept, id)).collect()
+}
+
 /// Moves every game's copies to `to` (the player's folder, a folder per game inside it), or to
 /// each game's own place (`home`) when None. Copies from before, in the launcher's folder or beside
 /// a game kept outside the libraries, go too. How many folders it moved copies out of.
