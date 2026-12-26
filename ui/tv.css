@@ -1287,6 +1287,7 @@ body.linux .tv-boot .aurora i{filter:none;mix-blend-mode:normal}
 .tv-g-chips span.tv-st.ended{color:#ff9a9a;background:rgba(255,122,122,.14);border-color:rgba(255,122,122,.45)}
 .tv-g-chips span.tv-st.complete{color:#7af0b4;background:rgba(62,224,143,.14);border-color:rgba(62,224,143,.45);display:inline-flex;align-items:center;gap:6px}
 .tv-g-chips span.tv-st.paused{color:#ffcf70;background:rgba(245,184,61,.14);border-color:rgba(245,184,61,.45)}
+.tv-g-chips span.tv-st.ai{color:var(--ai);background:rgba(150,120,255,.14);border-color:rgba(170,140,255,.35)}
 .tv-g-chips span.tv-st.quiet{color:rgba(var(--tvinkrgb,244,248,252),.7)}
 .tv-stnote{display:flex;flex-direction:column;gap:4px;max-width:760px;margin:14px 0 0;padding:14px 18px;border-radius:16px;font-size:17px;line-height:1.4;border:1px solid}
 .tv-stnote span{opacity:.82}
