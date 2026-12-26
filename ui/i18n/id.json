@@ -170,7 +170,7 @@
  "Still building…": "Masih membangun…",
  "This game still needs your files, so they stay.": "Game ini masih butuh file-mu, jadi file-nya tetap disimpan.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "Langkah penyiapan game ini adalah program Windows, dan butuh Proton untuk berjalan di Linux. Pengaturan → Umum → GE-Proton memasangnya dengan sekali tekan, lalu siapkan game-nya lagi.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "File-mu dengan game dipindahkan ke inputs, tanpa yang kini diabaikan launcher. Pakai di rilis berikutnya.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "File-mu dengan bagian lamanya diubah atau dihapus. Pakai di rilis berikutnya.",
  "Back up your saves": "Cadangkan save-mu",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "Cadangkan save-mu ke akun RecompStore, lalu lanjut main dengan save itu di PC mana pun",
  "Backdrop": "Latar",

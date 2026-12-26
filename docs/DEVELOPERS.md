@@ -533,8 +533,9 @@ Which input for which file:
    ```
 
    The schema no longer accepts the old `"shared": "switch.prod-keys"` / `"switch.title-keys"`.
-   Launchers still read it in files that are out already; change it in your next release. The Wii U
-   common key is still `"shared": "wiiu.common-key"`. See
+   Launchers still read it in files that are out already; change it in your next release (the
+   Developer tab shows your file with it changed). The Wii U common key is still
+   `"shared": "wiiu.common-key"`. See
    [SETUP-INPUTS.md](SETUP-INPUTS.md#keys-only-for-xcinsp-never-inferred-from-the-extension).
 6. **A folder input only when the copy is a folder:** an extracted PS3 game, or a Switch game's
    `exefs` and `romfs`. Never a folder of discs or DLC (see "One file per input" below).

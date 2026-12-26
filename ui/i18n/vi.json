@@ -170,7 +170,7 @@
  "Still building…": "Vẫn đang dựng…",
  "This game still needs your files, so they stay.": "Trò chơi này vẫn cần tệp của bạn, nên chúng được giữ lại.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "Bước thiết lập của trò chơi này là một chương trình Windows và cần Proton để chạy trên Linux. Cài đặt → Chung → GE-Proton cài nó chỉ với một lần nhấn, rồi thiết lập lại trò chơi.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "Tệp của bạn với game đã chuyển vào inputs, bỏ những gì launcher giờ bỏ qua. Hãy dùng nó trong bản phát hành tới.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "Tệp của bạn với những phần cũ đã được đổi hoặc bỏ đi. Hãy dùng nó trong bản phát hành tới.",
  "Back up your saves": "Sao lưu dữ liệu lưu",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "Sao lưu dữ liệu lưu lên tài khoản RecompStore và chơi tiếp trên mọi PC",
  "Backdrop": "Nền",

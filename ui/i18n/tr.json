@@ -170,7 +170,7 @@
  "Still building…": "Hâlâ oluşturuluyor…",
  "This game still needs your files, so they stay.": "Bu oyun dosyalarına hâlâ ihtiyaç duyuyor, bu yüzden kalıyorlar.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "Bu oyunun kurulum adımı bir Windows programı ve Linux'ta çalışması için Proton gerekiyor. Ayarlar → Genel → GE-Proton onu tek tuşla yükler, sonra oyunu yeniden kur.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "game, inputs içine taşınmış ve başlatıcının artık yok saydıkları çıkarılmış hâliyle dosyan. Bir sonraki sürümünde kullan.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "Eski kısımları değiştirilmiş ya da çıkarılmış hâliyle dosyan. Bir sonraki sürümünde kullan.",
  "Back up your saves": "Kayıtlarınızı yedekleyin",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "Kayıtlarınızı bir RecompStore hesabına yedekleyin ve her bilgisayarda onlarla oynamaya devam edin",
  "Backdrop": "Arka plan",

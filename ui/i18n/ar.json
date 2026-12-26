@@ -170,7 +170,7 @@
  "Still building…": "لا يزال البناء جاريًا…",
  "This game still needs your files, so they stay.": "لا تزال هذه اللعبة تحتاج إلى ملفاتك، لذا تبقى.",
  "This game's setup step is a Windows program, and it needs Proton to run on Linux. Settings → General → GE-Proton installs it in one press, then set the game up again.": "خطوة الإعداد في هذه اللعبة برنامج Windows، وتحتاج إلى Proton لتعمل على Linux. ثبّته بضغطة واحدة من الإعدادات → عام → GE-Proton، ثم أعد إعداد اللعبة.",
- "Your file with game moved into inputs, and what the launcher ignores now left out. Use it in your next release.": "ملفك بعد نقل game إلى inputs وحذف ما يتجاهله المشغّل الآن. استخدمه في إصدارك القادم.",
+ "Your file with its older parts changed or left out. Use it in your next release.": "ملفك بعد تغيير أجزائه القديمة أو حذفها. استخدمه في إصدارك القادم.",
  "Back up your saves": "انسخ ملفات الحفظ احتياطيًا",
  "Back your saves up to a RecompStore account, and play on with them on any PC": "انسخ ملفات الحفظ احتياطيًا إلى حساب RecompStore، وتابع اللعب بها على أي كمبيوتر",
  "Backdrop": "الخلفية",
