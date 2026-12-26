@@ -12,7 +12,7 @@ async function paused() {
   const starts = [];
   const S = {
     library: { held: { repo: 'Studio/Game', path: 'C:/Games/Game', tag: 'v1', installed_at: 10, updated_at: 10 } },
-    settings: { ui: { hold_updates: ['held'] } }, running: new Set(), jobs: {}, paused: {}, dlArgs: {}, updates: {}, view: 'library',
+    settings: { ui: { hold_updates: ['held'] } }, running: new Set(), jobs: {}, paused: {}, dlArgs: {}, updates: {}, updQ: [], uninstalling: new Set(), view: 'library',
   };
   const c = vm.createContext({
     S, updateCheckRevision: 0, invoke: async () => ({ held: 'v2' }), window: {},
@@ -20,10 +20,10 @@ async function paused() {
     saveUi: async (part) => { S.settings.ui = { ...S.settings.ui, ...part }; },
     renderSide() {}, checkModUpdates() {}, render() {}, toast() {}, t: (s) => s, tf: (s) => s,
     updatingLine: () => '', readyLine: () => '', badVersion: () => false,
-    byId: (id) => ({ id }), autoUpdates: () => true,
+    byId: (id) => ({ id }), parentId: (id) => id, autoUpdates: () => true,
     updateGame: (id) => { starts.push(id); }, fail: (error) => { throw error; },
   });
-  const code = ['checkUpdates', 'stillChecked', 'holdUpdates', 'heldIds', 'toggleHold'].map(fn).join('\n');
+  const code = ['checkUpdates', 'stillChecked', 'holdUpdates', 'heldIds', 'toggleHold', 'dropUnwantedUpdates'].map(fn).join('\n');
   vm.runInContext(code + '\n' + app.match(/^function dlArgs\(.*$/m)[0], c);
   await c.checkUpdates();
   return { S, c, starts };
@@ -72,4 +72,14 @@ test('the next check after resuming does not install the dropped update', async 
   await p.c.checkUpdates();
   assert.deepEqual(p.starts, []);
   assert.equal(p.S.updates.held, undefined);
+});
+
+test('Pause Updates takes an update that waits its turn off Downloads', async () => {
+  const p = await paused();
+  await p.c.toggleHold('held');
+  p.S.updQ = ['held'];
+  p.S.jobs.held = { id: 'held', phase: 'queued', held: true };
+  await p.c.toggleHold('held');
+  assert.equal(p.S.jobs.held, undefined);
+  assert.equal(p.S.updQ.length, 0);
 });

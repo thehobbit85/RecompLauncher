@@ -463,7 +463,7 @@ test('the open game\'s achievements and boards are asked for again, the others w
 // refreshState with the core's answer held back, to change things while it's on its way.
 function stateRead() {
   const answers = [];
-  const names = ['setClock', 'applyEasySkip', 'libraryUnsaved', 'gameSetKey', 'loadGameSets', 'expandLib', 'renewSupport'];
+  const names = ['setClock', 'applyEasySkip', 'libraryUnsaved', 'gameSetKey', 'loadGameSets', 'expandLib', 'dropUnwantedUpdates', 'renewSupport'];
   const c = vm.createContext({
     S: { settings: { theme: 'old' }, settingsMissing: false, library: {}, jobs: {} }, ENDED: {},
     document: { body: { classList: { toggle() {} } } },
