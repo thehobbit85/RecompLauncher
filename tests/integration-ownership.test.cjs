@@ -185,6 +185,14 @@ test('a game of a release whose file lists no games goes by the line in start', 
   assert.match(rowOf(html, 'Straight to Game'), /sup-p/);
 });
 
+test('a game of a pack goes by its own saves, the page by the answer for all of them', () => {
+  const core = { ...FOLDER, saves: '', saves_games: { one: 'p', two: '' } };
+  const page = (sub) => rowOf(render({ id: 'game--' + sub, parent: 'game', sub }, core, null, true), 'Cloud Saves');
+  assert.match(page('one'), /sup-p/);
+  assert.match(page('two'), /sup-no/);
+  assert.match(rowOf(render({}, core, null, true), 'Cloud Saves'), /sup-no/);
+});
+
 test('every row can be focused and reads its name and its tooltip', () => {
   const rows = rowsOf(render({}, FOLDER, null, true));
   for (const row of rows) assert.match(row, /tabindex="0"/);

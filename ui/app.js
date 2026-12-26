@@ -1796,7 +1796,7 @@ function actions(a, size = 'big', { want = false, lone = false } = {}) {
 
 // The part of recomplauncher.json that adds each feature, for the issue a player sends.
 const SUP_KEYS = {
-  easy_setup: '`game` and `start`',
+  easy_setup: '`inputs` and `start`',
   opens: '`"opens": "game"` next to `program` in `start`, or on each entry of `games` if you have that list. It says what players see after pressing Play, and `"game"` is only right when Play goes straight into the game, without your launcher\'s window opening first',
   settings: '`config` and `settings`',
   saves: '`saves`',
@@ -1854,12 +1854,15 @@ function supportSource(a, core, sup) {
 // catalog names itself are RecompLauncher's too. `opens` can also be 'launcher': Play opens the
 // project's own launcher first, which counts as missing.
 function supportStates(a, core) {
-  const of = (k) => (core && (core[k] === 'p' || core[k] === 'l') ? core[k] : '');
+  // One game of a pack goes by its own answer, the release's page by the core's for them all.
+  const said = (k) => {
+    const games = core && a.parent ? core[k + '_games'] : null;
+    return games ? games[a.sub] : core && core[k];
+  };
+  const of = (k) => (['p', 'l'].includes(said(k)) ? said(k) : '');
   const named = (v) => Array.isArray(v) && v.length > 0;
   const or = (k, oursToo) => of(k) || (oursToo ? 'l' : '');
-  // One game of a pack goes by its own line, the release's page by the core's answer for them all.
-  const games = core && a.parent ? core.opens_games : null;
-  const opens = games ? games[a.sub] : core && core.opens;
+  const opens = said('opens');
   return {
     easy_setup: of('easy_setup'),
     opens: ['p', 'l', 'launcher'].includes(opens) ? opens : '',
