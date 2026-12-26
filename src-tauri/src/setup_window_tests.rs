@@ -179,6 +179,12 @@ fn a_shortcut_knows_every_not_set_up_answer() {
     }
 }
 
+/// Its page's Play shows the setup that's going (playGame in app.js).
+#[test]
+fn a_shortcut_to_a_game_being_set_up_opens_its_page() {
+    assert!(is_not_set_up(SETTING_UP));
+}
+
 #[test]
 fn a_shortcut_that_failed_another_way_still_says_why() {
     assert!(!is_not_set_up("NEED_PYTHON|game.py"));

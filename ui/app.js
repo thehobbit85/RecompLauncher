@@ -9653,6 +9653,8 @@ async function playGame(id, program) {
   if (subOf(id) && S.running.has(parentId(id)) && !S.running.has(id)) return toast(tf('{name} is running. Close it first to play another of its games.', { name: (S.library[parentId(id)] || {}).name || '' }), true);
   // Its update needs a new build first: the update window builds it, then starts the game.
   if (updateBuildDue(id)) return updateBuildModal(id);
+  // It's being set up right now: that setup, as its page shows it. The core doesn't start it either.
+  if ((S.setupJobs || {})[id] || (S.setupJobs || {})[parentId(id)]) return setupModal(id);
   // A second press while this one is still on its way (saving a look, the cloud check, ReShade)
   // does nothing.
   if (STARTING.has(id) || S.running.has(id)) return;
