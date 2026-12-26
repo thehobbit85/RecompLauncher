@@ -3676,28 +3676,26 @@ mod connection_fallback_tests {
 
     const COMPLETE: &str = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabcdef";
 
-    fn download_site(replies: Vec<&'static str>) -> (String, std::thread::JoinHandle<Vec<String>>) {
-        download_site_until(replies, Arc::new(AtomicBool::new(false)))
-    }
-
-    fn download_site_until(replies: Vec<&'static str>, stop: Arc<AtomicBool>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+    /// A site that gives `replies` in turn. Its address, and what closes it once the download is
+    /// over and returns what it was asked.
+    fn download_site(replies: Vec<&'static str>) -> (String, impl FnOnce() -> Vec<String>) {
+        let over = Arc::new(AtomicBool::new(false));
+        let stop = over.clone();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         listener.set_nonblocking(true).unwrap();
         let url = format!("http://{}/asset", listener.local_addr().unwrap());
         let thread = std::thread::spawn(move || {
             let mut requests = Vec::new();
             for response in replies {
-                let until = Instant::now() + Duration::from_secs(15);
                 let mut stream = loop {
                     match listener.accept() {
                         Ok((s, _)) => break s,
-                        Err(e) if e.kind() == io::ErrorKind::WouldBlock && stop.load(Ordering::Relaxed) => return requests,
-                        Err(e) if e.kind() == io::ErrorKind::WouldBlock && Instant::now() < until => std::thread::sleep(Duration::from_millis(5)),
-                        Err(e) => panic!("the download route was never requested: {e}"),
+                        Err(_) if stop.load(Ordering::Relaxed) => return requests,
+                        Err(e) if e.kind() == io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(5)),
+                        Err(e) => panic!("{e}"),
                     }
                 };
                 stream.set_nonblocking(false).unwrap();
-                stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
                 let mut request = Vec::new();
                 while !request.ends_with(b"\r\n\r\n") {
                     let mut buf = [0; 1024];
@@ -3710,7 +3708,11 @@ mod connection_fallback_tests {
             }
             requests
         });
-        (url, thread)
+        let close = move || {
+            over.store(true, Ordering::Relaxed);
+            thread.join().unwrap()
+        };
+        (url, close)
     }
 
     fn asset(download: String) -> Asset {
@@ -3725,47 +3727,44 @@ mod connection_fallback_tests {
     async fn interrupted_bodies_resume_through_the_api_with_the_same_hash() {
         let dir = TempDir::new();
         let broken = "HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nab";
-        let stop = Arc::new(AtomicBool::new(false));
-        let (original, primary) = download_site_until(vec![broken; 6], stop.clone());
+        let (original, primary) = download_site(vec![broken; 6]);
         let (api, server) = download_site(vec!["HTTP/1.1 206 Partial Content\r\nContent-Length: 4\r\nContent-Range: bytes 2-5/6\r\nConnection: close\r\n\r\ncdef"]);
         let result = download_with_api(&reqwest::Client::new(), &asset(original), &dir.0, "body-test", Arc::new(AtomicBool::new(false)), &|_| {}, Some(&api)).await;
-        stop.store(true, Ordering::Relaxed);
         let got = result.unwrap_or_else(|e| panic!("the asset API should resume an interrupted body: {e}"));
         assert_eq!(fs::read(&got.file).unwrap(), b"abcdef");
         assert!(got.verified);
         assert_eq!(got.sha256, "bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721");
-        assert_eq!(primary.join().unwrap().len(), 3);
-        assert!(server.join().unwrap()[0].to_ascii_lowercase().contains("\r\nrange: bytes=2-\r\n"));
+        assert_eq!(primary().len(), 3);
+        assert!(server()[0].to_ascii_lowercase().contains("\r\nrange: bytes=2-\r\n"));
     }
 
+    /// A request with no answer fails the same way (`is_request`) whether the site hangs up or the
+    /// client stops waiting. The site hangs up here: a time limit would be the API's too, and a busy
+    /// PC can need longer to answer.
     #[tokio::test]
-    async fn response_timeouts_recover_through_the_asset_api() {
+    async fn requests_with_no_answer_recover_through_the_asset_api() {
         let dir = TempDir::new();
-        // Connections queue, but no server reads or answers them.
-        let stalled = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let original = format!("http://{}/download", stalled.local_addr().unwrap());
+        let (original, silent) = download_site(vec![""; 3]);
         let (api, server) = download_site(vec![COMPLETE]);
-        let http = reqwest::Client::builder().read_timeout(Duration::from_millis(100)).build().unwrap();
-        let result = download_with_api(&http, &asset(original), &dir.0, "timeout-test", Arc::new(AtomicBool::new(false)), &|_| {}, Some(&api)).await;
-        let got = result.unwrap_or_else(|e| panic!("a reachable asset API should recover a stalled download: {e}"));
+        let result = download_with_api(&reqwest::Client::new(), &asset(original), &dir.0, "no-answer-test", Arc::new(AtomicBool::new(false)), &|_| {}, Some(&api)).await;
+        let got = result.unwrap_or_else(|e| panic!("a reachable asset API should recover an unanswered download: {e}"));
         assert_eq!(fs::read(&got.file).unwrap(), b"abcdef");
         assert!(got.verified);
-        server.join().unwrap();
+        assert_eq!((silent().len(), server().len()), (3, 1));
     }
 
     #[tokio::test]
     async fn a_fallback_still_rejects_a_mismatched_checksum() {
         let dir = TempDir::new();
-        let stalled = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let mut release = asset(format!("http://{}/download", stalled.local_addr().unwrap()));
+        let (original, _) = download_site(vec![""; 3]);
+        let mut release = asset(original);
         release.digest = Some(format!("sha256:{}", "0".repeat(64)));
         let (api, server) = download_site(vec![COMPLETE]);
-        let http = reqwest::Client::builder().read_timeout(Duration::from_millis(100)).build().unwrap();
-        let result = download_with_api(&http, &release, &dir.0, "checksum-test", Arc::new(AtomicBool::new(false)), &|_| {}, Some(&api)).await;
+        let result = download_with_api(&reqwest::Client::new(), &release, &dir.0, "checksum-test", Arc::new(AtomicBool::new(false)), &|_| {}, Some(&api)).await;
         let error = match result { Ok(_) => panic!("the wrong bytes must not be accepted"), Err(e) => e.to_string() };
         assert!(error.contains("checksum doesn't match"), "{error}");
         assert!(!dir.0.join("game.zip").exists());
-        server.join().unwrap();
+        assert_eq!(server().len(), 1);
     }
 
     #[tokio::test]
@@ -3785,7 +3784,7 @@ mod connection_fallback_tests {
         assert_eq!(fs::read(&got.file).unwrap(), b"abcdef");
         assert!(got.verified);
         assert_eq!(got.sha256, "bef57ec7f53a6d40beb640a780a639c83bc29ac8a9816f1fc6c5c6dcd93c4721");
-        let request = server.join().unwrap()[0].to_ascii_lowercase();
+        let request = server()[0].to_ascii_lowercase();
         assert!(request.contains("\r\naccept: application/octet-stream\r\n"));
         assert!(request.contains("\r\nrange: bytes=2-\r\n"));
     }
@@ -3799,7 +3798,7 @@ mod connection_fallback_tests {
         let got = result.unwrap_or_else(|e| panic!("the download should finish: {e}"));
         let modified = fs::metadata(&got.file).unwrap().modified().unwrap();
         assert_eq!(modified, std::time::UNIX_EPOCH + Duration::from_secs(1_756_256_154));
-        server.join().unwrap();
+        server();
     }
 
     #[test]
