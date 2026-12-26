@@ -2911,6 +2911,8 @@
  "Controller as a Mouse": "控制器當滑鼠",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "開啟：啟動器在桌面畫面中忽略控制器按鍵，這樣滑鼠對應（Steam Input、DS4Windows）就不會重複按下。按住 Menu 仍可開啟大螢幕模式，那裡始終使用控制器。",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "開啟：桌面檢視會忽略控制器按鍵，這樣滑鼠對應就不會重複按下。大螢幕模式始終使用控制器。",
+ "Read Controllers Another Way": "用另一種方式讀取控制器",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "如果啟動器找到了您的控制器，但按鈕沒有任何反應，請開啟此項。使用 Xbox Wireless Adapter 時請保持關閉：重新連線的控制器可能會自行關機。",
  "Moving Around": "移動",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|請在輕鬆設定中完成選擇這款遊戲的檔案。",
  "No save yet": "還沒有存檔",

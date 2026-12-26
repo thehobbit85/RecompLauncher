@@ -2907,6 +2907,8 @@
  "Controller as a Mouse": "Controle como mouse",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "Ligado: o launcher ignora os botões do controle nas telas da área de trabalho, para que um mapeamento de mouse (Steam Input, DS4Windows) não aperte as coisas duas vezes. Segurar Menu continua abrindo o Big Picture, que sempre usa o controle.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "Ligado: a tela da área de trabalho ignora os botões do controle, para que um mapeamento de mouse não aperte as coisas duas vezes. O modo Big Picture sempre usa o controle.",
+ "Read Controllers Another Way": "Ler os controles de outra forma",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "Ative se o launcher encontrar o seu controle, mas os botões não fizerem nada. Deixe desativado com um Xbox Wireless Adapter: um controle que se reconecta pode desligar sozinho.",
  "Moving Around": "Navegação",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|Termine de escolher os arquivos deste jogo na Configuração fácil.",
  "No save yet": "Nenhum save ainda",

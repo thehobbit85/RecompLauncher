@@ -13187,7 +13187,7 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     l.settings.screenshots_dir = screenshots_dir;
     l.settings.start_at_login = start_at_login;
     (l.settings.proxy, l.settings.proxy_url, l.settings.proxy_user, l.settings.proxy_pass) = proxy;
-    pads::STICK.store(l.settings.pad_stick, Ordering::Relaxed);
+    use_pad_settings(&l.settings);
     ech::set_mode(&l.settings.hide_name);
     proton::use_picked(&l.settings.proton_pick);
     saves::use_chosen_device(&l.settings.ui);
@@ -13468,10 +13468,17 @@ fn reset_settings(st: State<'_, App>, what: String) -> Res<Settings> {
         "setup" => l.settings.setup_done = false,
         _ => return Err(Error::Msg("Nothing to reset.".into())),
     }
+    use_pad_settings(&l.settings);
     ech::set_mode(&l.settings.hide_name);
     proton::use_picked(&l.settings.proton_pick);
     st.save_held(&l)?;
     Ok(l.settings.clone())
+}
+
+/// Settings → Controllers, for the launcher's own controller reading.
+fn use_pad_settings(settings: &Settings) {
+    pads::STICK.store(settings.pad_stick, Ordering::Relaxed);
+    pads::WINDOW_READS.store(settings.pad_window, Ordering::Relaxed);
 }
 
 /// Asks WebView2 to give memory back while a window is out of sight, and to take it again when
@@ -14970,7 +14977,7 @@ pub fn run() {
                     HANDHELD.store(shortcuts::is_handheld(&pc.cpu), Ordering::Relaxed);
                 });
             }
-            pads::STICK.store(app.state::<App>().lib.lock().unwrap().settings.pad_stick, Ordering::Relaxed);
+            use_pad_settings(&app.state::<App>().lib.lock().unwrap().settings);
             pads::start(app.handle().clone());
             if let Err(e) = tray::start(app.handle()) {
                 eprintln!("No tray icon: {e}");

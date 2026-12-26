@@ -2911,6 +2911,8 @@
  "Controller as a Mouse": "Controller als muis",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "Aan: de launcher negeert de knoppen van je controller op zijn bureaubladschermen, zodat een muistoewijzing (Steam Input, DS4Windows) niets twee keer indrukt. Menu ingedrukt houden opent nog steeds Big Picture, dat altijd de controller gebruikt.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "Aan: de bureaubladweergave negeert de knoppen van je controller, zodat een muistoewijzing niets twee keer indrukt. De Big Picture-modus gebruikt altijd de controller.",
+ "Read Controllers Another Way": "Controllers op een andere manier lezen",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "Zet dit aan als de launcher je controller vindt maar de knoppen niets doen. Laat het uit met een Xbox Wireless Adapter: een controller die opnieuw verbinding maakt, kan zichzelf uitschakelen.",
  "Moving Around": "Navigeren",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|Kies de bestanden van deze game af in Eenvoudig instellen.",
  "No save yet": "Nog geen opgeslagen game",

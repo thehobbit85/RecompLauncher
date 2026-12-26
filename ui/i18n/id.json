@@ -2911,6 +2911,8 @@
  "Controller as a Mouse": "Kontroler sebagai Mouse",
  "On: the launcher ignores your controller's buttons on its desktop screens, so a mouse mapping (Steam Input, DS4Windows) doesn't press things twice. Holding Menu still opens Big Picture, which always uses the controller.": "Aktif: launcher mengabaikan tombol kontrolermu di layar desktopnya, agar pemetaan mouse (Steam Input, DS4Windows) tidak menekan sesuatu dua kali. Menahan Menu tetap membuka Big Picture, yang selalu memakai kontroler.",
  "On: the desktop view ignores your controller's buttons, so a mouse mapping doesn't press things twice. Big Picture mode always uses the controller.": "Aktif: tampilan desktop mengabaikan tombol kontrolermu, agar pemetaan mouse tidak menekan sesuatu dua kali. Mode Big Picture selalu memakai kontroler.",
+ "Read Controllers Another Way": "Baca Kontroler dengan Cara Lain",
+ "Turn it on if the launcher finds your controller but its buttons do nothing. Leave it off with an Xbox Wireless Adapter: a controller that reconnects can switch itself off.": "Nyalakan jika launcher menemukan kontrolermu tetapi tombolnya tidak melakukan apa-apa. Biarkan mati jika memakai Xbox Wireless Adapter: kontroler yang tersambung lagi bisa mati sendiri.",
  "Moving Around": "Navigasi",
  "NEED_COPY|Finish choosing this game's files in Easy Setup.": "NEED_COPY|Selesaikan pemilihan file game ini di Penyiapan mudah.",
  "No save yet": "Belum ada save",
