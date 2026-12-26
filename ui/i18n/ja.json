@@ -1183,6 +1183,7 @@
  "Show notifications in the launcher": "ランチャーに通知を表示",
  "Show the game you're playing on your Discord profile": "プレイ中のゲームを Discord のプロフィールに表示",
  "Show wide tiles": "ワイドタイルで表示",
+ "Show a list": "リストで表示",
  "Show {name}": "{name} を表示",
  "Shown everywhere in the launcher instead of \"{name}\". Leave it empty for its own name.": "ランチャー内のすべての場所で「{name}」の代わりに表示されます。空欄にすると元の名前になります。",
  "Shows on its page, with your PC's graphics card": "お使いの PC のグラフィックボードとともに、ゲームページに表示されます",

@@ -58,9 +58,10 @@ test('Discover shows the latest version with the setting on', () => {
   assert.match(html, /class="s tver"><span>v0\.2\.6</);
 });
 
-test('the Library passes the installed release to its tiles only with the setting on', () => {
+test('the Library passes the installed release to its tiles only with the setting on, and to its list', () => {
   const grid = fn('libraryGrid');
-  assert.match(grid, /ver: showVer\(\) \? x\.g\.tag \|\| '' : null/);
+  assert.match(grid, /ver = rows \|\| showVer\(\)/);
+  assert.match(grid, /ver: ver \? x\.g\.tag \|\| '' : null/);
 });
 
 test('a game page before install shows the latest version with its scan right after it', () => {
@@ -81,7 +82,7 @@ test('with an update ready, the strip shows where it goes and the update\'s own 
 
 test('a Library game that is only saved shows its latest version', () => {
   const grid = fn('libraryGrid');
-  assert.match(grid, /x\.saved \? tile\(x\.a, \{ wide, w, ver: showVer\(\) \? storeVersion\(x\.a\) : null/);
+  assert.match(grid, /x\.saved \? tile\(x\.a, \{ wide, w, ver: ver \? storeVersion\(x\.a\) : null/);
 });
 
 test('the Downloads page keeps its number boxes styled after the game page moved to its own strip', () => {

@@ -2324,8 +2324,11 @@ body.no-tv-btn .side-foot .nav[data-act="tv"]{display:none}
 .score-b{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--dim)}
 .score-b b{display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 6px;border-radius:8px;background:var(--fill2);border:1px solid var(--line2);color:var(--ink);font-size:13px;font-weight:800}
 
-/* The cover size control: the slider, and a button showing the Library's view (covers or wide). */
+/* The cover size control: the slider, and a button showing the Library's view (covers, wide or a
+   list, whose rows have one size: no slider). */
 .tile-size{padding:6px 6px 6px 14px}
+.tile-size.rows{padding:6px}
+.tile-size.rows>:not(.ts-view){display:none}
 .ts-view{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;border:0;background:var(--fill2);color:var(--ink);cursor:pointer;transition:background .15s}
 .ts-view:hover{background:var(--fill3)}
 .ts-view:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -2350,6 +2353,31 @@ body.light .dropmenu::-webkit-scrollbar-thumb{background-color:rgba(14,22,38,.18
 /* Wide tiles: the hover glow and the play button sit on the wide tile itself. */
 #llist.wide .qpw,#llist.wide .tile .glow{aspect-ratio:920/430}
 #llist.wide .tile .glow{left:4%;right:4%;top:6%}
+/* The list: the same tiles as rows of one panel: picture, name over console, version, last played.
+   Names always show in it (Covers Only is for covers). */
+#llist .grid.rows{display:block;border-radius:var(--r-l);background:var(--card);border:1px solid var(--line);overflow:hidden}
+#llist .grid.rows>.tile{contain-intrinsic-size:auto 73px}
+#llist .grid.rows>.tile+.tile{border-top:1px solid var(--line)}
+#llist .grid.rows>.tile:hover{background:var(--fill)}
+#llist .rows .tile-b{display:grid;grid-template-columns:112px minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:2px 16px;padding:10px 12px;padding-inline-end:64px}
+#llist .rows .poster{grid-area:1/1/3;border-radius:var(--r-xs);transform:none}
+#llist .rows .poster .wname,#llist .rows .glow{display:none}
+#llist .rows .badge:not(.fav){height:17px;padding:0 6px;border-radius:5px;font-size:10px}
+#llist .rows .badge:is(.tl,.tr){top:4px}
+#llist .rows .badge:is(.fav,.easy){bottom:4px}
+#llist .rows .badge:is(.tr,.fav){right:4px}
+#llist .rows .badge:is(.tl,.easy){left:4px}
+#llist .rows .tile-b>*{margin:0}
+#llist .rows .t{font-size:14.5px;text-align:start}
+#llist .rows .tile-b>:is(.t,.trow){grid-area:1/2;align-self:end}
+#llist .rows .tile-b>:is(.t,.trow):has(+.tver){grid-row:1/3;align-self:center}
+#llist .rows .con-line{grid-area:2/2;align-self:start}
+#llist .rows .tile-b>.s{grid-area:1/4/3}
+#llist .rows .tile-b>.tver{grid-column:3}
+#llist .rows .qpw{inset-inline:auto 12px;bottom:0;width:36px;aspect-ratio:auto}
+#llist .rows .qp{inset:calc(50% - 18px) 0 auto;width:36px;height:36px}
+body.nonames #llist .rows .t{display:block}
+body.nonames #llist .rows :is(.trow,.s,.con-line){display:flex}
 /* The cover size control stays at the bottom right, over the covers. */
 .tile-size{z-index:120}
 #llist{padding-bottom:72px}

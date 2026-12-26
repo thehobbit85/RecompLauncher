@@ -1183,6 +1183,7 @@
  "Show notifications in the launcher": "在启动器中显示通知",
  "Show the game you're playing on your Discord profile": "在你的 Discord 个人资料中显示正在玩的游戏",
  "Show wide tiles": "显示宽幅磁贴",
+ "Show a list": "显示列表",
  "Show {name}": "显示 {name}",
  "Shown everywhere in the launcher instead of \"{name}\". Leave it empty for its own name.": "在启动器中各处显示，替代“{name}”。留空则使用原来的名称。",
  "Shows on its page, with your PC's graphics card": "会和你电脑的显卡一起显示在游戏页面上",

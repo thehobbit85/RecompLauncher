@@ -3193,10 +3193,15 @@ function pageLibrary() {
 }
 // How wide the Library's covers are, in pixels (the slider at the bottom right).
 const libTile = () => Math.max(120, Math.min(360, Number((S.settings.ui || {}).tile) || 168));
-// The Library as covers, or as wide tiles: the game's art, blurred and dark, with its logo on it.
+// The Library as covers, as wide tiles (the game's art, blurred and dark, with its logo on it), or
+// as a list with a row for each game.
 const libWide = () => (S.settings.ui || {}).lib_view === 'wide';
+const libRows = () => (S.settings.ui || {}).lib_view === 'list';
 const VIEW_COVERS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="10" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="10" rx="1.5"/><path d="M3.5 18h7M13.5 18h7"/></svg>';
 const VIEW_WIDE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/></svg>';
+const VIEW_LIST = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>';
+// The view button: the view that shows, and what a press changes it to.
+const libViewBtn = () => (libRows() ? [VIEW_LIST, t('Show covers')] : libWide() ? [VIEW_WIDE, t('Show a list')] : [VIEW_COVERS, t('Show wide tiles')]);
 // The Library's tiles glide to their new places and sizes when the size or view changes, instead
 // of jumping (only the ones you can see; the rest just move).
 function flipGrid(box, change) {
@@ -3216,12 +3221,13 @@ function flipGrid(box, change) {
 }
 function libraryGrid() {
   const list = libList();
-  const wide = libWide();
+  // The list's rows are tiles too: the wide picture, and always the version.
+  const rows = libRows(), wide = rows || libWide(), ver = rows || showVer();
   // Covers the player made bigger than 200 pixels get the bigger copy, so they stay sharp. The
   // copies are 160, 400 and 640 wide: the one that covers the tile's real size on this screen.
   const px = libTile() * (devicePixelRatio || 1);
   const w = px > 420 ? 640 : px > 190 ? 400 : 0;
-  return list.length ? `<div class="grid compact">${list.map((x) => x.saved ? tile(x.a, { wide, w, ver: showVer() ? storeVersion(x.a) : null, sub: esc(t('Not installed')), inLibrary: true }) : tile(x.a, { wide, w, mine: true, quick: true, inst: x.n, ver: showVer() ? x.g.tag || '' : null, sub: replacedBy(x.g.id) && !S.running.has(x.g.id) ? `<span class="tl-setup">${esc(tf('Replaced by {name}', { name: recompName(replacedBy(x.g.id)) }))}</span>` : x.a.parent && !S.running.has(x.g.id) ? gameTileLine(x.a) : esc(S.running.has(x.g.id) ? t('Playing now') : x.g.last_played ? tf('Played {when}', { when: ago(x.g.last_played) }) : t('Not played yet')) })).join('')}</div>` : `<div class="empty"><p>${esc(t('Nothing matches.'))}</p></div>`;
+  return list.length ? `<div class="grid compact${rows ? ' rows' : ''}">${list.map((x) => x.saved ? tile(x.a, { wide, w, ver: ver ? storeVersion(x.a) : null, sub: esc(t('Not installed')), inLibrary: true }) : tile(x.a, { wide, w, mine: true, quick: true, inst: x.n, ver: ver ? x.g.tag || '' : null, sub: replacedBy(x.g.id) && !S.running.has(x.g.id) ? `<span class="tl-setup">${esc(tf('Replaced by {name}', { name: recompName(replacedBy(x.g.id)) }))}</span>` : x.a.parent && !S.running.has(x.g.id) ? gameTileLine(x.a) : esc(S.running.has(x.g.id) ? t('Playing now') : x.g.last_played ? tf('Played {when}', { when: ago(x.g.last_played) }) : t('Not played yet')) })).join('')}</div>` : `<div class="empty"><p>${esc(t('Nothing matches.'))}</p></div>`;
 }
 
 
@@ -7454,9 +7460,10 @@ function paintTileCtl() {
   let c = document.getElementById('tilectl');
   const want = S.view === 'library' && !!$('#llist') && !(S.settings.ui || {}).hide_tile_ctl;
   if (!want) { if (c) c.remove(); return; }
-  const key = [curLang(), libWide()].join('|');
+  const [icon, next] = libViewBtn(), key = [curLang(), next].join('|');
   if (!c) { c = document.createElement('div'); c.id = 'tilectl'; c.className = 'tile-size'; $('#app').append(c); }
-  if (c.dataset.k !== key) { c.dataset.k = key; c.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/></svg><input type="range" min="120" max="360" step="10" value="${libTile()}" data-act="tile-size" aria-label="${esc(t('Tile size'))}" title="${esc(t('Tile size'))}"><button type="button" class="ts-view" data-act="libview" aria-label="${esc(libWide() ? t('Show covers') : t('Show wide tiles'))}" title="${esc(libWide() ? t('Show covers') : t('Show wide tiles'))}">${libWide() ? VIEW_WIDE : VIEW_COVERS}</button>`; }
+  if (c.dataset.k !== key) { c.dataset.k = key; c.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/></svg><input type="range" min="120" max="360" step="10" value="${libTile()}" data-act="tile-size" aria-label="${esc(t('Tile size'))}" title="${esc(t('Tile size'))}"><button type="button" class="ts-view" data-act="libview" aria-label="${esc(next)}" title="${esc(next)}">${icon}</button>`; }
+  c.classList.toggle('rows', libRows());
   // Its value follows the size, except while it's being dragged.
   const r = $('input', c);
   if (r && document.activeElement !== r && Number(r.value) !== libTile()) r.value = libTile();
@@ -12141,14 +12148,14 @@ async function act(el, e) {
     case 'to-update': return toPageUpdate();
     case 'addlib': return addToLibrary(id);
     case 'libview': {
-      const wide = !libWide();
-      S.settings.ui = Object.assign({}, S.settings.ui, { lib_view: wide ? 'wide' : '' });
-      saveUi({ lib_view: wide ? 'wide' : '' }, true);
+      const view = libWide() ? 'list' : libRows() ? '' : 'wide';
+      S.settings.ui = Object.assign({}, S.settings.ui, { lib_view: view });
+      saveUi({ lib_view: view }, true);
       const l = $('#llist');
       if (!l) return render(true);
       const b = $('.ts-view');
-      if (b) { b.innerHTML = wide ? VIEW_WIDE : VIEW_COVERS; b.title = b.ariaLabel = wide ? t('Show covers') : t('Show wide tiles'); }
-      l.classList.toggle('wide', wide);
+      if (b) { [b.innerHTML, b.title] = libViewBtn(); b.ariaLabel = b.title; b.parentElement.classList.toggle('rows', libRows()); }
+      l.classList.toggle('wide', libWide());
       l.innerHTML = libraryGrid();
       evenGrids(l);
       fitTitles(l);
