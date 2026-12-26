@@ -3220,6 +3220,7 @@
  "Stop": "Stoppen",
  "Switch to {name}": "Overstappen naar {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "Die CHD heeft een andere CHD nodig waarvan hij gemaakt is. Gebruik een volledige.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Dat is een NKit-image: er ontbreken delen van de schijf en de launcher kan die niet terugzetten. Kies een volledige kopie van je schijf.",
  "That CSO's block list is cut short.": "De blokkenlijst van die CSO is afgekapt.",
  "That CSO's header doesn't make sense.": "De header van die CSO klopt niet.",
  "That file is too short to be a CSO.": "Dat bestand is te kort voor een CSO.",

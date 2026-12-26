@@ -3220,6 +3220,7 @@
  "Stop": "Detener",
  "Switch to {name}": "Cambiar a {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "Ese CHD necesita otro CHD a partir del cual se creó. Usa uno completo.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Es una imagen NKit: le faltan partes del disco y el launcher no puede recuperarlas. Elige una copia completa de tu disco.",
  "That CSO's block list is cut short.": "La lista de bloques de ese CSO está cortada.",
  "That CSO's header doesn't make sense.": "La cabecera de ese CSO no tiene sentido.",
  "That file is too short to be a CSO.": "Ese archivo es demasiado corto para ser un CSO.",

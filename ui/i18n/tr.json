@@ -3220,6 +3220,7 @@
  "Stop": "Durdur",
  "Switch to {name}": "{name} sürümüne geç",
  "That CHD needs another CHD it was made from. Use a complete one.": "Bu CHD, oluşturulduğu başka bir CHD'ye ihtiyaç duyuyor. Eksiksiz bir tane kullanın.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Bu bir NKit görüntüsü: diskin bazı bölümleri içinde yok ve başlatıcı bunları geri getiremez. Diskinin tam bir kopyasını seç.",
  "That CSO's block list is cut short.": "Bu CSO'nun blok listesi yarım kalmış.",
  "That CSO's header doesn't make sense.": "Bu CSO'nun başlığı anlamsız.",
  "That file is too short to be a CSO.": "Bu dosya CSO olamayacak kadar kısa.",

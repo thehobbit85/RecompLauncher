@@ -3220,6 +3220,7 @@
  "Stop": "Hentikan",
  "Switch to {name}": "Beralih ke {name}",
  "That CHD needs another CHD it was made from. Use a complete one.": "CHD itu butuh CHD lain yang menjadi sumbernya. Pakai CHD yang lengkap.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "Itu image NKit: sebagian isi disc tidak ada di dalamnya, dan launcher tidak bisa mengembalikannya. Pilih salinan lengkap dari disc-mu.",
  "That CSO's block list is cut short.": "Daftar blok CSO itu terpotong.",
  "That CSO's header doesn't make sense.": "Header CSO itu tidak masuk akal.",
  "That file is too short to be a CSO.": "File itu terlalu pendek untuk menjadi CSO.",

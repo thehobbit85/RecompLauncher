@@ -1,5 +1,5 @@
 //! A compressed copy of a game, made plain for a recomp that reads plain files: GameCube and Wii
-//! images (RVZ, WIA, WBFS, GCZ, CISO, TGC, NKit) to .iso, CHD to .iso (a DVD) or .bin and .cue (a
+//! images (RVZ, WIA, WBFS, GCZ, CISO, TGC) to .iso, CHD to .iso (a DVD) or .bin and .cue (a
 //! CD), and PSP or PS2 CSO and ZSO to .iso. Everything happens here, on any system, with nothing to
 //! download. The player's own file stays as it is; the plain one goes beside it.
 
@@ -22,9 +22,6 @@ pub enum Kind {
 /// The reader a file needs, by its name; None for a plain file.
 pub fn kind_of(p: &Path) -> Option<Kind> {
     let name = p.file_name()?.to_string_lossy().to_ascii_lowercase();
-    if name.ends_with(".nkit.iso") || name.ends_with(".nkit.gcz") {
-        return Some(Kind::Nintendo);
-    }
     match name.rsplit('.').next()? {
         "rvz" | "wia" | "wbfs" | "gcz" | "ciso" | "tgc" => Some(Kind::Nintendo),
         "chd" => Some(Kind::Chd),
@@ -37,12 +34,7 @@ pub fn kind_of(p: &Path) -> Option<Kind> {
 pub fn plan(src: &Path) -> Result<(PathBuf, u64), String> {
     let kind = kind_of(src).ok_or("That file isn't one the launcher can convert.")?;
     let dir = src.parent().ok_or("That file has no folder.")?;
-    let stem = {
-        let n = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        let low = n.to_ascii_lowercase();
-        let cut = if low.ends_with(".nkit.iso") || low.ends_with(".nkit.gcz") { n.len() - 9 } else { n.rfind('.').unwrap_or(n.len()) };
-        n[..cut].to_string()
-    };
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     match kind {
         Kind::Nintendo => {
             let disc = nod::Disc::new(src).map_err(|e| format!("Couldn't read it as a GameCube or Wii image: {e}"))?;
@@ -377,7 +369,6 @@ mod tests {
     #[test]
     fn files_are_told_apart_by_name() {
         assert_eq!(kind_of(Path::new("/g/Hopper.rvz")), Some(Kind::Nintendo));
-        assert_eq!(kind_of(Path::new("/g/Hopper.nkit.iso")), Some(Kind::Nintendo));
         assert_eq!(kind_of(Path::new("/g/Hopper (USA).CHD")), Some(Kind::Chd));
         assert_eq!(kind_of(Path::new("/g/hopper.zso")), Some(Kind::Cso));
         assert_eq!(kind_of(Path::new("/g/hopper.iso")), None);

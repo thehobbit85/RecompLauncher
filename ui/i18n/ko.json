@@ -3220,6 +3220,7 @@
  "Stop": "중지",
  "Switch to {name}": "{name}(으)로 전환",
  "That CHD needs another CHD it was made from. Use a complete one.": "이 CHD는 원본이 된 다른 CHD가 필요합니다. 완전한 파일을 사용하세요.",
+ "That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.": "NKit 이미지입니다. 디스크의 일부가 빠져 있고, 런처가 되돌릴 수 없습니다. 디스크의 완전한 사본을 선택하세요.",
  "That CSO's block list is cut short.": "이 CSO의 블록 목록이 잘려 있습니다.",
  "That CSO's header doesn't make sense.": "이 CSO의 헤더가 올바르지 않습니다.",
  "That file is too short to be a CSO.": "이 파일은 CSO라기엔 너무 짧습니다.",

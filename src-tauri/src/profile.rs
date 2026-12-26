@@ -3100,6 +3100,11 @@ pub fn check_copy(g: &GameCopy, p: &Path) -> Result<(), String> {
             None => {}
         }
     }
+    // A disc ID that isn't one of this game's (a copy whose ID can't be read isn't refused). Asked
+    // before a plain copy is offered: that takes minutes and gigabytes, and would be turned away too.
+    if let Some(id) = wrong_copy_id(g, p) {
+        return Err(format!("That's a different game's disc image (its ID is {id})."));
+    }
     // A compressed disc image (.rvz, .chd...) for a recomp that reads plain ones: said now, rather
     // than the game failing to read it. One whose label names that kind takes it. An NKit image
     // keeps .iso at the end (Game.nkit.iso), so its name is looked at too.
@@ -3118,6 +3123,10 @@ pub fn check_copy(g: &GameCopy, p: &Path) -> Result<(), String> {
         return Err("That's a program, not your copy of the game. Pick the game file itself.".into());
     }
     if (ext == "nkit" || crate::convert::kind_of(p).is_some()) && !g.label.to_lowercase().contains(&format!(".{ext}")) && !g.label.to_lowercase().contains(&format!("{ext} ")) {
+        // What an NKit image leaves out of the disc, a plain copy made from it wouldn't have either.
+        if ext == "nkit" {
+            return Err("That's an NKit image: parts of the disc are left out of it, and the launcher can't put them back. Pick a full copy of your disc.".into());
+        }
         // The launcher can make the plain copy itself (convert.rs): the setup offers to.
         return Err(format!("CONVERT|That's a compressed .{ext} image, and this recomp reads plain .iso files."));
     }
@@ -3129,10 +3138,6 @@ pub fn check_copy(g: &GameCopy, p: &Path) -> Result<(), String> {
     }
     if !g.check.iso9660.is_empty() && !on_disc.iter().any(|d| iso9660_has(d, &g.check.iso9660)) {
         return Err("That disc image isn't the release this recomp reads.".into());
-    }
-    // A disc ID that isn't one of this game's (a copy whose ID can't be read isn't refused).
-    if let Some(id) = wrong_copy_id(g, p) {
-        return Err(format!("That's a different game's disc image (its ID is {id})."));
     }
     if !g.check.xdvdfs.is_empty() && !xdvdfs_has(p, &g.check.xdvdfs) {
         return Err(if xdvdfs_part(p).is_none() {
@@ -5158,7 +5163,7 @@ mod tests {
         let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso)".into(), ..Default::default() };
         let nkit = d.join("Game.nkit.iso");
         std::fs::write(&nkit, vec![0u8; 4096]).unwrap();
-        assert!(check_copy(&disc, &nkit).unwrap_err().contains("nkit"));
+        assert!(check_copy(&disc, &nkit).unwrap_err().contains("NKit"));
         let mut b = vec![0u8; 0x400];
         b[0x200..0x204].copy_from_slice(b"NKIT");
         let hidden = d.join("Game.iso");
@@ -5179,11 +5184,49 @@ mod tests {
     fn a_plain_copy_is_offered_for_every_image_the_launcher_can_make_one_of() {
         let d = tmp("made-plain");
         let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso)".into(), ..Default::default() };
-        for name in ["Hopper.rvz", "Hopper.ciso", "Hopper.tgc", "Hopper.nkit.iso"] {
+        for name in ["Hopper.rvz", "Hopper.ciso", "Hopper.tgc"] {
             let image = d.join(name);
             std::fs::write(&image, b"an image").unwrap();
             let said = check_copy(&disc, &image).unwrap_err();
             assert!(said.starts_with("CONVERT|"), "{name}: {said}");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn another_games_compressed_disc_is_refused_before_a_plain_copy_is_offered() {
+        let d = tmp("other-games-rvz");
+        let check = Check { ids: vec!["GTRE01".into()], ..Default::default() };
+        let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso)".into(), check, ..Default::default() };
+        let image = d.join("Hopper.rvz");
+        std::fs::write(&image, rvz_of(b"RHPE01")).unwrap();
+        let other = check_copy(&disc, &image).unwrap_err();
+        std::fs::write(&image, rvz_of(b"GTRE01")).unwrap();
+        let its_own = check_copy(&disc, &image).unwrap_err();
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(other, "That's a different game's disc image (its ID is RHPE01).");
+        assert!(its_own.starts_with("CONVERT|"), "{its_own}");
+    }
+
+    /// The start of an .rvz, which keeps the disc's header as it is.
+    fn rvz_of(id: &[u8; 6]) -> Vec<u8> {
+        let mut image = b"RVZ\x01".to_vec();
+        image.resize(0x58, 0);
+        image.extend(crate::roms::tests::gc_disc(id, 0));
+        image
+    }
+
+    #[test]
+    fn no_plain_copy_is_offered_of_an_nkit_image() {
+        let d = tmp("nkit-not-made-plain");
+        let disc = GameCopy { kind: "iso".into(), label: "Your disc image (.iso)".into(), ..Default::default() };
+        let mut nkit = vec![0u8; 0x400];
+        nkit[0x200..0x204].copy_from_slice(b"NKIT");
+        for name in ["Hopper.nkit.iso", "Hopper.iso", "Hopper.nkit.gcz"] {
+            let image = d.join(name);
+            std::fs::write(&image, &nkit).unwrap();
+            let said = check_copy(&disc, &image).unwrap_err();
+            assert!(said.starts_with("That's an NKit image"), "{name}: {said}");
         }
         let _ = std::fs::remove_dir_all(&d);
     }

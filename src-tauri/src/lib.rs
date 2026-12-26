@@ -8869,7 +8869,13 @@ fn take_pick(st: &App, p: &profile::Profile, i: &inputs::Input, g: &Installed, p
             copy = up.to_path_buf();
         }
     }
-    copy_ok(&need, &copy, &g.path, true)?;
+    if let Err(why) = copy_ok(&need, &copy, &g.path, true) {
+        // A plain copy of the wrong disc of the set wouldn't go in this box either.
+        if why.starts_with("CONVERT|") {
+            i.takes_disc(&copy)?;
+        }
+        return Err(why);
+    }
     i.takes_disc(&copy)?;
     // Kept, a pick of another kind would show as not picked, and setup would ask for it again.
     if !i.fits(&copy) {
@@ -17972,6 +17978,22 @@ mod tests {
         let taken = super::take_pick(&st, &p, p.main_input().unwrap(), &g, found[3].path.clone());
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(taken.unwrap_err(), "This is Disc 4. This box needs Disc 1.");
+    }
+
+    #[test]
+    fn a_compressed_disc_picked_for_another_discs_box_is_turned_away_too() {
+        let (d, game) = take_pick_dir("wrong-disc-rvz");
+        let st = app_in(&d, Library::default());
+        let mut image = b"RVZ\x01".to_vec();
+        image.resize(0x58, 0);
+        image.extend(roms::tests::gc_disc(b"GTRE01", 1));
+        let path = d.join("Tide Runner (Disc 2).rvz");
+        std::fs::write(&path, image).unwrap();
+        let p = discs_game("GTRE01", 2);
+        let g = Installed { path: game, ..Default::default() };
+        let taken = super::take_pick(&st, &p, p.main_input().unwrap(), &g, path);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(taken.unwrap_err(), "This is Disc 2. This box needs Disc 1.");
     }
 
     #[test]
