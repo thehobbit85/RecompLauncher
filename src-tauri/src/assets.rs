@@ -261,8 +261,10 @@ fn score(name: &str, os: &str, arch: &str) -> i32 {
     };
     // A game's server (for playing online) comes with some releases: the game itself comes first,
     // and the server only when it's all there is. The same for an editor or tools beside the game.
+    // More than all the rest together, or an editor named for this system and processor would come
+    // before the game's plain Game.zip.
     if w.iter().any(|x| matches!(x.as_str(), "server" | "dedicated" | "srv" | "editor" | "tools" | "toolkit" | "sdk" | "modkit" | "devkit")) {
-        s -= 60;
+        s -= 300;
     }
     // Anything that can run here stays a build, however it's packed: a lone Game-Setup.exe or a
     // .dmg with no system in its name is still the game. Lifted above zero with the order kept, so
