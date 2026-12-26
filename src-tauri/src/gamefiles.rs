@@ -506,31 +506,28 @@ mod tests {
     /// Windows and Linux, the way ReXGlue maps a disc image) is found from its pid.
     #[test]
     fn finds_what_a_running_process_has_open() {
+        use std::io::Read;
+        use std::process::Stdio;
         let d = temp("proc");
         let game = d.join("Game Folder");
         std::fs::create_dir_all(game.join("media")).unwrap();
         std::fs::write(game.join("default.xex"), b"XEX2").unwrap();
         let held = game.join("media").join("held.bin");
         std::fs::write(&held, vec![7u8; 1 << 16]).unwrap();
+        // The child says a word once it has the file open: how long that takes depends on the PC.
         #[cfg(windows)]
         let mut child = {
             // PowerShell keeps the file open (and mapped) until it's stopped.
             let script = format!(
-                "$f=[System.IO.File]::Open('{}','Open','Read','Read'); $m=[System.IO.MemoryMappedFiles.MemoryMappedFile]::CreateFromFile($f,$null,0,'Read',$null,'None',$true); $v=$m.CreateViewAccessor(0,0,'Read'); Start-Sleep -Seconds 60",
+                "$f=[System.IO.File]::Open('{}','Open','Read','Read'); $m=[System.IO.MemoryMappedFiles.MemoryMappedFile]::CreateFromFile($f,$null,0,'Read',$null,'None',$true); $v=$m.CreateViewAccessor(0,0,'Read'); [Console]::WriteLine('open'); Start-Sleep -Seconds 60",
                 held.display()
             );
-            std::process::Command::new("powershell").args(["-NoProfile", "-Command", &script]).spawn().unwrap()
+            std::process::Command::new("powershell").args(["-NoProfile", "-Command", &script]).stdout(Stdio::piped()).spawn().unwrap()
         };
         #[cfg(not(windows))]
-        let mut child = std::process::Command::new("sh").arg("-c").arg(format!("exec 3<'{}'; sleep 60", held.display())).spawn().unwrap();
-        let mut found = vec![];
-        for _ in 0..40 {
-            std::thread::sleep(std::time::Duration::from_millis(500));
-            found = from_process(child.id());
-            if found.contains(&game) {
-                break;
-            }
-        }
+        let mut child = std::process::Command::new("sh").arg("-c").arg(format!("exec 3<'{}'; echo open; sleep 60", held.display())).stdout(Stdio::piped()).spawn().unwrap();
+        let _ = child.stdout.as_mut().unwrap().read_exact(&mut [0; 1]);
+        let found = from_process(child.id());
         let _ = child.kill();
         let _ = child.wait();
         let _ = std::fs::remove_dir_all(&d);
