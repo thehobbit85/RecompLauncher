@@ -40,6 +40,11 @@ same saves have the same hash. The launcher remembers the hash it last agreed on
 - Only this PC changed: play; it goes up afterwards.
 - Both changed: the player picks. The other one is always kept as a copy.
 
+What it remembers holds for the name (`game`) the copies were kept under. A game's name changes when
+its listing gets a new id, or when its phone build starts to share the PC's saves
+(`android_saves_shared`). Nothing is synced under the new name yet: a save there that differs from
+this one is asked about, and with none there this one goes up after playing.
+
 A copy the player puts back on purpose (an older cloud save, or one of this PC's own copies) counts
 as a change on this PC. Play keeps it and it goes up afterwards, unless the cloud's newest isn't the
 save this PC last agreed on: then both changed, and the player picks. Restoring the save this PC last

@@ -903,6 +903,11 @@ pub struct State {
     /// next start makes the copy and sends it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub after_play: bool,
+    /// The game's name in the cloud (`cloud::cloud_id`) that everything here about the cloud holds
+    /// for. A name can change under its note: a game's listing gets a new id, or its phone build
+    /// starts to share the PC's saves.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(crate) cloud_name: String,
     /// The sign-in this note was read under (see `state`): a note read under one sign-in is never
     /// written under another, so work that ends after a switch can't stamp the old account's
     /// cloud news on the new one. None for a note made in code: it's written under the sign-in now.
@@ -971,6 +976,7 @@ impl State {
         self.synced_device = other.synced_device.clone();
         self.conflict = other.conflict.clone();
         self.problem = other.problem.clone();
+        self.cloud_name = other.cloud_name.clone();
     }
 
     /// The newest copy on this PC isn't the one in the cloud: it's queued, or it goes up after
@@ -1062,12 +1068,23 @@ fn write_note(app_dir: &Path, id: &str, s: &State, scope: &str) {
 /// first reads it: an account switch was rare, and dropping every player's queue and sync point
 /// at the update would turn their next sync into a "which save?" question. Read with nobody
 /// signed in, it belongs to no account, since who wrote it can't be known.
+///
+/// The same goes for the game's name in the cloud: other copies are kept under a new one, so what
+/// was synced under the old one never decides what happens to them. A note from before notes had a
+/// name is for the one the game has when this version first reads it.
 pub fn state(app_dir: &Path, id: &str) -> State {
     let now = scope_now(app_dir);
+    let name = crate::cloud::cloud_id(app_dir, id);
     let Some((mut s, written)) = read_note(app_dir, id) else {
-        return State { read_under: Some(now), ..Default::default() };
+        return State { read_under: Some(now), cloud_name: name, ..Default::default() };
     };
     s.read_under = Some(now.clone());
+    if s.cloud_name.is_empty() {
+        s.cloud_name = name.clone();
+        if let Some(owner) = &written {
+            write_note(app_dir, id, &s, owner);
+        }
+    }
     let Some(written) = written else {
         if !owned(&now) {
             s.forget_cloud();
@@ -1075,8 +1092,9 @@ pub fn state(app_dir: &Path, id: &str) -> State {
         write_note(app_dir, id, &s, &now);
         return s;
     };
-    if written != now || !owned(&now) {
+    if written != now || !owned(&now) || s.cloud_name != name {
         s.forget_cloud();
+        s.cloud_name = name;
     }
     s
 }
@@ -3861,6 +3879,54 @@ mod account_scope_tests {
         sign_in(&d.0, "B");
         let s = state(&d.0, "g");
         assert_eq!((s.synced_hash.as_str(), s.pending.as_deref(), s.last_hash.as_str()), ("", None, "local"));
+    }
+
+    // A phone's note from when its copies were apart from the PC's: the game shares them now.
+    fn synced_under_another_name(app: &std::path::Path) {
+        sign_in(app, "A");
+        let mut s = State { last_hash: "phone".into(), cloud_name: "g.android".into(), ..Default::default() };
+        s.mark_synced("phone", 100, "Phone");
+        set_state(app, "g", &s);
+    }
+
+    #[test]
+    fn what_was_synced_under_another_cloud_name_does_not_count() {
+        let d = AppDir::new("name");
+        synced_under_another_name(&d.0);
+        let s = state(&d.0, "g");
+        assert_eq!((s.synced_hash.as_str(), s.last_hash.as_str()), ("", "phone"));
+    }
+
+    #[test]
+    fn what_was_synced_under_the_new_cloud_name_counts() {
+        let d = AppDir::new("name-synced");
+        synced_under_another_name(&d.0);
+        let mut s = state(&d.0, "g");
+        s.mark_synced("phone", 200, "Phone");
+        set_state(&d.0, "g", &s);
+        assert_eq!(state(&d.0, "g").synced_hash, "phone");
+    }
+
+    #[test]
+    fn playing_signed_out_does_not_carry_a_sync_over_to_the_new_cloud_name() {
+        let d = AppDir::new("name-signed-out");
+        synced_under_another_name(&d.0);
+        sign_out(&d.0);
+        set_state(&d.0, "g", &state(&d.0, "g"));
+        sign_in(&d.0, "A");
+        assert_eq!(state(&d.0, "g").synced_hash, "");
+    }
+
+    #[test]
+    fn a_note_from_before_names_is_for_the_name_it_was_first_read_under() {
+        let d = AppDir::new("old-name");
+        sign_in(&d.0, "A");
+        let f = state_file(&d.0, "g");
+        std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+        std::fs::write(f, br#"{"last_hash":"local","synced_hash":"local","cloud_scope":"recompstore:A"}"#).unwrap();
+        assert_eq!(state(&d.0, "g").synced_hash, "local");
+        std::fs::rename(d.0.join("saves/g"), d.0.join("saves/new-id")).unwrap();
+        assert_eq!(state(&d.0, "new-id").synced_hash, "");
     }
 }
 
