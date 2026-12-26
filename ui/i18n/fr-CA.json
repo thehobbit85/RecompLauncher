@@ -1669,6 +1669,8 @@
  "{name} is already running.": "{name} est déjà lancé.",
  "Second Screen": "Deuxième écran",
  "The smaller screen shows your player card and your games. Tap a game there to open it here.": "Le plus petit écran affiche votre carte de joueur et vos jeux. Touchez un jeu dessus pour l'ouvrir ici.",
+ "Pages Side by Side": "Pages côte à côte",
+ "On a wide screen, a game opens beside the list instead of over it": "Sur un écran large, un jeu s'ouvre à côté de la liste plutôt que par-dessus",
  "Wrong game info": "Infos du jeu erronées",
  "Cover or art": "Pochette ou visuels",
  "What's wrong?": "Qu'est-ce qui ne va pas?",
