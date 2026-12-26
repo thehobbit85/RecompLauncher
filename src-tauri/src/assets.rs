@@ -396,6 +396,31 @@ fn best_by<'a>(list: Vec<&'a Asset>, key: impl Fn(&Asset) -> i32) -> Option<&'a 
     without_copies(tied).into_iter().last()
 }
 
+/// Words in a file's name that say it's the build for a processor without AVX2.
+const WITHOUT_AVX2: [&str; 3] = ["noavx2", "avx1", "compat"];
+
+/// A file's name in words, less what it says of AVX2, and that: true when it needs AVX2, false when
+/// it's the build for a processor without it.
+fn avx2_in_name(name: &str) -> (Vec<String>, Option<bool>) {
+    let name = name.to_lowercase().replace("non-avx2", "noavx2").replace("no-avx2", "noavx2");
+    let (said, rest): (Vec<String>, Vec<String>) = words(&name).into_iter().partition(|w| w == "avx2" || WITHOUT_AVX2.contains(&w.as_str()));
+    (rest, said.first().map(|w| w == "avx2"))
+}
+
+/// `usual` (see `pick`), or the file for a processor without AVX2 when this one has none
+/// (`avx2`: false) and the usual build would crash on it. Some releases have one, named the same
+/// but for that word: Game-win64-NoAVX2.zip beside Game-win64.zip, or Game-win64.zip beside
+/// Game-win64-avx2.zip. Not part of `pick`, which is the rule for what the website scans.
+pub fn for_processor<'a>(assets: &'a [Asset], usual: &'a Asset, avx2: bool) -> &'a Asset {
+    if avx2 {
+        return usual;
+    }
+    let (name, needs) = avx2_in_name(&usual.name);
+    let named_so = |says: Option<bool>| assets.iter().find(|a| avx2_in_name(&a.name) == (name.clone(), says));
+    let plain = named_so(None).filter(|_| needs == Some(true));
+    named_so(Some(false)).or(plain).unwrap_or(usual)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -289,7 +289,7 @@ fn plain_fallback(a: &assets::Asset, repo: &str, project_id: Option<u64>, sf: bo
 fn plain_build(rel: &Release, repo: &str, arch: &str, sf: bool) -> Option<assets::Asset> {
     let games = assets::guessable(&rel.assets).into_iter();
     let tarballs: Vec<assets::Asset> = games.filter(|a| plain_fallback(a, repo, rel.project_id, sf)).cloned().collect();
-    assets::pick(&tarballs, "linux", arch, None).cloned()
+    assets::pick(&tarballs, "linux", arch, None).map(|usual| assets::for_processor(&tarballs, usual, has_avx2()).clone())
 }
 
 pub struct App {
@@ -768,23 +768,34 @@ fn linux_or_windows(both: Option<(assets::Asset, assets::Asset)>, tag: &str, sys
     }
 }
 
-/// The one file of a release for `os`, or None when it has none.
+/// Whether this PC runs builds that need AVX2. Not asked of a processor that isn't x86-64.
+fn has_avx2() -> bool {
+    sysneeds::pc_has("avx2") != Some(false)
+}
+
+/// The one file of a release for `os` on this PC, or None when it has none.
+fn file_for(entry: &Value, files: &[assets::Asset], os: &str, arch: &str) -> Option<assets::Asset> {
+    file_for_processor(entry, files, os, arch, has_avx2())
+}
+
+/// What `file_for` answers on a PC with or without AVX2.
 /// The list says which systems a recomp is for: one that isn't for this one isn't installed, even
 /// when its release has a file that looks like it could be. A build the list doesn't know about yet
 /// (the developer just added one): the release itself says so, when its file names the system. The
 /// list stays the source of truth for Windows; for Linux and macOS the release's own file names
 /// decide, since listings often lag behind a new build.
-fn file_for(entry: &Value, files: &[assets::Asset], os: &str, arch: &str) -> Option<assets::Asset> {
+fn file_for_processor(entry: &Value, files: &[assets::Asset], os: &str, arch: &str, avx2: bool) -> Option<assets::Asset> {
+    let for_this_pc = |usual: &assets::Asset| assets::for_processor(files, usual, avx2).clone();
     if runs_here(entry, os) {
         let pattern = entry.get("assets").and_then(|a| a.get(os)).and_then(Value::as_str);
-        return assets::pick(files, os, arch, pattern).cloned();
+        return assets::pick(files, os, arch, pattern).map(for_this_pc);
     }
     if os == "windows" {
         return None;
     }
     // Told apart from the whole release: alone, a server's file would look like the game.
     let games: Vec<assets::Asset> = assets::guessable(files).into_iter().cloned().collect();
-    assets::pick(&named_for(&games, os), os, arch, None).cloned()
+    assets::pick(&named_for(&games, os), os, arch, None).map(for_this_pc)
 }
 
 /// Whether installing `r` finds a file for `os`: asked before a release is offered as an update or
@@ -19972,6 +19983,46 @@ mod tests {
         let files: Vec<Value> = files.iter().map(|n| json!({ "name": n, "browser_download_url": "" })).collect();
         let rel = serde_json::from_value(json!({ "tag_name": "v1", "assets": files })).unwrap();
         (json!({ "id": "game", "systems": ["windows", "linux"] }), rel)
+    }
+
+    /// The file installed from a release with `files`, for a recomp the list has as `listed`.
+    fn file_on_pc(listed: &str, files: &[&str], os: &str, avx2: bool) -> String {
+        let (_, rel) = windows_and_linux(files);
+        let entry = json!({ "id": "game", "systems": [os], "assets": { os: listed } });
+        file_for_processor(&entry, &rel.assets, os, "x64", avx2).unwrap().name
+    }
+
+    #[test]
+    fn a_pc_without_avx2_gets_the_build_made_for_it() {
+        for word in ["NoAVX2", "noavx2", "non-avx2", "AVX1", "compat"] {
+            let made_for_it = format!("Game-1.2-win64-{word}.zip");
+            let files = [made_for_it.as_str(), "Game-1.2-linux-x64-NoAVX2.tar.gz", "Game-1.2-win64.zip"];
+            assert_eq!(file_on_pc("Game-*-win64.zip", &files, "windows", false), made_for_it);
+        }
+    }
+
+    #[test]
+    fn a_linux_pc_without_avx2_gets_the_appimage_made_for_it() {
+        let files = ["Game-1.2-x86_64-noavx2.AppImage", "Game-1.2-x86_64.AppImage", "Game-1.2-windows-x64-noavx2.zip"];
+        assert_eq!(file_on_pc("Game-*-x86_64.AppImage", &files, "linux", false), "Game-1.2-x86_64-noavx2.AppImage");
+    }
+
+    #[test]
+    fn a_pc_without_avx2_never_gets_the_avx2_build_beside_a_plain_one() {
+        let files = ["Game-x64-avx2-v1.2.zip", "Game-x64-v1.2.zip"];
+        assert_eq!(file_on_pc("Game-x64-avx2-*.zip", &files, "windows", false), "Game-x64-v1.2.zip");
+    }
+
+    #[test]
+    fn a_pc_with_avx2_gets_the_file_the_list_names() {
+        let files = ["Game-1.2-win64-NoAVX2.zip", "Game-1.2-win64.zip"];
+        assert_eq!(file_on_pc("Game-*-win64.zip", &files, "windows", true), "Game-1.2-win64.zip");
+    }
+
+    #[test]
+    fn a_pc_without_avx2_gets_the_usual_build_when_the_other_is_for_another_region() {
+        let files = ["Game-EU-win64-NoAVX2.zip", "Game-US-win64.zip"];
+        assert_eq!(file_on_pc("Game-US-win64.zip", &files, "windows", false), "Game-US-win64.zip");
     }
 
     #[test]

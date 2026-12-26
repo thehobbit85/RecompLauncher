@@ -81,6 +81,9 @@ through us, and every release you publish reaches players the next time the laun
   say), the launcher installs the one your listing names, or its best guess when it names none, so
   put them in one build or list them as separate recomps. Only on Linux with Proton on, a release
   with a Linux build and a Windows one lets the player choose between those two.
+  If your build needs AVX2, you can add one for older processors: the same name with `NoAVX2` in it
+  (`MyRecomp-v1.2.0-Windows-x64-NoAVX2.zip`). A PC without AVX2 gets that file by itself, for
+  installs and updates, and every other PC gets the usual one.
   Android builds are an `.apk` in the same release or one of its own: see [ANDROID.md](ANDROID.md).
 - **A Linux download is a real Linux build.** The game itself is a Linux program. A package that
   starts the Windows program through Proton or Wine isn't one, even when its setup runs natively on
