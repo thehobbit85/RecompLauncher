@@ -9435,7 +9435,8 @@ async function packInstalled(id, name, games, open) {
   else setupModal(from);
 }
 // asked: A Better Version Is Out asked whether to switch already.
-async function startInstall(id, dir, tag, anyway, asked) {
+// straight: dir is the game's own folder, not a library (Install Straight into a Folder).
+async function startInstall(id, dir, tag, anyway, asked, straight) {
   // A game of a recomp that carries several: the recomp installs (once), whichever game it's from.
   const from = subOf(id) ? id : '';
   id = parentId(id);
@@ -9481,8 +9482,10 @@ async function startInstall(id, dir, tag, anyway, asked) {
   if (S.os === 'android' && window.droidInstallGate && !(await window.droidInstallGate(() => startInstall(id, dir, tag, true)))) return;
   S.jobs[id] = { id, phase: 'prepare', done: 0, total: 0, at: Date.now() };
   render(true);
-  dlArgs(id, { id, dir: dir || null, tag: tag || null }, updating);
-  try { await invoke('install', { id, dir: dir || null, tag: tag || null }); } catch (err) { delete S.jobs[id]; fail(err); render(true); }
+  const args = { id, dir: dir || null, tag: tag || null };
+  if (straight) args.ownFolder = true;
+  dlArgs(id, args, updating);
+  try { await invoke('install', args); } catch (err) { delete S.jobs[id]; fail(err); render(true); }
 }
 // An update to the version the update check found (S.updates), by name: an install with no
 // version goes to the one the store let out, which isn't always it (#393). One that builds right
@@ -9574,6 +9577,7 @@ function pickBuild(id, builds) {
   const from = builds.tag || tag;
   const go = (system) => {
     const args = { id, dir, tag, system };
+    if (dir && was.ownFolder) args.ownFolder = true;
     S.jobs[id] = { id, phase: 'prepare', done: 0, total: 0, at: Date.now() };
     render(true);
     dlArgs(id, args);
@@ -9958,6 +9962,15 @@ function libChoices(libs, sel) {
   return `<div class="choices">${libs.map((l, i) => `<label class="choice"><input type="radio" name="lib" value="${esc(l.path)}"${(sel ? l.path === sel : l.default) ? ' checked' : ''}><span><b>${esc(l.path)}</b><small>${l.free != null ? esc(tf('{free} free', { free: fmtB(l.free) })) : ''}${l.games ? ' · ' + esc(tn(l.games, '1 recomp', '{n} recomps')) : ''}${l.default ? ' · ' + esc(t('default')) : ''}</small></span></label>`).join('')}</div>`;
 }
 
+// Where should it go? → Install Straight into a Folder: the folder the player picked for this one
+// game, or null. The core says why when it can't be that one.
+async function pickGameFolder(name) {
+  const p = await pickFile({ title: tf('Where should {name} go?', { name }), directory: true }).catch(fail);
+  if (!p) return null;
+  const path = typeof p === 'string' ? p : p.path;
+  try { await invoke('check_players_folder', { path }); } catch (e) { fail(e); return null; }
+  return path;
+}
 // tag: the version the install was asked for, none for the store's. The question starts the install
 // again with the folder, so it has to hand the version on.
 function locationModal(id, tag) {
@@ -9966,15 +9979,18 @@ function locationModal(id, tag) {
     <p>${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>
     ${libChoices(S.libs)}
     <label class="loc-ask sw-row"><span>${esc(t('Ask Every Time'))}</span><input type="checkbox" class="sw" role="switch" data-ask-where${(S.settings.ui || {}).ask_where ? ' checked' : ''}></label>
-    <div class="acts" style="justify-content:space-between"><button type="button" class="btn" data-x="add">${esc(t('Add a folder on another drive…'))}</button>
-      <span style="display:flex;gap:10px"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Install here'))}</button></span></div>`;
+    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="btn" data-x="add">${esc(t('Add a folder on another drive…'))}</button><button type="button" class="btn" data-x="own">${esc(t('Install Straight into a Folder…'))}</button></div>
+    <div class="acts"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Install here'))}</button></div>`;
   const m = modal(draw(), async (x, close) => {
     if (x.dataset.x === 'add') { const p = await addLibrary(); if (p) { await loadLibs(); $('.modal', m).innerHTML = draw(); const r = $(`input[value="${CSS.escape(p)}"]`, m); if (r) r.checked = true; } return; }
-    if (x.dataset.x === 'yes') {
-      const dir = ($('input[name=lib]:checked', m) || {}).value, every = !!($('[data-ask-where]', m) || {}).checked;
+    const straight = x.dataset.x === 'own';
+    if (straight || x.dataset.x === 'yes') {
+      const dir = straight ? await pickGameFolder(a.name) : ($('input[name=lib]:checked', m) || {}).value;
+      if (straight && !dir) return;
+      const every = !!($('[data-ask-where]', m) || {}).checked;
       close(); await saveSettings({ asked_location: true });
       if (every !== !!(S.settings.ui || {}).ask_where) await saveUi({ ask_where: every }, true);
-      startInstall(id, dir || S.settings.library_dir, tag);
+      startInstall(id, dir || S.settings.library_dir, tag, false, false, straight);
     }
   }, t('Choose where to install'));
 }

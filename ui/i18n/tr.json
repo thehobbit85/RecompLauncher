@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Başka birini oynamak için \"…\" → Baskıyı değiştir…",
  "Update Plugins Automatically": "Eklentileri Otomatik Güncelle",
  "New versions install on their own. One that asks to do more waits for you.": "Yeni sürümler kendiliğinden yüklenir. Daha fazlasını yapmak isteyen bir sürüm seni bekler.",
- "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin."
+ "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+ "Install Straight into a Folder…": "Doğrudan Bir Klasöre Yükle…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Yalnızca bu oyun için olan boş bir klasör seç. Zaten bir klasörde bulunan recomp'u Kurulu olanı bul ile ekleyebilirsin."
 }

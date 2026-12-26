@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，请用“…”→ 更换版本…",
  "Update Plugins Automatically": "自动更新插件",
  "New versions install on their own. One that asks to do more waits for you.": "新版本会自行安装。要求做更多事的版本会等你确认。",
- "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。"
+ "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。",
+ "Install Straight into a Folder…": "直接安装到文件夹…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "请选择一个只给这款游戏用的空文件夹。已经放在文件夹里的重编译游戏，可以用“查找已安装的”添加。"
 }

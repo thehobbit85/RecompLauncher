@@ -552,12 +552,18 @@
 
   // The main button: Play, Install, Update, a download's progress, or Back to the game.
   // Where a new game goes (app.js locationModal), as a sheet: each library, the default first.
-  window.tvLocation = (id, tag) => {
+  // at: the item it opens on again.
+  window.tvLocation = (id, tag, at) => {
     if (!TV.on) return false;
     const a = byId(id) || { name: id };
     const libs = (S.libs && S.libs.length ? S.libs : [{ path: S.settings.library_dir, default: true }]).slice().sort((x, y) => (y.default ? 1 : 0) - (x.default ? 1 : 0));
     const go = async (dir) => { await saveSettings({ asked_location: true }); await startInstall(id, dir || S.settings.library_dir, tag); draw(true); };
     const items = libs.map((l) => ({ label: l.path, sub: [l.free != null ? tf('{free} free', { free: fmtB(l.free) }) : '', l.default ? t('default') : ''].filter(Boolean).join(' · '), icon: 'folder', run: () => go(l.path) }));
+    items.push({ label: t('Install Straight into a Folder…'), icon: 'openfolder', gap: true, focus: at === 'own', run: async () => {
+      const folder = await pickGameFolder(a.name);
+      if (!folder) return window.tvLocation(id, tag, 'own');
+      await saveSettings({ asked_location: true }); await startInstall(id, folder, tag, false, false, true); draw(true);
+    } });
     items.push({ label: t('Cancel'), icon: 'chevL', gap: true, run: () => {} });
     const title = tf('Where should {name} go?', { name: a.name });
     sheet(title, items, 'where', `<h3>${esc(title)}</h3><p class="tv-sreq-p dim">${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>`);

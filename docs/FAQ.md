@@ -40,6 +40,10 @@ No. Everything works without one. A free account adds cloud saves, so the same s
 
 The Windows default is a short folder near the top of the drive because some games break in long or OneDrive-synced paths.
 
+## Can a game go into a folder I made for it?
+
+Yes. When the launcher asks where a game should go, **Install Straight into a Folder…** puts its files right into the empty folder you pick, without a folder of its own inside. Updates go there too. The launcher asks on your first install, when you have more than one library, and every time with **Ask Every Time** on. When you uninstall the game, the window says whether its folder is deleted or stays. A recomp you already have in a folder comes in with **Locate Installed** on its page.
+
 ## Will it touch my saves?
 
 It backs up a game's saves before every update. You can also back up, restore and turn on cloud saves per game from the game's **Saves** tab.

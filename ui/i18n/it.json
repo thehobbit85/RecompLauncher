@@ -4279,5 +4279,7 @@
  "To play another, use \"…\" → Change Edition…": "Per giocarne un'altra, usa «…» → Cambia edizione…",
  "Update Plugins Automatically": "Aggiorna automaticamente i plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Le nuove versioni si installano da sole. Una che chiede di fare di più ti aspetta.",
- "This version isn't available right now. Try again later.": "Questa versione al momento non è disponibile. Riprova più tardi."
+ "This version isn't available right now. Try again later.": "Questa versione al momento non è disponibile. Riprova più tardi.",
+ "Install Straight into a Folder…": "Installa direttamente in una cartella…",
+ "Pick an empty folder that's only for this game. A recomp you already have in a folder comes in with Locate Installed.": "Scegli una cartella vuota che sia solo per questo gioco. Un recomp che hai già in una cartella si aggiunge con Trova installazione."
 }
