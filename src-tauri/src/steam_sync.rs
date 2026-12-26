@@ -433,11 +433,10 @@ async fn wants(st: &App) -> (Vec<Want>, BTreeSet<String>) {
             wants.push(Want { id: tile, name, exe: start.exe.to_string_lossy().to_string(), launch: start.launch });        }
     }
     // An old id kept for shortcuts after a project match was corrected plays the game it now
-    // points to: kept while that game is.
+    // points to: kept while that game is. A pack's games had one each.
     for (old, new) in aliases {
-        if keep.contains(&new) {
-            keep.insert(old);
-        }
+        let olds = games::renames(&keep, &new, &old);
+        keep.extend(olds.into_iter().map(|(_, old)| old));
     }
     (wants, keep)
 }
@@ -1059,6 +1058,18 @@ mod tests {
         let launcher = Owned { id: String::new(), ..a.clone() };
         let acct = |remove: Vec<Owned>| Account { cfg: PathBuf::new(), old: None, plan: Plan { add: vec![], remove }, apps: vec![] };
         assert_eq!(ours_in(&[acct(vec![a.clone()]), acct(vec![a, launcher])]), (1, true));
+    }
+
+    #[tokio::test]
+    async fn a_packs_games_still_to_be_set_up_keep_the_entries_under_its_old_id() {
+        let (d, _) = steam_folder("moved-pack");
+        let st = launcher_with_a_game(&d);
+        fs::create_dir_all(d.join("banjo")).unwrap();
+        fs::write(d.join("banjo/recomplauncher.json"), r#"{ "format": 1, "games": [{ "id": "one", "name": "One" }, { "id": "two", "name": "Two" }] }"#).unwrap();
+        st.lib.lock().unwrap().project_aliases.insert("old".into(), "banjo".into());
+        let (_, keep) = wants(&st).await;
+        let _ = fs::remove_dir_all(&d);
+        assert_eq!(keep, BTreeSet::from(["banjo--one", "banjo--two", "old--one", "old--two"].map(String::from)));
     }
 
     #[test]

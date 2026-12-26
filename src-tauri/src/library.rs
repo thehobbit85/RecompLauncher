@@ -808,9 +808,12 @@ fn add_play_history(g: &mut Installed, history: PlayHistory) {
 }
 
 impl Library {
+    /// What the id in a shortcut stands for now. A pack's game goes by the pack's id and its own, so it
+    /// follows the pack.
     pub fn resolve_project_id(&self, id: &str) -> String {
         if self.installed.contains_key(id) { return id.to_string(); }
-        self.project_aliases.get(id).filter(|new| self.installed.contains_key(*new)).cloned().unwrap_or_else(|| id.to_string())
+        let mut moved = self.project_aliases.iter().filter(|(old, new)| !self.installed.contains_key(*old) && self.installed.contains_key(*new));
+        moved.find_map(|(old, new)| crate::games::renamed(id, old, new)).unwrap_or_else(|| id.to_string())
     }
 
     /// A game into the Library: restore its pictures and play history.
@@ -1936,6 +1939,28 @@ mod tests {
         assert_eq!(folder_name("zelda64recomp"), "zelda64recomp");
         assert_eq!(folder_name("../x"), "---x");
         assert_eq!(folder_name("."), "game");
+    }
+
+    // The pack `old` moved to its new listing `new`: its shortcuts and Steam entries keep the old ids.
+    fn moved_pack(installed: &[&str]) -> super::Library {
+        let mut l = super::Library::default();
+        for id in installed {
+            l.installed.insert(id.to_string(), super::Installed { id: id.to_string(), ..Default::default() });
+        }
+        l.project_aliases.insert("old".into(), "new".into());
+        l
+    }
+
+    #[test]
+    fn a_packs_games_shortcut_follows_the_pack_to_its_new_id() {
+        assert_eq!(moved_pack(&["new"]).resolve_project_id("old--one"), "new--one");
+    }
+
+    #[test]
+    fn a_packs_games_shortcut_stays_with_a_pack_installed_under_its_old_id() {
+        assert_eq!(moved_pack(&["new", "old"]).resolve_project_id("old--one"), "old--one", "both are installed");
+        assert_eq!(moved_pack(&[]).resolve_project_id("old--one"), "old--one", "neither is");
+        assert_eq!(moved_pack(&["new"]).resolve_project_id("other--one"), "other--one", "another pack's");
     }
 }
 
