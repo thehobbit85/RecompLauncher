@@ -963,14 +963,17 @@ function hiddenModal() {
   const draw = () => {
     const seen = new Set(), list = [];
     for (const id of hiddenSet()) { const a = byId(id); if (!a) continue; const g = verGroup(a), k = g ? 't:' + g.id : a.id; if (seen.has(k)) continue; seen.add(k); list.push(g ? leadOf(g) : a); }
-    return `<h2>${esc(t('Hidden Games'))}</h2><p>${esc(t('These don\'t show in the Catalog or on Home. Ones in your Library stay there.'))}</p>
-      ${list.length ? `<div class="choices">${list.map((a) => `<div class="choice"><span><b>${esc(a.game || a.name)}</b><small>${consoleHTML(a)}</small></span><button type="button" class="btn sm" data-x="show" data-id="${esc(a.id)}">${esc(t('Show Again'))}</button></div>`).join('')}</div>` : `<p class="muted">${esc(t('Nothing is hidden.'))}</p>`}
-      <div class="acts">${list.length > 1 ? `<button type="button" class="btn" data-x="all">${esc(t('Show All Again'))}</button>` : ''}<button type="button" class="btn main" data-x="no">${esc(t('Done'))}</button></div>`;
+    const lib = libHidden().map(byId).filter(Boolean);
+    const rows = (of, x) => `<div class="choices">${of.map((a) => `<div class="choice"><span><b>${esc(a.game || a.name)}</b><small>${consoleHTML(a)}</small></span><button type="button" class="btn sm" data-x="${x}" data-id="${esc(a.id)}">${esc(t('Show Again'))}</button></div>`).join('')}</div>`;
+    return `<h2>${esc(t('Hidden Games'))}</h2>${list.length ? `<p>${esc(t('These don\'t show in the Catalog or on Home. Ones in your Library stay there.'))}</p>${rows(list, 'show')}` : ''}
+      ${lib.length ? `<p>${esc(t('These don\'t show in your Library.'))}</p>${rows(lib, 'lib')}` : ''}${list.length + lib.length ? '' : `<p class="muted">${esc(t('Nothing is hidden.'))}</p>`}
+      <div class="acts">${list.length + lib.length > 1 ? `<button type="button" class="btn" data-x="all">${esc(t('Show All Again'))}</button>` : ''}<button type="button" class="btn main" data-x="no">${esc(t('Done'))}</button></div>`;
   };
   modal(draw(), async (x, close) => {
     const box = x.closest('.modal');
     if (x.dataset.x === 'show') { await unhideGame(x.dataset.id); if (box) box.innerHTML = draw(); }
-    else if (x.dataset.x === 'all') { await saveUi({ hidden: [] }, true); render(true); close(); }
+    else if (x.dataset.x === 'lib') { await toggleInLibrary(x.dataset.id); if (box) box.innerHTML = draw(); }
+    else if (x.dataset.x === 'all') { await saveUi({ hidden: [], lib_hidden: [] }, true); render(true); close(); }
   }, t('Hidden Games'));
 }
 // Looked up by id, and grouped by game: the catalog's titles put the recomps of one game together
@@ -3156,11 +3159,14 @@ function readyGames() {
   return ready.length < libRecs().length ? ready : [];
 }
 
+// The recomps with an update of which the Library shows at least one game.
+const libUpdates = () => Object.keys(S.updates).filter((id) => libRecs().some((g) => parentId(g.id) === id));
+
 // A Library filter whose games are all gone (the last update installed, the last copy set up,
 // the last favorite removed): back to All, since its chip isn't there to switch back with.
 function libFilterOk() {
   const f = S.lib.filter;
-  const any = f === 'update' ? Object.keys(S.updates).some((id) => S.library[id])
+  const any = f === 'update' ? libUpdates().length > 0
     : f === 'setup' ? libRecs().some(needsCopySetup)
       : f === 'ready' ? readyGames().length > 0
       : f === 'fav' ? favs().length > 0 : f.startsWith('c:') ? libCollections().some((c) => c.key === f) : f === 'saved' || f === 'inst' ? savedItems().length > 0 : true;
@@ -3228,7 +3234,7 @@ function pageLibrary() {
       <div class="empty"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
       <h2>${esc(t('Nothing installed yet'))}</h2><p>${esc(t('Pick a recomp in the Catalog and install it. It shows up here, ready to play.'))}</p><div class="acts"><button type="button" class="btn" data-act="adopt">${esc(t('Bring Your Recomps'))}</button><button type="button" class="btn main" data-go="discover">${esc(t('Browse the Catalog'))}</button>${devOn() ? `<button type="button" class="btn" data-act="dev-add">${esc(t('Add a local build'))}</button>` : ''}</div></div></div>`;
   }
-  const n = Object.keys(S.updates).filter((id) => S.library[id]).length;
+  const n = libUpdates().length;
   const setup = libRecs().filter(needsCopySetup).length;
   // One for each tile the filter shows: the versions of one game share a tile.
   const ready = gameCount(readyGames().map(libApp));
@@ -7238,6 +7244,7 @@ function pageSettings() {
   const keepCtl = st.keep_downloads && libDir ? `<span class="set-ctl2">${keptOpen}${keepToggle}</span>` : keepToggle;
   const shown = (k) => (k !== 'pc' || S.pc) && (k !== 'dev' || devAllowed());
   const sec = SET_SECTIONS.some(([k]) => k === S.setTab && shown(k)) ? S.setTab : 'general';
+  const hidden = (ui.hidden || []).length + (ui.lib_hidden || []).length;
   let body = '';
   switch (sec) {
     case 'general':
@@ -7247,7 +7254,7 @@ function pageSettings() {
         + group(t('Catalog'), row(t('Refresh Catalog'), t('Get the newest list of recomps, their releases and their art now, instead of waiting for the next check.'), `<button type="button" class="btn" data-act="refresh">${esc(t('Refresh now'))}</button>`)
           + row(t('Hide AI-assisted recomps'), t('Recomps whose developers used AI tools for code, art, writing or voice won\'t show in the Catalog.'), sw('hide_ai', st.hide_ai, t('Hide AI-assisted recomps')))
           + row(t('Show the AI-assisted tag'), t('The tag on game pages. What the developer used AI for is always in the game\'s Overview.'), sw('show_ai_tag', ui.show_ai_tag, t('Show the AI-assisted tag'), 'ui-toggle'))
-          + row(t('Hidden games'), (ui.hidden || []).length ? t('Games you hid from the Catalog and Home. Right-click a game to hide it.') : t('Right-click a game in the Catalog and pick Hide from Catalog to keep it out of the way.'), `<button type="button" class="btn" data-act="hidden-list"${(ui.hidden || []).length ? '' : ' disabled'}>${esc(t('Show Hidden Games'))}</button>`))
+          + row(t('Hidden games'), hidden ? t('Games you hid from the Catalog, Home or your Library. Right-click a game to hide it.') : t('Right-click a game in the Catalog and pick Hide from Catalog to keep it out of the way.'), `<button type="button" class="btn" data-act="hidden-list"${hidden ? '' : ' disabled'}>${esc(t('Show Hidden Games'))}</button>`))
         + (S.os === 'windows' ? group(t('Portable'), portableRow(row)) : S.os === 'linux' ? group(t('Windows recomps'), row(t('Play Windows recomps with Proton'), t('Recomps that only have a Windows version install that one and play through Proton. Steam\'s Proton, GE-Proton, umu-launcher and Wine are found on their own.') + ' ' + t('With this off, those recomps are left out of the Catalog, search and game pages.'), sw('proton', st.proton, t('Play Windows recomps with Proton'))) + geRow(row)) : '')
         + group(t('Notifications and sharing'), row(t('Notifications'), t('RecompLauncher updates, new versions from developers you follow, and games you saved from Coming Soon.'), sw('notify', st.notify, t('Notifications')))
           + row(t('New Recomps for Your Games'), S.os === 'windows' ? t('A Windows notification when a new recomp comes out for a game you own.') : t('A notification when a new recomp comes out for a game you own.'), sw('notify_owned', st.notify_owned, t('New Recomps for Your Games'), 'toggle', !st.notify))
@@ -9291,6 +9298,7 @@ function gameMenu(id) {
     { act: 'pin', id, label: pinned ? t('Unpin from the sidebar') : t('Pin to the sidebar'), icon: 'pin' },
     ...(!g && isSaved(id) ? [{ act: 'unsave', id, label: t('Remove from Library'), icon: 'bin' }] : []),
     ...(x && !x.custom ? [isHidden(id) ? { act: 'unhide', id, label: t('Show in Catalog'), icon: 'hide' } : { act: 'hide', id, label: t('Hide from Catalog'), icon: 'hide' }] : []),
+    ...(g && g._sub ? [{ act: 'lib-hide', id, label: libHidden().includes(id) ? t('Show in Library') : t('Hide from Library'), icon: 'hide' }] : []),
     // Its own pictures and words before it's installed too (they stay when it is).
     ...(!g && x ? [{ act: 'customize', id, label: t('Edit Name and Artwork…'), icon: 'shot' }] : []),
     ...(!g ? cols : []),
@@ -12417,6 +12425,7 @@ async function act(el, e) {
     case 'unsave': return removeFromLibrary(id);
     case 'hide': return hideGame(id);
     case 'unhide': toast(t('It shows in the Catalog again.')); return unhideGame(id);
+    case 'lib-hide': return toggleInLibrary(id);
     case 'hidden-list': return hiddenModal();
     case 'ig-go': return igGo(el.dataset.id);
     case 'sp-go': return invoke('open_url', { url: `${SITE}/api/spons.php?go=${encodeURIComponent(el.dataset.id)}` }).catch(fail);

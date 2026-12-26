@@ -426,8 +426,10 @@
       <span class="info"><span class="ph-tag dark">${conMark(a)}<span>${kick}</span></span>${title}${text ? `<span class="hb" dir="auto">${esc(text)}</span>` : ''}
       <span class="acts"><span class="ph-btn pri">${heroWord(a)}</span><span class="ph-btn sec">${esc(t('Details'))}</span></span></span></button>`;
   }
+  // The installed games the Library shows, the latest played first.
+  const libGames = () => Object.values(S.library).filter((g) => !libHidden().includes(g.id)).sort((x, y) => (y.last_played || 0) - (x.last_played || 0) || (y.installed_at || 0) - (x.installed_at || 0)).map(libApp).filter(Boolean);
   function continueRow() {
-    const mine = Object.values(S.library).sort((x, y) => (y.last_played || 0) - (x.last_played || 0) || (y.installed_at || 0) - (x.installed_at || 0)).map(libApp).filter(Boolean).slice(0, 14);
+    const mine = libGames().slice(0, 14);
     if (!mine.length) return '';
     const one = (a) => `<button type="button" class="ph-wide ph-press" data-open="${esc(a.id)}" data-soft="1" data-key="w:${esc(a.id)}">${fourBox(a, cardW(), 'hero') || img(heroUrl(a, cardW()), 'bg')}<span class="ph-shade"></span><span class="foot"><span class="ph-col ph-grow"><span class="ph-gname">${esc(a.name)}</span><span class="ph-gsub">${esc(playedFor(S.library[a.id]))}</span></span><span class="ph-playdot">${ic('play', 's')}</span></span></button>`;
     return `<section class="ph-sec" data-key="continue">${secHead(t('Continue Playing'), `<button type="button" data-tab="library">${esc(t('Library'))}</button>`)}<div class="ph-hs">${mine.map(one).join('')}</div></section>`;
@@ -562,9 +564,8 @@
   // ---------- Library ----------
   // The player's games: installed ones, the latest played first, then ones still on their way.
   function mineList() {
-    const have = Object.values(S.library).sort((x, y) => (y.last_played || 0) - (x.last_played || 0) || (y.installed_at || 0) - (x.installed_at || 0)).map(libApp).filter(Boolean);
     const coming = Object.keys(S.jobs).filter((id) => !S.library[id]).map(appOf).filter(Boolean);
-    return [...coming, ...have];
+    return [...coming, ...libGames()];
   }
   function libLine(a) {
     const st = stateOf(a);
@@ -633,7 +634,7 @@
     return jump + chips + games + waiting;
   }
   function viewLibrary() {
-    const n = Object.keys(S.library).length;
+    const n = libGames().length;
     const bytes = Object.keys(S.library).map(appOf).reduce((sum, a) => sum + (a ? parseSize(sizeOf(a)) : 0), 0);
     const sub = [tn(n, '1 game', '{n} games'), bytes ? tf('{size} on this device', { size: fmtB(bytes) }) : ''].filter(Boolean).join(' · ');
     const dls = uniq([...Object.keys(S.jobs), ...Object.keys(S.paused || {})]).length, ups = updatesList().length;
@@ -1380,7 +1381,7 @@
     const face = user.avatar ? img(user.avatar) : esc((user.username || '?').slice(0, 1).toUpperCase());
     const mr = S.myReports, reviews = mr && Array.isArray(mr.list) ? mr.list.length : Array.isArray(mr) ? mr.length : 0;
     // Each number opens what it counts.
-    const stats = [[Object.keys(S.library).length, t('games'), 'data-tab="library"'], [savedHere().length, t('saved'), 'data-tab="library"'], [reviews, t('reviews'), 'data-act="my-revs"']];
+    const stats = [[libGames().length, t('games'), 'data-tab="library"'], [savedHere().length, t('saved'), 'data-tab="library"'], [reviews, t('reviews'), 'data-act="my-revs"']];
     const used = acc.used || 0, quota = acc.quota || 150 * 1024 * 1024, pct = Math.min(100, Math.round((used / quota) * 100));
     const all = ui().cloud_all === true;
     const link = (icon, title, sub, attr) => `<button type="button" class="ph-srow ph-press" ${attr}>${ic(icon, 's')}<div class="t"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div><span class="ph-mut">${ic('chev', 's')}</span></button>`;
@@ -1591,6 +1592,7 @@
     if (!S.library[a.id] && !a.custom) rows.push(item('bookmark', isSaved(a.id) ? t('Remove from Saved') : t('Save for Later'), `data-act="save" data-id="${eid}"`, isSaved(a.id) ? 'on' : ''));
     if (canCollect(a.id)) rows.push(item('books', t('Collections'), `data-act="colls" data-id="${eid}"`));
     if (a.repo && !a.local) rows.push(item('globe', t('Open the Project Page'), `data-act="project" data-id="${eid}"`));
+    if (S.library[a.id] && S.library[a.id]._sub) rows.push(item('library', libHidden().includes(a.id) ? t('Show in Library') : t('Hide from Library'), `data-act="lib-hide" data-id="${eid}"`));
     if (S.library[a.id] && st !== 'busy' && st !== 'uninstalling') rows.push(item('trash', ownApp(a.id) ? t('Remove From Library') : t('Uninstall'), `data-act="uninstall" data-id="${eid}"`, 'red'));
     sheet(sheetHead(a) + rows.join(''));
   }
@@ -2618,6 +2620,7 @@
       case 'play': buzz('ok'); return playGame(id);
       case 'cancel': await cancelDownload(id); return soon();
       case 'resume': resumeDl(id); return refresh();
+      case 'lib-hide': return toggleInLibrary(id);
       case 'uninstall':
         try { await invoke('uninstall', { id, deleteFiles: false }); } catch (err) { return fail(err); }
         try { await refreshState(); } catch (err) { /* the next look */ }
@@ -3273,7 +3276,7 @@
     const list = bpGrid(), shown = list.slice(0, bp.n);
     let head = '';
     if (lib) {
-      const n = Object.keys(S.library).length, flow = flowOn(), v = bpView();
+      const n = libGames().length, flow = flowOn(), v = bpView();
       const view = `<button type="button" class="ph-chip ph-press ph-bpview" data-bp="libview" data-key="lv" aria-label="${esc(t('Library View'))}">${ic(BP_VIEW_ICON[v], 's')}${esc(t(BP_VIEW_NAME[v]))}</button>`;
       head = `<div class="ph-bphead" data-key="lh"><h2>${esc(t('Library'))}</h2><span class="ph-mut">${esc(tn(n, '1 game', '{n} games'))}</span>${list.length ? `<span class="ph-grow"></span>${view}` : ''}</div>`;
       if (flow && list.length) return bpFlowHTML(list, head);
@@ -3609,6 +3612,7 @@
     if (a.repo && !a.local) rows.push(row('file', t('Read the README'), `data-readme="${id}"`), row('up', t('Updates'), `data-act="rels" data-id="${id}"`));
     if (!lib && !a.custom) rows.push(row('bookmark', isSaved(a.id) ? t('Remove from Saved') : t('Save for Later'), `data-act="save" data-id="${id}"`));
     if (a.repo && !a.local) rows.push(row('globe', t('Open the Project Page'), `data-act="project" data-id="${id}"`));
+    if (lib && lib._sub) rows.push(row('library', libHidden().includes(a.id) ? t('Show in Library') : t('Hide from Library'), `data-act="lib-hide" data-id="${id}"`));
     if (lib && st !== 'busy' && st !== 'uninstalling') rows.push(row('trash', ownApp(a.id) ? t('Remove From Library') : t('Uninstall'), `data-act="uninstall" data-id="${id}"`, 'red'));
     revLoad(a);
     return `<div class="ph-bpmenu" data-key="m:${id}"><div class="ph-bpwho">${coverBox(a)}<b dir="auto">${esc(a.name)}</b><small>${esc([a.version ? verText(a.version) : '', sizeOf(a)].filter(Boolean).join(' · '))}</small></div><div class="rows">${rows.join('')}</div></div>`;
