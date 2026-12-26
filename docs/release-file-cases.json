@@ -29,6 +29,10 @@
     { "name": "an installer that's all there is still counts", "system": "windows", "picks": "Game-Setup.exe", "files": ["Game-Setup.exe"] },
     { "name": "no pattern: an AppImage comes before a tarball", "system": "linux", "picks": "Game-1.0-linux-x86_64.AppImage", "files": ["Game-1.0-linux-x86_64.AppImage", "Game-1.0-linux-x86_64.tar.gz"] },
     { "name": "no pattern: a playtest build comes after the public one", "system": "windows", "picks": "MegaManX5Recomp-v1.0.4-windows-x64.zip", "files": ["MegaManX5Recomp-v1.0.4-playtest-windows-x64.zip", "MegaManX5Recomp-v1.0.4-windows-x64.zip"] },
+    { "name": "a playtest build comes after the public one packed another way", "system": "linux", "picks": "Game-1.0-linux-x86_64.zip", "files": ["Game-1.0-linux-x86_64.zip", "Game-1.0-playtest-linux-x86_64.AppImage"] },
+    { "name": "a playtest build comes after the public one that says less in its name", "system": "windows", "picks": "Game-1.0-windows.zip", "files": ["Game-1.0-windows.zip", "Game-1.0-playtest-windows-x64.zip"] },
+    { "name": "a playtest build comes before the game's server", "system": "windows", "picks": "Game-1.0-playtest-windows-x64.zip", "files": ["Game-1.0-playtest-windows-x64.zip", "Game-1.0-server-windows-x64.zip"] },
+    { "name": "Mac: a playtest zip comes after the public disk image", "system": "macos", "picks": "Game-1.0-macOS.dmg", "files": ["Game-1.0-macOS.dmg", "Game-1.0-playtest-macOS-arm64.zip"] },
     { "name": "a tarball is a Windows build only when its name says Windows", "system": "windows", "picks": "tmc-multi-windows-x86_64-v1.tar.gz", "files": ["tmc-multi-windows-x86_64-v1.tar.gz", "tmc-multi-v1.tar.gz"] },
     { "name": "a file that names no system is any system's", "system": "linux", "pattern": "Game.zip", "picks": "Game.zip", "files": ["Game.zip", "Game-macos.zip"] },
 
