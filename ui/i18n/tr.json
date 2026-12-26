@@ -2924,6 +2924,7 @@
  "Pick a picture first.": "Önce bir resim seçin.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "Bir resim seçin: PNG, JPG, WebP, GIF veya BMP.",
  "Pick the game's folder.": "Oyunun klasörünü seçin.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "O klasörde Kitaplığınızdaki başka bir oyun var. Bu oyunun kendi klasörünü seçin.",
  "Play the game once first: it makes its settings file then.": "Önce oyunu bir kez oynayın: ayar dosyasını o zaman oluşturur.",
  "Plugins can install .zip, .7z and .rar files only.": "Eklentiler yalnızca .zip, .7z ve .rar dosyaları yükleyebilir.",
  "Remove shared keys from the shared-key controls.": "Paylaşılan anahtarları paylaşılan anahtar denetimlerinden kaldırın.",

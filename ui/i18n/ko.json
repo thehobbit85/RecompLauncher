@@ -2924,6 +2924,7 @@
  "Pick a picture first.": "먼저 그림을 고르세요.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "그림을 고르세요: PNG, JPG, WebP, GIF, BMP.",
  "Pick the game's folder.": "게임 폴더를 고르세요.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "그 폴더에는 라이브러리의 다른 게임이 있습니다. 이 게임의 폴더를 고르세요.",
  "Play the game once first: it makes its settings file then.": "먼저 한 번 플레이하세요. 그때 설정 파일이 만들어집니다.",
  "Plugins can install .zip, .7z and .rar files only.": "플러그인은 .zip, .7z, .rar 파일만 설치할 수 있습니다.",
  "Remove shared keys from the shared-key controls.": "공유 키는 공유 키 컨트롤에서 제거하세요.",

@@ -2924,6 +2924,7 @@
  "Pick a picture first.": "先に画像を選んでください。",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "画像を選んでください：PNG、JPG、WebP、GIF、BMP。",
  "Pick the game's folder.": "ゲームのフォルダーを選んでください。",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "そのフォルダーにはライブラリの別のゲームがあります。このゲーム自身のフォルダーを選んでください。",
  "Play the game once first: it makes its settings file then.": "先に一度プレイしてください。そのときに設定ファイルが作られます。",
  "Plugins can install .zip, .7z and .rar files only.": "プラグインがインストールできるのは .zip、.7z、.rar ファイルだけです。",
  "Remove shared keys from the shared-key controls.": "共有キーは共有キーの操作から削除してください。",

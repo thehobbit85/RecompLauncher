@@ -2924,6 +2924,7 @@
  "Pick a picture first.": "Спершу вибери зображення.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "Вибери зображення: PNG, JPG, WebP, GIF або BMP.",
  "Pick the game's folder.": "Вибери папку гри.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "У цій папці інша гра з твоєї бібліотеки. Вибери власну папку цієї гри.",
  "Play the game once first: it makes its settings file then.": "Спершу зіграй один раз: тоді гра створить свій файл налаштувань.",
  "Plugins can install .zip, .7z and .rar files only.": "Плагіни можуть встановлювати лише файли .zip, .7z і .rar.",
  "Remove shared keys from the shared-key controls.": "Видаляй спільні ключі в керуванні спільними ключами.",
