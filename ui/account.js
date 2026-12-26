@@ -1165,7 +1165,7 @@ async function finishSwitch(id) {
   // Until then it waits: the next start tries again, its saves and shortcuts already here.
   const done = await uninstallNow(from, ownFolder(old), true);
   if (!done) { toast(tf('{old} couldn\'t be uninstalled yet, so switching finishes the next time you start {name}.', words), true); return true; }
-  try { await invoke('take_play_time', { from, to: id }); } catch (e) { fail(e); }
+  try { await invoke('take_play_time', { from, to: id }); await moveHandTime(from, id); } catch (e) { fail(e); }
   await refreshState();
   if (window.tvRefresh) window.tvRefresh();
   toast(tf('You\'re on {name} now.', words));

@@ -4061,5 +4061,11 @@
  "That file isn't a list of recomps.": "Този файл не е списък с рекомпилации.",
  "The Versions in the List": "Версиите от списъка",
  "Your Recomps as a List": "Рекомпилациите ти в списък",
- "{version} isn't available here, so you get the newest one.": "{version} не е налична тук, затова получаваш най-новата."
+ "{version} isn't available here, so you get the newest one.": "{version} не е налична тук, затова получаваш най-новата.",
+ "Set Play Time…": "Задай времето за игра…",
+ "Set play time for {name}": "Задай времето за игра на {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Часове и минути, например 12:30. Това, което играеш оттук нататък, се добавя. Променя се само показаното на този компютър: в профила ти остава времето, отчетено от стартера.",
+ "Play time": "Време за игра",
+ "Type it as hours and minutes, like 12:30.": "Напиши го в часове и минути, например 12:30.",
+ "When the launcher counted it wrong": "Когато стартерът го е отчел грешно"
 }

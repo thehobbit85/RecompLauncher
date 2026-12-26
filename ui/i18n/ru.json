@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "Этот файл — не список рекомпов.",
  "The Versions in the List": "Версии из списка",
  "Your Recomps as a List": "Ваши рекомпы списком",
- "{version} isn't available here, so you get the newest one.": "Версия {version} здесь недоступна, поэтому вы получите новейшую."
+ "{version} isn't available here, so you get the newest one.": "Версия {version} здесь недоступна, поэтому вы получите новейшую.",
+ "Set Play Time…": "Указать время в игре…",
+ "Set play time for {name}": "Указать время в игре для {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Часы и минуты, например 12:30. Дальнейшая игра прибавляется к нему. Меняется только то, что показывает этот ПК: в аккаунте остаётся время, которое насчитал лаунчер.",
+ "Play time": "Время в игре",
+ "Type it as hours and minutes, like 12:30.": "Введите часы и минуты, например 12:30.",
+ "When the launcher counted it wrong": "Если лаунчер посчитал его неверно"
 }

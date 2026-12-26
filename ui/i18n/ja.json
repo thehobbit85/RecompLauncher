@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "そのファイルはリコンプのリストではありません。",
  "The Versions in the List": "リストにあるバージョン",
  "Your Recomps as a List": "リコンプをリストにする",
- "{version} isn't available here, so you get the newest one.": "{version} はここでは利用できないため、最新のものが入ります。"
+ "{version} isn't available here, so you get the newest one.": "{version} はここでは利用できないため、最新のものが入ります。",
+ "Set Play Time…": "プレイ時間を設定…",
+ "Set play time for {name}": "{name} のプレイ時間を設定",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "12:30 のように時間と分で入力します。これから遊んだ分は加算されます。変わるのはこの PC の表示だけで、アカウントにはランチャーが数えた時間が残ります。",
+ "Play time": "プレイ時間",
+ "Type it as hours and minutes, like 12:30.": "12:30 のように時間と分で入力してください。",
+ "When the launcher counted it wrong": "ランチャーの計測が正しくないときに"
 }

@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "هذا الملف ليس قائمة recomp.",
  "The Versions in the List": "الإصدارات التي في القائمة",
  "Your Recomps as a List": "ألعاب recomp لديك في قائمة",
- "{version} isn't available here, so you get the newest one.": "{version} غير متاح هنا، لذا ستحصل على الأحدث."
+ "{version} isn't available here, so you get the newest one.": "{version} غير متاح هنا، لذا ستحصل على الأحدث.",
+ "Set Play Time…": "تعيين وقت اللعب…",
+ "Set play time for {name}": "تعيين وقت اللعب لـ {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "بالساعات والدقائق، مثل 12:30. ما تلعبه من الآن يُضاف إليه. يغيّر فقط ما يعرضه هذا الكمبيوتر: يحتفظ حسابك بالوقت الذي حسبه المشغّل.",
+ "Play time": "وقت اللعب",
+ "Type it as hours and minutes, like 12:30.": "اكتبه بالساعات والدقائق، مثل 12:30.",
+ "When the launcher counted it wrong": "عندما يخطئ المشغّل في حسابه"
 }

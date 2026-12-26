@@ -4071,5 +4071,11 @@
  "That file isn't a list of recomps.": "Αυτό το αρχείο δεν είναι λίστα με recomps.",
  "The Versions in the List": "Οι εκδόσεις της λίστας",
  "Your Recomps as a List": "Τα recomps σου σε λίστα",
- "{version} isn't available here, so you get the newest one.": "Η {version} δεν είναι διαθέσιμη εδώ, οπότε παίρνεις τη νεότερη."
+ "{version} isn't available here, so you get the newest one.": "Η {version} δεν είναι διαθέσιμη εδώ, οπότε παίρνεις τη νεότερη.",
+ "Set Play Time…": "Ορισμός χρόνου παιχνιδιού…",
+ "Set play time for {name}": "Ορισμός χρόνου παιχνιδιού για {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Ώρες και λεπτά, όπως 12:30. Ό,τι παίξεις από εδώ και πέρα προστίθεται. Αλλάζει μόνο αυτό που δείχνει αυτός ο υπολογιστής: ο λογαριασμός σου κρατά τον χρόνο που μέτρησε ο launcher.",
+ "Play time": "Χρόνος παιχνιδιού",
+ "Type it as hours and minutes, like 12:30.": "Γράψ' το σε ώρες και λεπτά, όπως 12:30.",
+ "When the launcher counted it wrong": "Όταν ο launcher τον μέτρησε λάθος"
 }

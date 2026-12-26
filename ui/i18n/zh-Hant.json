@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "該檔案不是 recomp 清單。",
  "The Versions in the List": "清單中的版本",
  "Your Recomps as a List": "把您的 recomp 存成清單",
- "{version} isn't available here, so you get the newest one.": "{version} 在這裡無法使用，因此會安裝最新版本。"
+ "{version} isn't available here, so you get the newest one.": "{version} 在這裡無法使用，因此會安裝最新版本。",
+ "Set Play Time…": "設定遊戲時間…",
+ "Set play time for {name}": "設定 {name} 的遊戲時間",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "填寫小時和分鐘，例如 12:30。之後玩的時間會累加上去。只改變這台電腦上的顯示：您的帳號仍保留啟動器統計的時間。",
+ "Play time": "遊戲時間",
+ "Type it as hours and minutes, like 12:30.": "請按小時和分鐘填寫，例如 12:30。",
+ "When the launcher counted it wrong": "當啟動器統計有誤時"
 }

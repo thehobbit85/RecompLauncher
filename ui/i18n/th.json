@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "ไฟล์นั้นไม่ใช่รายการ recomp",
  "The Versions in the List": "เวอร์ชันในรายการ",
  "Your Recomps as a List": "recomp ของคุณเป็นรายการ",
- "{version} isn't available here, so you get the newest one.": "{version} ไม่มีให้ใช้ที่นี่ คุณจะได้เวอร์ชันล่าสุดแทน"
+ "{version} isn't available here, so you get the newest one.": "{version} ไม่มีให้ใช้ที่นี่ คุณจะได้เวอร์ชันล่าสุดแทน",
+ "Set Play Time…": "กำหนดเวลาเล่น…",
+ "Set play time for {name}": "กำหนดเวลาเล่นของ {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "ชั่วโมงและนาที เช่น 12:30 เวลาที่คุณเล่นหลังจากนี้จะบวกเพิ่ม เปลี่ยนเฉพาะที่พีซีนี้แสดง บัญชีของคุณยังเก็บเวลาที่ตัวเปิดเกมนับไว้",
+ "Play time": "เวลาเล่น",
+ "Type it as hours and minutes, like 12:30.": "พิมพ์เป็นชั่วโมงและนาที เช่น 12:30",
+ "When the launcher counted it wrong": "เมื่อตัวเปิดเกมนับผิด"
 }

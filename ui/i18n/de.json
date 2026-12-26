@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "Diese Datei ist keine Liste von Recomps.",
  "The Versions in the List": "Die Versionen aus der Liste",
  "Your Recomps as a List": "Deine Recomps als Liste",
- "{version} isn't available here, so you get the newest one.": "{version} ist hier nicht verfügbar, du bekommst also die neueste."
+ "{version} isn't available here, so you get the newest one.": "{version} ist hier nicht verfügbar, du bekommst also die neueste.",
+ "Set Play Time…": "Spielzeit eintragen…",
+ "Set play time for {name}": "Spielzeit für {name} eintragen",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Stunden und Minuten, zum Beispiel 12:30. Was du ab jetzt spielst, kommt dazu. Es ändert nur, was dieser PC anzeigt: Dein Konto behält die Zeit, die der Launcher gezählt hat.",
+ "Play time": "Spielzeit",
+ "Type it as hours and minutes, like 12:30.": "Gib sie in Stunden und Minuten ein, zum Beispiel 12:30.",
+ "When the launcher counted it wrong": "Wenn der Launcher sie falsch gezählt hat"
 }

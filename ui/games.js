@@ -493,8 +493,32 @@ function withAccount(play, cloud) {
   return { played_secs: secs, last_played: last };
 }
 
+const countedPlaytime = (id) => withAccount(localPlaytime(id), S.cloudPlay?.games?.[id]);
+
+// Set Play Time (#1344): the seconds the player's own number adds to the time counted for a game,
+// or takes off, a recomp's games with it. Only for showing, in this PC's settings: the counted time
+// stays as it is, and it's the only one that goes to the account.
+const handTimes = () => S.settings?.ui?.play_by_hand || {};
+const handTimeOf = (key, id) => key === id || key.startsWith(id + GAME_SEP);
+const handSecs = (id) => Object.entries(handTimes()).reduce((n, [key, secs]) => n + (handTimeOf(key, id) ? secs : 0), 0);
+const withHand = (play, secs) => (play && secs ? Object.assign({}, play, { played_secs: Math.max(0, (play.played_secs || 0) + secs) }) : play);
+// Shows a game's time as `secs` from now on; what's played after that adds to it.
+function setHandTime(id, secs) {
+  const own = handTimes()[id] || 0;
+  const rest = (countedPlaytime(id)?.played_secs || 0) + handSecs(id) - own;
+  return saveUi({ play_by_hand: Object.assign({}, handTimes(), { [id]: secs - rest }) }, true);
+}
+// Its number goes with its play time: away in a reset, or to the version it's switched to (`to`).
+function moveHandTime(id, to) {
+  const secs = handSecs(id);
+  if (!secs) return;
+  const left = Object.fromEntries(Object.entries(handTimes()).filter(([key]) => !handTimeOf(key, id)));
+  if (to) left[to] = (left[to] || 0) + secs;
+  return saveUi({ play_by_hand: left }, true);
+}
+
 function recompPlaytime(id) {
-  return withAccount(localPlaytime(id), S.cloudPlay?.games?.[id]);
+  return withHand(countedPlaytime(id), handSecs(id));
 }
 
 // One session as [start, secs], both whole seconds above zero; anything else from the website is
@@ -533,16 +557,17 @@ function gamePlaytime(a) {
   const group = a.title && index().titles.get(a.title);
   if (!group || gamesOf(a.id, a).length) return own;
 
-  let total = { played_secs: 0, last_played: 0 };
+  let total = { played_secs: 0, last_played: 0 }, byHand = 0;
   for (const version of group.every) {
     if (gamesOf(version.id, version).length) continue;
-    const play = recompPlaytime(version.id);
+    const play = countedPlaytime(version.id);
     if (!play) continue;
+    byHand += handSecs(version.id);
     total.played_secs += play.played_secs || 0;
     total.last_played = Math.max(total.last_played, play.last_played || 0);
   }
   total = withAccount(total, S.cloudPlay?.titles?.[a.title]);
-  return Object.assign(total, { grouped: true });
+  return Object.assign(withHand(total, byHand), { grouped: true });
 }
 
 function playtimeRows(a, total) {

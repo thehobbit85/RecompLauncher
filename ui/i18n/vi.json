@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "Tệp đó không phải danh sách recomp.",
  "The Versions in the List": "Các phiên bản trong danh sách",
  "Your Recomps as a List": "Các recomp của bạn dưới dạng danh sách",
- "{version} isn't available here, so you get the newest one.": "{version} không có ở đây, nên bạn sẽ nhận bản mới nhất."
+ "{version} isn't available here, so you get the newest one.": "{version} không có ở đây, nên bạn sẽ nhận bản mới nhất.",
+ "Set Play Time…": "Đặt thời gian chơi…",
+ "Set play time for {name}": "Đặt thời gian chơi của {name}",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Giờ và phút, ví dụ 12:30. Thời gian bạn chơi từ giờ sẽ được cộng thêm. Chỉ thay đổi những gì PC này hiển thị: tài khoản của bạn vẫn giữ thời gian mà trình khởi chạy đã đếm.",
+ "Play time": "Thời gian chơi",
+ "Type it as hours and minutes, like 12:30.": "Nhập theo giờ và phút, ví dụ 12:30.",
+ "When the launcher counted it wrong": "Khi trình khởi chạy đếm sai"
 }

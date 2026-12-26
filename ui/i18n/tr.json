@@ -4320,5 +4320,11 @@
  "That file isn't a list of recomps.": "Bu dosya bir recomp listesi değil.",
  "The Versions in the List": "Listedeki Sürümler",
  "Your Recomps as a List": "Recomp'larınızın Listesi",
- "{version} isn't available here, so you get the newest one.": "{version} burada yok, bu yüzden en yenisi yüklenir."
+ "{version} isn't available here, so you get the newest one.": "{version} burada yok, bu yüzden en yenisi yüklenir.",
+ "Set Play Time…": "Oynama Süresini Ayarla…",
+ "Set play time for {name}": "{name} için oynama süresini ayarla",
+ "Hours and minutes, like 12:30. What you play from now on adds to it. It only changes what this PC shows: your account keeps the time the launcher counted.": "Saat ve dakika, örneğin 12:30. Bundan sonra oynadıklarınız buna eklenir. Yalnızca bu bilgisayarda gösterileni değiştirir: hesabınız, başlatıcının saydığı süreyi tutar.",
+ "Play time": "Oynama süresi",
+ "Type it as hours and minutes, like 12:30.": "Saat ve dakika olarak yazın, örneğin 12:30.",
+ "When the launcher counted it wrong": "Başlatıcı yanlış saydığında"
 }
