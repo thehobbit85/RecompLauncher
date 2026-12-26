@@ -530,12 +530,13 @@ pub fn needed_for(exe: &Path) -> bool {
 }
 
 /// The file of a Windows program that Wine runs: Linux only sees Wine's own loader, and the program
-/// is the first word of its command line, as Windows writes it.
-#[cfg(target_os = "linux")]
-pub fn windows_program_file(pid: u32) -> Option<PathBuf> {
-    let line = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
+/// is the first word of its command line, as Windows writes it. By its real path, as Linux lists its
+/// own programs. `process`: its folder in /proc.
+#[cfg(any(target_os = "linux", all(test, unix)))]
+pub fn windows_program_file(process: &Path) -> Option<PathBuf> {
+    let line = std::fs::read(process.join("cmdline")).ok()?;
     let word = String::from_utf8_lossy(line.split(|b| *b == 0).next()?).into_owned();
-    Some(Path::new(&format!("/proc/{pid}/cwd")).join(linux_path(&word)?))
+    Some(crate::still_playing::real_file(&process.join("cwd").join(linux_path(&word)?)))
 }
 
 /// A Windows path as Linux has it: Wine's Z: is the whole PC. None on another drive. One without a

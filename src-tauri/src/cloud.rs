@@ -1009,9 +1009,9 @@ const CLOUD_NOT_KEPT: &str = "The cloud save couldn't be kept on this PC.";
 /// The file name of a program running from the game's folder that this launcher didn't start: the
 /// game opened straight from its .exe, or a mod tool kept beside it. A save put in place under the
 /// game could replace what it just saved. Named, because it isn't always the game. Not while the
-/// launcher's own setup step runs: its tools run from the game's folder too. Not seen on macOS, or
-/// under Wine where the program is Wine's own; the saves are checked again just before anything
-/// replaces them (`saves::restore_if_unchanged`) for those.
+/// launcher's own setup step runs: its tools run from the game's folder too. Not seen on macOS; the
+/// saves are checked again just before anything replaces them (`saves::restore_if_unchanged`) for
+/// that.
 async fn open_outside(id: &str, g: &Installed) -> Res<Option<String>> {
     if crate::setup_busy(id) {
         return Ok(None);
