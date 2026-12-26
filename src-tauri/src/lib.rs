@@ -13427,6 +13427,11 @@ async fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Instal
     if !to.is_dir() {
         return Err(Error::Msg("Pick the game's folder.".into()));
     }
+    // Two versions of one recomp start the same program, so finding it there isn't enough: in one
+    // folder, updating or uninstalling one of them would do it to the other.
+    if used_by_another(&st.lib.lock().unwrap(), &id, &to) {
+        return Err(Error::Msg("Another game in your Library is in that folder. Pick this game's own folder.".into()));
+    }
     let g = {
         let mut l = st.lib.lock().unwrap();
         let g = l.installed.get_mut(&id).ok_or_else(|| Error::Msg("It isn't in your Library.".into()))?;
@@ -13441,6 +13446,11 @@ async fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Instal
     st.save();
     remake_direct_shortcuts(&st, &id).await;
     Ok(g)
+}
+
+/// Whether `folder` is the folder of another game in the Library than `id`.
+fn used_by_another(lib: &Library, id: &str, folder: &Path) -> bool {
+    lib.installed.iter().any(|(other, g)| other != id && library::same_path(&g.path, folder))
 }
 
 /// Takes a game out of the Library without touching its files. The shortcuts the launcher made
@@ -19023,6 +19033,18 @@ mod tests {
         let _first = start_uninstalling(&st, "g").unwrap();
         assert_eq!(refusal(uninstall_game(&st, "g".into(), true, None)), UNINSTALLING);
         assert!(st.lib.lock().unwrap().installed.contains_key("g"), "the refused one left it alone");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_missing_game_isnt_found_in_another_games_folder() {
+        let (d, st) = one_game("found-elsewhere");
+        let mut lib = st.lib.lock().unwrap();
+        lib.installed.insert("missing".into(), Installed { id: "missing".into(), path: d.join("old"), ..Default::default() });
+        assert!(used_by_another(&lib, "missing", &d.join("g")));
+        assert!(!used_by_another(&lib, "missing", &d.join("old")), "its own folder, back again");
+        assert!(!used_by_another(&lib, "missing", &d.join("new")));
+        drop(lib);
         let _ = std::fs::remove_dir_all(&d);
     }
 

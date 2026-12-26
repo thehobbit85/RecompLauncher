@@ -2925,6 +2925,7 @@
  "Pick a picture first.": "Kies eerst een afbeelding.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "Kies een afbeelding: PNG, JPG, WebP, GIF of BMP.",
  "Pick the game's folder.": "Kies de map van de game.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "In die map staat een andere game uit je bibliotheek. Kies de eigen map van deze game.",
  "Play the game once first: it makes its settings file then.": "Speel de game eerst één keer: dan maakt hij zijn instellingenbestand aan.",
  "Plugins can install .zip, .7z and .rar files only.": "Plug-ins kunnen alleen .zip-, .7z- en .rar-bestanden installeren.",
  "Remove shared keys from the shared-key controls.": "Verwijder gedeelde sleutels via de bediening voor gedeelde sleutels.",

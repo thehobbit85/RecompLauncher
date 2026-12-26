@@ -2925,6 +2925,7 @@
  "Pick a picture first.": "请先选择一张图片。",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "请选择一张图片：PNG、JPG、WebP、GIF 或 BMP。",
  "Pick the game's folder.": "请选择游戏的文件夹。",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "该文件夹里是你游戏库中的另一款游戏。请选择这款游戏自己的文件夹。",
  "Play the game once first: it makes its settings file then.": "请先玩一次：游戏会在那时创建它的设置文件。",
  "Plugins can install .zip, .7z and .rar files only.": "插件只能安装 .zip、.7z 和 .rar 文件。",
  "Remove shared keys from the shared-key controls.": "请通过共享密钥控件移除共享密钥。",

@@ -2925,6 +2925,7 @@
  "Pick a picture first.": "เลือกรูปภาพก่อน",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "เลือกรูปภาพ: PNG, JPG, WebP, GIF หรือ BMP",
  "Pick the game's folder.": "เลือกโฟลเดอร์ของเกม",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "ในโฟลเดอร์นั้นมีเกมอื่นในคลังของคุณอยู่ เลือกโฟลเดอร์ของเกมนี้เอง",
  "Play the game once first: it makes its settings file then.": "เล่นเกมก่อนสักครั้ง เกมจะสร้างไฟล์การตั้งค่าตอนนั้น",
  "Plugins can install .zip, .7z and .rar files only.": "ปลั๊กอินติดตั้งได้เฉพาะไฟล์ .zip, .7z และ .rar",
  "Remove shared keys from the shared-key controls.": "นำคีย์ที่ใช้ร่วมกันออกจากส่วนควบคุมคีย์ที่ใช้ร่วมกัน",

@@ -2925,6 +2925,7 @@
  "Pick a picture first.": "Hãy chọn một ảnh trước.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "Hãy chọn một ảnh: PNG, JPG, WebP, GIF hoặc BMP.",
  "Pick the game's folder.": "Hãy chọn thư mục của trò chơi.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "Trong thư mục đó có một trò chơi khác trong Thư viện của bạn. Hãy chọn thư mục riêng của trò chơi này.",
  "Play the game once first: it makes its settings file then.": "Hãy chơi một lần trước: khi đó trò chơi mới tạo tệp cài đặt.",
  "Plugins can install .zip, .7z and .rar files only.": "Plugin chỉ có thể cài tệp .zip, .7z và .rar.",
  "Remove shared keys from the shared-key controls.": "Hãy gỡ khóa dùng chung bằng các điều khiển khóa dùng chung.",

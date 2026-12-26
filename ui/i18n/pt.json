@@ -2925,6 +2925,7 @@
  "Pick a picture first.": "Escolhe primeiro uma imagem.",
  "Pick a picture: PNG, JPG, WebP, GIF or BMP.": "Escolhe uma imagem: PNG, JPG, WebP, GIF ou BMP.",
  "Pick the game's folder.": "Escolhe a pasta do jogo.",
+ "Another game in your Library is in that folder. Pick this game's own folder.": "Há outro jogo da tua Biblioteca nessa pasta. Escolhe a pasta deste jogo.",
  "Play the game once first: it makes its settings file then.": "Joga primeiro uma vez: é aí que ele cria o ficheiro de definições.",
  "Plugins can install .zip, .7z and .rar files only.": "Os plugins só podem instalar ficheiros .zip, .7z e .rar.",
  "Remove shared keys from the shared-key controls.": "Remove as chaves partilhadas nos controlos das chaves partilhadas.",
