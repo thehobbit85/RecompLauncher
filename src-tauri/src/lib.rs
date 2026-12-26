@@ -100,6 +100,7 @@ mod scans;
 #[cfg(target_os = "linux")]
 mod setup_stop;
 pub mod setup_temp;
+mod shared_library;
 pub mod shortcuts;
 mod start_wait;
 pub mod steam_sync;
@@ -832,6 +833,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     let report = |p: Progress| tell_install(app, p);
     report(Progress::new(id, "prepare", 0, 0));
     trail::note(format!("Install {id}: getting ready{}", tag.as_deref().map(|t| format!(" ({t})")).unwrap_or_default()));
+    shared_library::look(st, id);
     let cat = getting_ready(catalog::catalog(&st.http, &st.dir, false), &cancel).await?.data;
     let entry = catalog::app(&cat, id).ok_or_else(|| Error::Msg("This recomp isn't listed anymore.".into()))?.clone();
     let repo = str_of(&entry, "repo").to_string();
@@ -1244,13 +1246,14 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
             rec.mode = library::SetupMode::Own;
         }
         rec.mods_auto = l.installed.get(id).is_some_and(|g| g.mods_auto);
-        l.put(id, rec);
+        l.put(id, rec.clone());
         l.settings.asked_location = true;
     }
     // The update counts once the saved library has its files. Until then both releases' files stay,
     // and the next start keeps the ones the saved library has.
     match st.try_save() {
         Ok(()) => {
+            shared_library::write_down(&st.dir, &rec);
             if prev.is_some() {
                 report(Progress::step(id, "tidy"));
             }
@@ -2080,6 +2083,9 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
         if ok && !keep_failed {
             left = remove_game_folder(&g.path);
             deleted = left.is_empty();
+            if deleted {
+                shared_library::forget(&st.dir, &g);
+            }
             folder_layout::tidy(&g);
         } else if g.path.is_dir() {
             copy_stuck = keep_failed && !saves_stuck;
@@ -4739,6 +4745,7 @@ fn start_game_with_monitor_context(
         return Err(Error::Msg(why.into()));
     }
     let Some(_starting) = mark_starting(&st, id)? else { return Ok(()) };
+    shared_library::look(&st, id);
     let g = in_plain_folder(&st, id)?;
     // Skip Easy Setup: the program the player picked (Game Executable), or else the release's own,
     // with its launch options. The setup file's command line is for its own program, so neither
@@ -11123,6 +11130,7 @@ async fn check_updates(app: AppHandle, st: State<'_, App>, force: Option<bool>) 
 /// `app`: the window to tell when a game's release list was asked for again ("releases-fresh"), so
 /// an open game page or Updates tab shows the newer list. None in tests.
 async fn check_updates_for(st: &App, app: Option<&AppHandle>, force: bool) -> Res<HashMap<String, String>> {
+    shared_library::look_at_all(st).await;
     let games: Vec<Installed> = st.lib.lock().unwrap().installed.values().cloned().collect();
     let associations: HashMap<String, (String, PathBuf)> = games.iter().map(|g| (g.id.clone(), (g.repo.clone(), g.path.clone()))).collect();
     // Manual checks refresh the approved release too; a cached tag can otherwise hide a newly

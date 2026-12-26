@@ -320,8 +320,10 @@ fn name_release(next: &mut Installed, tag: &str, asset: &str, size: u64) {
 }
 
 fn save(st: &App, id: &str, next: Installed) -> Result<(), Error> {
-    st.lib.lock().unwrap().installed.insert(id.to_string(), next);
-    st.try_save().map_err(Error::Io)
+    st.lib.lock().unwrap().installed.insert(id.to_string(), next.clone());
+    st.try_save()?;
+    crate::shared_library::write_down(&st.dir, &next);
+    Ok(())
 }
 
 /// A new folder in the Recomp Library for a game brought in: named after the game, and never one

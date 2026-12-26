@@ -42,6 +42,10 @@ The Windows default is a short folder near the top of the drive because some gam
 
 Each recomp gets a folder of its own right inside the library. With **Sort New Games into Folders** on (Settings → Games and folders → **Folder Layout**), a new one goes into folders named after its console, series or title first, in the order you pick: `C:\Recomp Library\<console>\<game>\<recomp>`. The question where a game should go shows its folder before it installs. Games you already have stay where they are, and one the catalog has no console, series or title for goes right into the library.
 
+## Can two PCs use the same library folder?
+
+Yes, a folder on a network drive for example. Add it on both PCs in Settings → Games and folders. When one PC updates a game there, the other one knows at its next update check, or when you press Play. Easy Setup, launch options and play time are each PC's own. Don't update a game on one PC while it's open on the other.
+
 ## Will it touch my saves?
 
 It backs up a game's saves before every update. You can also back up, restore and turn on cloud saves per game from the game's **Saves** tab.

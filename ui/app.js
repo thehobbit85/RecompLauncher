@@ -8422,6 +8422,8 @@ async function checkUpdates(loud, byButton) {
     S.updInfo = {};
     S.updLookedAt = Date.now();
   } catch (e) { if (loud && !byButton) fail(e); return false; }
+  // The check may have found a release another PC installed (a library folder both use).
+  await refreshState().catch(() => {});
   // A check the player asked for fetched the games list again in the core: the window reads it, so
   // the game's page names the release it found (Latest version) without a restart.
   if (loud) {
