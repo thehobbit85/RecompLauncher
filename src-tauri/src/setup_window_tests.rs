@@ -380,3 +380,51 @@ fn a_release_put_in_during_setup_isnt_marked_set_up() {
 fn a_release_spelled_another_way_is_still_the_one_set_up() {
     assert_eq!(release_set_up("v1.0.0", "1.0.0"), Ok("v1.0.0".to_string()));
 }
+
+/// Its step can have a line on its way when Cancel comes. A window told of it would show the setup
+/// as going again, with no end.
+#[test]
+fn a_cancelled_setup_says_nothing_more() {
+    let run = SetupRun::start("quiet-cogbox");
+    let line = SetupEv { id: "quiet-cogbox".into(), step: "extras".into(), ..Default::default() };
+    assert!(run.track(&line));
+    setup_cancel("quiet-cogbox".into());
+    assert!(!run.track(&line));
+    assert!(!setup_status().contains_key("quiet-cogbox"));
+}
+
+/// What `take_copy` answers for a game whose player picked another copy, and the copy it has then.
+fn copy_taken(f: &Fixture, id: &str, run: &SetupRun) -> (Option<bool>, PathBuf) {
+    let mut p: profile::Profile = serde_json::from_value(json!({ "format": 1, "game": { "kind": "iso", "label": "Your copy" }, "start": { "program": ["game"] } })).unwrap();
+    p.lift_game();
+    let mut g = built_game(f, id);
+    let other = f.0.dir.join("other.iso");
+    std::fs::write(&other, b"another copy").unwrap();
+    let starts = take_copy(&f.0, run, &p, p.main_input().unwrap(), &mut g, other.display().to_string());
+    (starts.ok(), g.setup_inputs["game"].clone())
+}
+
+#[test]
+fn a_setup_starts_with_the_copy_picked_on_its_screen() {
+    let f = Fixture::new("takes-copy");
+    let run = SetupRun::start("takes-copy-game");
+    assert_eq!(copy_taken(&f, "takes-copy-game", &run), (Some(true), f.0.dir.join("other.iso")));
+}
+
+/// A zipped copy is unpacked before the setup's first step: a Cancel meanwhile counts too.
+#[test]
+fn a_setup_cancelled_while_its_copy_is_unpacked_never_starts() {
+    let f = Fixture::new("cancel-early");
+    let run = SetupRun::start("cancel-early-game");
+    setup_cancel("cancel-early-game".into());
+    assert_eq!(copy_taken(&f, "cancel-early-game", &run).0, Some(false));
+}
+
+#[test]
+fn a_cancelled_setup_keeps_its_game_busy_until_it_has_stopped() {
+    let run = SetupRun::start("ends-cogbox");
+    setup_cancel("ends-cogbox".into());
+    assert!(setup_busy("ends-cogbox"));
+    drop(run);
+    assert!(!setup_busy("ends-cogbox"));
+}

@@ -5607,6 +5607,49 @@ fn setup_stopped(id: &str, run: u64) -> bool {
     SETUP_RUN.lock().unwrap().as_ref().and_then(|m| m.get(id).copied()) != Some(run)
 }
 
+/// One setup, from the press of Set Up until it has ended or stopped: a Cancel in between ends it,
+/// also while its files are still being looked at. Dropped on every way out, an error included.
+struct SetupRun {
+    id: String,
+    number: u64,
+}
+
+impl SetupRun {
+    fn start(id: &str) -> Self {
+        let run = Self { id: id.to_string(), number: SETUP_NEXT.fetch_add(1, Ordering::Relaxed) };
+        INPUT_WORKERS.lock().unwrap().push(run.id.clone());
+        SETUP_RUN.lock().unwrap().get_or_insert_with(HashMap::new).insert(run.id.clone(), run.number);
+        run
+    }
+
+    fn stopped(&self) -> bool {
+        setup_stopped(&self.id, self.number)
+    }
+
+    /// Keeps how far it is. False once it's cancelled: a step can still have a line on its way, and
+    /// a window told of it would show the setup as going again.
+    fn track(&self, ev: &SetupEv) -> bool {
+        if self.stopped() {
+            return false;
+        }
+        setup_track(ev);
+        true
+    }
+}
+
+impl Drop for SetupRun {
+    fn drop(&mut self) {
+        // No other setup of this game can have started: it counts as busy until the last line here.
+        if let Some(m) = SETUP_RUN.lock().unwrap().as_mut() {
+            m.remove(&self.id);
+        }
+        if let Some(m) = SETUP_STATUS.lock().unwrap().as_mut() {
+            m.remove(&self.id);
+        }
+        INPUT_WORKERS.lock().unwrap().retain(|x| x != &self.id);
+    }
+}
+
 fn setup_track(ev: &SetupEv) {
     if ev.step == "done" || ev.step == "error" {
         if let Some(m) = SETUP_STATUS.lock().unwrap().as_mut() {
@@ -5781,9 +5824,11 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
     }
     inputs::validate(&p)?;
     let main = p.main_input().cloned();
+    let run = SetupRun::start(&id);
     if let (Some(m), Some(path)) = (main.as_ref(), copy.filter(|c| !c.is_empty())) {
-        let taken = take_pick(st, &p, m, &g, PathBuf::from(path)).map_err(SetupFail::copy)?;
-        g.setup_inputs.insert(m.id.clone(), taken);
+        if !take_copy(st, &run, &p, m, &mut g, path)? {
+            return Ok(());
+        }
     }
     // The other discs and the update the window showed as found in the player's folders, each in its own box.
     let roms = st.lib.lock().unwrap().roms.clone();
@@ -5810,21 +5855,19 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
         required_ticked(&st.dir, pr, &g)?;
         settle_prepare_opts(st, &rid, pr);
     }
-    INPUT_WORKERS.lock().unwrap().push(id.clone());
-    let run = SETUP_NEXT.fetch_add(1, Ordering::Relaxed);
-    SETUP_RUN.lock().unwrap().get_or_insert_with(HashMap::new).insert(id.clone(), run);
     // Its place is taken now, not in the thread, so setups started one after another run in that order.
-    let turn = BUILDS.join(run);
+    let turn = BUILDS.join(run.number);
     let dir = st.dir.clone();
     std::thread::spawn(move || {
-        let stopped = || setup_stopped(&id, run);
+        let stopped = || run.stopped();
         let extras = run_p.prepare.is_some() || run_p.inputs.iter().any(|i| !i.extract.is_empty());
         let lines = Mutex::new(StepLines::default());
         let emit = |ev: SetupEv| {
             let said = lines.lock().unwrap().note(&ev);
             let ev = SetupEv { id: id.clone(), extras, copy: copy.clone(), said, ..ev };
-            setup_track(&ev);
-            let _ = app.emit("setup", ev);
+            if run.track(&ev) {
+                let _ = app.emit("setup", ev);
+            }
         };
         let job = SetupJob { app: &app, id: &id, rid: &rid, sub: sub.as_deref(), p: &run_p, from_kept, dir: &dir, window, was_cut };
         let waiting = || emit(SetupEv { step: "queued".into(), ..Default::default() });
@@ -5837,19 +5880,19 @@ fn setup_run(app: AppHandle, st: &App, id: String, copy: Option<String>) -> Resu
                 Err(why) => emit(SetupEv { step: "error".into(), text: why.message, bad_copy: why.bad_copy, ..Default::default() }),
             }
         }
-        if let Some(m) = SETUP_RUN.lock().unwrap().as_mut() {
-            if m.get(&id) == Some(&run) {
-                m.remove(&id);
-            }
-        }
-        if stopped() {
-            if let Some(m) = SETUP_STATUS.lock().unwrap().as_mut() {
-                m.remove(&id);
-            }
-        }
-        INPUT_WORKERS.lock().unwrap().retain(|x| x != &id);
     });
     Ok(())
+}
+
+/// The copy picked on the setup screen, checked as any pick is. False: cancelled meanwhile (a zipped
+/// one is unpacked here, which can take minutes), so the setup doesn't start.
+fn take_copy(st: &App, run: &SetupRun, p: &profile::Profile, m: &inputs::Input, g: &mut Installed, path: String) -> Result<bool, SetupFail> {
+    let taken = take_pick(st, p, m, g, PathBuf::from(path));
+    if run.stopped() {
+        return Ok(false);
+    }
+    g.setup_inputs.insert(m.id.clone(), taken.map_err(SetupFail::copy)?);
+    Ok(true)
 }
 
 /// What one setup run works on.
