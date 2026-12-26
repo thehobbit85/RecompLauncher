@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "다른 에디션을 플레이하려면 \"…\" → 에디션 변경…",
  "Update Plugins Automatically": "플러그인 자동 업데이트",
  "New versions install on their own. One that asks to do more waits for you.": "새 버전이 자동으로 설치됩니다. 더 많은 일을 하려는 버전은 사용자의 확인을 기다립니다.",
- "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요."
+ "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요.",
+ "Folder Layout": "폴더 구성",
+ "Sort New Games into Folders": "새 게임을 폴더로 정리",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "새 게임은 라이브러리에서 콘솔, 시리즈 또는 제목 이름의 폴더에 들어갑니다. 이미 있는 게임은 지금 위치에 그대로 있습니다.",
+ "Start From": "시작 구성",
+ "A ready-made layout, to use as it is or change below.": "미리 준비된 구성입니다. 그대로 쓰거나 아래에서 바꿀 수 있습니다.",
+ "Folders": "폴더",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "이 순서대로 바깥쪽에서 안쪽으로 들어갑니다. 누르면 추가하거나 뺄 수 있습니다. 각 리컴프는 마지막 폴더 안에 자체 폴더를 갖습니다."
 }

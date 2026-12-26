@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "Untuk memainkan yang lain, buka \"…\" → Ganti edisi…",
  "Update Plugins Automatically": "Perbarui Plugin Otomatis",
  "New versions install on their own. One that asks to do more waits for you.": "Versi baru terpasang sendiri. Versi yang meminta melakukan lebih banyak menunggu Anda.",
- "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti."
+ "This version isn't available right now. Try again later.": "Versi ini sedang tidak tersedia. Coba lagi nanti.",
+ "Folder Layout": "Susunan Folder",
+ "Sort New Games into Folders": "Urutkan Game Baru ke Folder",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Game baru masuk ke folder di pustakamu yang dinamai menurut konsol, seri, atau judulnya. Game yang sudah kamu punya tetap di tempatnya.",
+ "Start From": "Mulai dari",
+ "A ready-made layout, to use as it is or change below.": "Susunan siap pakai, bisa langsung dipakai atau diubah di bawah.",
+ "Folders": "Folder",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Dengan urutan ini, dari luar ke dalam. Tekan salah satu untuk menambah atau mengeluarkannya. Setiap recomp punya folder sendiri di dalam yang terakhir."
 }

@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "Để chơi ấn bản khác, vào \"…\" → Đổi ấn bản…",
  "Update Plugins Automatically": "Tự động cập nhật plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Phiên bản mới tự cài đặt. Phiên bản muốn làm nhiều hơn sẽ chờ bạn.",
- "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau."
+ "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau.",
+ "Folder Layout": "Bố cục thư mục",
+ "Sort New Games into Folders": "Xếp Trò Chơi Mới vào Thư Mục",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Trò chơi mới sẽ vào các thư mục trong thư viện, đặt tên theo hệ máy, series hoặc tên trò chơi. Trò chơi bạn đã có vẫn ở nguyên chỗ cũ.",
+ "Start From": "Bắt đầu từ",
+ "A ready-made layout, to use as it is or change below.": "Bố cục có sẵn, dùng luôn hoặc chỉnh lại bên dưới.",
+ "Folders": "Thư mục",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Theo thứ tự này, từ ngoài vào trong. Nhấn vào một mục để thêm hoặc bỏ. Mỗi bản recomp có thư mục riêng bên trong thư mục cuối cùng."
 }

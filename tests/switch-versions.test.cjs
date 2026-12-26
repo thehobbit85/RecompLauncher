@@ -70,7 +70,7 @@ function world({ answers = [], core = {}, library, ui = {}, saves = 'maybe', clo
     subOf: () => false, parentId: (x) => x, gamesOf: () => [], hasGames: () => false,
     badVersion: () => null, dlArgs: () => {},
   });
-  vm.runInContext([line(app, 'recompName'), line(app, 'otherInstalled'), line(account, 'switchFrom'), line(account, 'switchWords'), line(account, 'errText')].join('\n'), c);
+  vm.runInContext([line(app, 'recompName'), line(app, 'otherInstalled'), line(app, 'homeOf'), line(account, 'switchFrom'), line(account, 'switchWords'), line(account, 'errText')].join('\n'), c);
   vm.runInContext(FROM_APP.map((n) => fn(app, n)).join('\n'), c);
   vm.runInContext(FROM_ACCOUNT.map((n) => fn(account, n)).join('\n'), c);
   return c;

@@ -36,6 +36,7 @@ pub mod files;
 pub mod gamefiles;
 pub mod games;
 pub mod flatpak;
+mod folder_layout;
 pub mod gamebanana;
 pub mod get_plugins;
 pub mod info;
@@ -473,7 +474,7 @@ fn str_of<'a>(v: &'a Value, k: &str) -> &'a str {
 /// Program Files, a read-only drive) can sit where the launcher may not write, so its backups go
 /// in the launcher's own folder, which it always can.
 pub(crate) fn backups_dir(app_dir: &Path, g: &Installed) -> PathBuf {
-    if library::in_library(&g.path) {
+    if library::in_library(g) {
         return beside_backups(g);
     }
     app_dir.join("backups").join(&g.id)
@@ -482,7 +483,7 @@ pub(crate) fn backups_dir(app_dir: &Path, g: &Installed) -> PathBuf {
 /// The .backups folder beside a game's folder: a library game's, and where every game's were
 /// kept before (saves::move_all brings them from there).
 pub(crate) fn beside_backups(g: &Installed) -> PathBuf {
-    g.path.parent().unwrap_or(Path::new(".")).join(".backups").join(g.path.file_name().unwrap_or_default())
+    g.home().unwrap_or(Path::new(".")).join(".backups").join(g.path.file_name().unwrap_or_default())
 }
 
 /// Every save place of an installed game: its own, and those of each of its games that keep their
@@ -496,6 +497,22 @@ fn all_save_spots(st: &App, g: &Installed) -> Vec<saves::Spot> {
 }
 
 // ---------- installing ----------
+
+/// The folder a game that isn't installed gets in the library `lib`, and how many of the Folder
+/// Layout's folders it's in. Its install and the window, which shows it before, both ask here.
+fn new_game_folder(l: &Library, cat: &Value, id: &str, lib: &Path, on: bool, layout: &[String]) -> (PathBuf, u8) {
+    let above = catalog::app(cat, id).map(|entry| folder_layout::folders(layout, cat, entry)).unwrap_or_default();
+    let others: Vec<PathBuf> = l.installed.iter().filter(|(other, _)| other.as_str() != id).map(|(_, g)| g.path.clone()).collect();
+    folder_layout::place(lib, id, &above, on, &others)
+}
+
+/// Where a new game would go in `lib`, for the window: with this layout, switched on or not.
+#[tauri::command(async)]
+fn new_game_place(st: State<'_, App>, id: String, lib: PathBuf, on: bool, layout: Vec<String>) -> PathBuf {
+    let cat = cached_catalog(&st);
+    let l = st.lib.lock().unwrap();
+    new_game_folder(&l, &cat, &id, &lib, on, &layout).0
+}
 
 /// "Getting ready": asking the website for the list and the recomp's releases. Cancel works while it
 /// waits, and it never waits more than a minute.
@@ -859,8 +876,15 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
     if prev.as_ref().map(|p| p.local).unwrap_or(false) {
         return Err(Error::Msg("That's your local build. Take it out of the Library first to install the release.".into()));
     }
-    let target = prev.as_ref().map(|p| p.path.clone()).unwrap_or_else(|| lib_dir.join(folder_name(id)));
-    let home = target.parent().map(Path::to_path_buf).unwrap_or(lib_dir.clone());
+    // A new game goes where the Folder Layout says. An installed one stays where it is.
+    let (target, layout_depth) = match &prev {
+        Some(p) => (p.path.clone(), p.layout_depth),
+        None => {
+            let l = st.lib.lock().unwrap();
+            new_game_folder(&l, &cat, id, &lib_dir, l.settings.sort_new_games, &l.settings.folder_layout)
+        }
+    };
+    let home = prev.as_ref().and_then(Installed::home).map(Path::to_path_buf).unwrap_or(lib_dir.clone());
     std::fs::create_dir_all(&home).map_err(|e| {
         // The drive it's on isn't there (unplugged, or a letter that changed): said plainly.
         let drive = home.ancestors().last().filter(|r| !r.as_os_str().is_empty() && !r.exists());
@@ -1119,6 +1143,7 @@ async fn do_install(app: &AppHandle, st: &App, id: &str, dir: Option<PathBuf>, t
         tag: tag_got.clone(),
         version: str_of(&entry, "version").into(),
         path: target,
+        layout_depth,
         exe,
         asset: asset.name.clone(),
         size: asset.size,
@@ -1991,7 +2016,7 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
         // Only ever a game's own folder right inside a library. A game the player brought over
         // from somewhere else keeps its folder, and so does anything shared like Downloads.
         // Or a folder the launcher made for it (named after it) in a library folder since removed.
-        let in_lib = g.path.parent().map(|p| libs.iter().any(|l| library::same_path(l, p))).unwrap_or(false);
+        let in_lib = g.home().map(|p| libs.iter().any(|l| library::same_path(l, p))).unwrap_or(false);
         let made_here = !g.asset.is_empty() && g.path.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case(&library::folder_name(&id))).unwrap_or(false);
         let ok = (in_lib || made_here) && !library::shared_folder(&g.path, &libs) && g.path.is_dir();
         // The player's own files (their copy of the game, its update) kept inside the game's
@@ -2016,7 +2041,7 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
                 if !(library::inside(c, &g.path) && c.is_file() && !c.is_symlink()) {
                     continue;
                 }
-                match save_copy_out(&g.path, &id, c) {
+                match g.home().and_then(|home| save_copy_out(home, &id, c)) {
                     Some(to) => {
                         trail::note(format!("Uninstall {id}: kept the player's file in {}", to.display()));
                         kept_copy.get_or_insert(to);
@@ -2028,6 +2053,7 @@ fn uninstall_game(st: &App, id: String, delete_files: bool, keep_saves: Option<b
         if ok && !keep_failed {
             left = remove_game_folder(&g.path);
             deleted = left.is_empty();
+            folder_layout::tidy(&g);
         } else if g.path.is_dir() {
             copy_stuck = keep_failed && !saves_stuck;
             kept = true;
@@ -2100,10 +2126,11 @@ fn same_file(p: &Path) -> PathBuf {
     std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
-/// Move the player's copy out of a game folder that's about to go, to "Game Copies/<id>" beside
-/// it (same drive, so it's a quick rename). Where it went, or None if it couldn't move.
-fn save_copy_out(game: &Path, id: &str, copy: &Path) -> Option<PathBuf> {
-    let dir = game.parent()?.join(library::GAME_COPIES).join(library::folder_name(id));
+/// Move the player's copy out of a game folder that's about to go, to "Game Copies/<id>" in the
+/// library it's in (`home`; same drive, so it's a quick rename). Where it went, or None if it
+/// couldn't move.
+fn save_copy_out(home: &Path, id: &str, copy: &Path) -> Option<PathBuf> {
+    let dir = home.join(library::GAME_COPIES).join(library::folder_name(id));
     std::fs::create_dir_all(&dir).ok()?;
     let name = copy.file_name()?;
     let mut to = dir.join(name);
@@ -2207,7 +2234,7 @@ fn libraries(st: State<'_, App>) -> Vec<LibInfo> {
         .into_iter()
         .map(|p| LibInfo {
             free: manage::free_space(&p),
-            games: l.installed.values().filter(|g| g.path.parent() == Some(p.as_path())).count(),
+            games: l.installed.values().filter(|g| g.home() == Some(p.as_path())).count(),
             default: p == l.settings.library_dir,
             path: p,
         })
@@ -2279,7 +2306,7 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
     if library::shared_folder(&g.path, &st.lib.lock().unwrap().settings.all_libraries()) {
         return Err(Error::Msg("Its folder holds more than the game, so it stays where it is. Install it into a library to be able to move it.".into()));
     }
-    let dest = PathBuf::from(&to).join(g.path.file_name().unwrap_or_default());
+    let dest = PathBuf::from(&to).join(g.in_home());
     if dest == g.path {
         return Ok(g);
     }
@@ -2315,6 +2342,7 @@ async fn move_game(app: AppHandle, st: State<'_, App>, id: String, to: String, u
         Error::Io(io) if setup_temp::io_too_long(&io) => Error::Msg(setup_temp::TOO_LONG.into()),
         e => e,
     })?;
+    folder_layout::tidy(&g);
     // Its backups go with it (its {data}, caches and all, is inside its folder and went too).
     let mut out = g.clone();
     out.path = dest;
@@ -4866,7 +4894,7 @@ fn start_game_with_monitor_context(
         let origin = entry.map(|e| str_of(e, "origin").to_string()).unwrap_or_default();
         let folder = entry.and_then(|e| e.get("achievements_folder").and_then(Value::as_str).or_else(|| e.pointer("/achievements/folder").and_then(Value::as_str))).map(str::to_string);
         let mut roots = vec![g.path.clone()];
-        if let Some(p) = g.path.parent() {
+        if let Some(p) = g.home() {
             roots.push(p.join(library::GAME_COPIES).join(library::folder_name(id)));
         }
         let title = entry.and_then(catalog_title);
@@ -7924,7 +7952,7 @@ fn drop_editions(g: &mut Installed, all: &[games::Game], keep: &str) -> Vec<Path
         // Only the files no other game asks for: a shared one (an update both read) stays.
         for input in other.inputs.iter().filter(|i| !all.iter().any(|x| x.id != other.id && x.inputs.contains(i))) {
             if let Some(c) = g.setup_inputs.get(input).filter(|c| library::inside(c, &g.path) && c.is_file() && !c.is_symlink()) {
-                match save_copy_out(&g.path, &g.id, c) {
+                match g.home().and_then(|home| save_copy_out(home, &g.id, c)) {
                     Some(to) => moved.push(to),
                     None => continue,
                 }
@@ -13186,12 +13214,18 @@ fn locate_game(st: State<'_, App>, id: String, path: String) -> Res<Installed> {
     }
     let g = {
         let mut l = st.lib.lock().unwrap();
+        let libs = l.settings.all_libraries();
         let g = l.installed.get_mut(&id).ok_or_else(|| Error::Msg("It isn't in your Library.".into()))?;
         if let Some(exe) = g.exe.as_ref().filter(|e| !e.as_os_str().is_empty() && e.is_relative()) {
             if !to.join(exe).is_file() {
                 return Err(Error::Msg(format!("That folder doesn't have {}. Pick the folder {} is in.", exe.display(), g.name)));
             }
         }
+        // On a drive with a new letter its library isn't one of the player's yet, but the Folder
+        // Layout's folders around it are the same ones.
+        let same_folders = to.ends_with(g.in_home());
+        let deep = folder_layout::depth_in(&libs, &to, &id);
+        g.layout_depth = if deep == 0 && same_folders { g.layout_depth } else { deep };
         g.path = to;
         g.clone()
     };
@@ -14596,7 +14630,7 @@ pub fn run() {
             remove_github,
             take_options_asked,
             get_state, get_catalog, pc_list, get_releases, net_state, check_updates, launcher_update, install, cancel, uninstall, play, stop, set_exe, forget_program, set_setup_mode, open_folder, open_setup_log,
-            save_settings, set_start_at_login, list_monitors, prepare_tv_mode, leave_tv_mode, open_url, libraries, move_game, game_sizes, game_size, backups, backup_now, restore_backup, pc_check, set_ui_scale, update_retry, install_jobs, ge_proton_install, proton_now, repo_readme, install_vcredist, scan_roms, rom_matches, copy_files,
+            save_settings, set_start_at_login, list_monitors, prepare_tv_mode, leave_tv_mode, open_url, libraries, new_game_place, move_game, game_sizes, game_size, backups, backup_now, restore_backup, pc_check, set_ui_scale, update_retry, install_jobs, ge_proton_install, proton_now, repo_readme, install_vcredist, scan_roms, rom_matches, copy_files,
             desktop_shortcut, move_shortcuts, take_play_time, refresh_shortcut_art, open_app_control, fs_paste, portable_info, make_portable, add_to_steam, launcher_to_steam, steam_sync::steam_sync_now, steam_sync::steam_sync_state, steam_sync::steam_remove_all, recent_log, screenshots, open_shots, overlay_action, overlay_state, is_handheld, skip_backup, set_cover, art::art_source, art::backdrop_pick, art::art_open, art::art_save, art::art_search, art::art_for, launchbox::launchbox_find, launchbox::launchbox_search, launchbox::launchbox_pictures, all_screenshots, delete_screenshot,
             copy_screenshot, show_screenshot, screenshots_set_root, controllers, pads_window_off, pad_right_stick, prefetch_images, versions, build_check, news, game_info, mods_state,
             mod_install, mod_remove, open_mods, send_report, beta_feedback, logs_zip::export_logs, game_programs, start_with_programs, game_root, update_launcher, resume_game, game_setup, set_game_copy, free_up_space, set_update_copy, set_game_setting, set_game_slider, set_game_binding, reset_game_bindings, usage::report_preview, usage::my_reports, usage::report_reply, usage::review_delete,
@@ -16799,7 +16833,7 @@ mod tests {
         std::fs::write(game.join("rom/platinum.nds"), b"x").unwrap();
         std::fs::create_dir_all(d.join("Game Copies/pokemon-platinum")).unwrap();
         std::fs::write(d.join("Game Copies/pokemon-platinum/platinum.nds"), b"old").unwrap();
-        let to = super::save_copy_out(&game, "pokemon-platinum", &game.join("rom/platinum.nds")).unwrap();
+        let to = super::save_copy_out(&d, "pokemon-platinum", &game.join("rom/platinum.nds")).unwrap();
         assert_eq!(to, d.join("Game Copies/pokemon-platinum/platinum (2).nds"));
         assert!(to.is_file() && !game.join("rom/platinum.nds").exists());
         let _ = std::fs::remove_dir_all(&d);
@@ -18537,6 +18571,64 @@ mod tests {
         assert!(!folder.exists());
         assert!(!direct.file.exists());
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn uninstalling_a_sorted_game_takes_the_layouts_folders_it_leaves_empty() {
+        let (d, st) = one_game("sorted");
+        let folder = d.join("Nintendo 64/Sky Racer/g");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("racer.z64"), b"copy").unwrap();
+        let another = d.join("Nintendo 64/Cave Quest/h");
+        std::fs::create_dir_all(&another).unwrap();
+        {
+            let mut l = st.lib.lock().unwrap();
+            l.settings.library_dir = d.clone();
+            let g = l.installed.get_mut("g").unwrap();
+            g.local = false;
+            g.path = folder.clone();
+            g.layout_depth = 2;
+            g.setup_inputs.insert("game".into(), folder.join("racer.z64"));
+        }
+        uninstall_game(&st, "g".into(), true, None).unwrap();
+        assert!(!d.join("Nintendo 64/Sky Racer").exists());
+        assert!(another.is_dir());
+        // The player's copy goes where every game's does: the top of the library.
+        assert!(d.join(library::GAME_COPIES).join("g/racer.z64").is_file());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_new_game_goes_into_the_folders_its_game_has() {
+        let console = serde_json::json!([{ "id": "n64", "name": "Nintendo 64" }]);
+        let apps = serde_json::json!([{ "id": "skyport", "origin": "n64", "game": "Sky Racer" }, { "id": "skyremake", "origin": "n64", "game": "Sky Racer" }]);
+        let cat = serde_json::json!({ "origins": console, "apps": apps });
+        let dir = Path::new("/games");
+        let mut l = Library::default();
+        l.installed.insert("skyport".into(), Installed { id: "skyport".into(), path: dir.join("Nintendo 64/Sky Racer/skyport"), layout_depth: 2, ..Default::default() });
+        let place = |on: bool| new_game_folder(&l, &cat, "skyremake", dir, on, &l.settings.folder_layout);
+        assert_eq!(place(true), (dir.join("Nintendo 64/Sky Racer/skyremake"), 2));
+        assert_eq!(place(l.settings.sort_new_games), (dir.join("skyremake"), 0), "off until the player turns it on");
+        // One the catalog says nothing about goes right into the library.
+        assert_eq!(new_game_folder(&l, &cat, "added", dir, true, &l.settings.folder_layout), (dir.join("added"), 0));
+    }
+
+    #[test]
+    fn a_sorted_games_backups_stay_at_the_top_of_its_library() {
+        let lib = std::env::temp_dir().join(format!("rl-sorted-backups-{}", std::process::id()));
+        library::add_library_for_tests(&lib);
+        let sorted = Installed { id: "g".into(), path: lib.join("Nintendo 64/Sky Racer/g"), layout_depth: 2, ..Default::default() };
+        let usual = Installed { id: "g".into(), path: lib.join("g"), ..Default::default() };
+        assert_eq!(backups_dir(Path::new("/app"), &sorted), lib.join(".backups/g"));
+        assert_eq!(backups_dir(Path::new("/app"), &usual), lib.join(".backups/g"));
+    }
+
+    #[test]
+    fn a_moved_game_keeps_the_folders_its_sorted_into() {
+        let sorted = Installed { path: "/games/Nintendo 64/Sky Racer/g".into(), layout_depth: 2, ..Default::default() };
+        assert_eq!(sorted.in_home(), Path::new("Nintendo 64/Sky Racer/g"));
+        let usual = Installed { path: "/games/g".into(), ..Default::default() };
+        assert_eq!(usual.in_home(), Path::new("g"));
     }
 
     #[test]

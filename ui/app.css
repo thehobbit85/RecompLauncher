@@ -129,6 +129,7 @@ body.isl-on main::after{content:'';display:block;height:84px}
 .chip{height:36px;padding:0 15px;border-radius:999px;font:600 13.5px Figtree,sans-serif;background:var(--fill);border:1px solid var(--line2);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;color:var(--muted);transition:background .18s,color .18s,border-color .18s,transform .12s}
 .chip:hover{color:var(--ink);border-color:var(--line3)}
 .chip:active{transform:scale(.96)}
+.chip:disabled{cursor:default;transform:none}
 .chip.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
 .chip b{font-weight:700;opacity:.6}
 .sel{height:40px;border-radius:13px;border:1px solid var(--line2);padding:0 34px 0 14px;font-size:13.5px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;cursor:pointer;
@@ -654,6 +655,7 @@ body.light .known-fix b{color:#127a45}
 @keyframes kwait{50%{opacity:.55}}
 .kc:disabled,.kx:disabled{cursor:default;opacity:.6}
 .set-row .acts{flex:none}
+.set-row .chips{flex:none;max-width:100%}
 .set-row.off{opacity:.45}
 .set-row .sel{min-width:170px}
 .set-row .drop{min-width:170px;justify-content:space-between}
@@ -3295,6 +3297,8 @@ body.light .badge.rank{background:#fff;color:#0C1420}body.light .badge.rank.top{
 .runs .rep-filter .chip{height:30px;padding:0 12px;font-size:12.5px}
 .runs .rep-filter .chip.on{color:var(--ink);background:var(--fill2,rgba(255,255,255,.08));border-color:var(--line3)}
 .loc-ask{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.loc-place{margin:10px 2px 0;font-size:12.5px;color:var(--dim);overflow-wrap:anywhere}
+.loc-place:empty{display:none}
 
 /* Console Labels on Covers: the console's strip across the top of a cover (the site's PNG), over
    the art, or pushing it down when the site says so. */

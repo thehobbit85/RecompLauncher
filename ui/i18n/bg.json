@@ -4019,5 +4019,13 @@
  "{wrapper} stopped with code {code} before the game started. It's set in this game's launch options: check them, or remove it there to play without it.": "{wrapper} спря с код {code} преди стартирането на играта. Провери опциите за стартиране или премахни програмата оттам, за да играеш без нея.",
  "Update Plugins Automatically": "Обновявай приставките автоматично",
  "New versions install on their own. One that asks to do more waits for you.": "Новите версии се инсталират сами. Версия, която иска допълнителни разрешения, те изчаква.",
- "This version isn't available right now. Try again later.": "Тази версия не е достъпна в момента. Опитай отново по-късно."
+ "This version isn't available right now. Try again later.": "Тази версия не е достъпна в момента. Опитай отново по-късно.",
+ "Folder Layout": "Подредба на папките",
+ "Sort New Games into Folders": "Подреждай новите игри в папки",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Новите игри отиват в папки в библиотеката, наречени на конзолата, поредицата или заглавието им. Игрите, които вече имаш, остават където са.",
+ "Start From": "Започни от",
+ "A ready-made layout, to use as it is or change below.": "Готова подредба, която да ползваш така или да промениш по-долу.",
+ "Folders": "Папки",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "В този ред, отвън навътре. Натисни някоя, за да я добавиш или махнеш. Всяка рекомпилация има собствена папка в последната.",
+ "Preview": "Преглед"
 }

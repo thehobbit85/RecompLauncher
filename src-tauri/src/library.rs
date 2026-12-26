@@ -85,6 +85,9 @@ pub struct Installed {
     pub version: String,
     /// The game's folder.
     pub path: PathBuf,
+    /// How many folders of the Folder Layout `path` is in, inside its library (see `home`). 0: none.
+    #[serde(default)]
+    pub layout_depth: u8,
     /// The program to start, relative to `path`.
     #[serde(default)]
     pub exe: Option<PathBuf>,
@@ -312,6 +315,17 @@ impl Installed {
         self.mode == SetupMode::Own
     }
 
+    /// The folder its own folder goes into: the library, for one in a library. The Folder Layout's
+    /// folders between the two don't count, so its backups and Game Copies stay at the library's top.
+    pub fn home(&self) -> Option<&Path> {
+        self.path.ancestors().nth(1 + usize::from(self.layout_depth))
+    }
+
+    /// Its own folder as `home` has it, after the Folder Layout's folders it's in.
+    pub fn in_home(&self) -> &Path {
+        let own = Path::new(self.path.file_name().unwrap_or_default());
+        self.home().and_then(|home| self.path.strip_prefix(home).ok()).unwrap_or(own)
+    }
 }
 
 fn half() -> u8 {
@@ -465,10 +479,21 @@ pub struct Settings {
     /// list on its own, unless it asks to do more (get_plugins.rs). Off by default.
     #[serde(default)]
     pub plugins_auto: bool,
+    /// Settings → Folder Layout: a new game goes into the folders of `folder_layout` in its library.
+    /// Off, the default: right into the library.
+    #[serde(default)]
+    pub sort_new_games: bool,
+    /// What those folders are named after, from the outside in (folder_layout::folders).
+    #[serde(default = "console_and_game")]
+    pub folder_layout: Vec<String>,
 }
 
 fn yes() -> bool {
     true
+}
+
+fn console_and_game() -> Vec<String> {
+    vec!["console".into(), "game".into()]
 }
 
 pub fn default_library_dir() -> PathBuf {
@@ -528,6 +553,8 @@ impl Default for Settings {
             auto_update_all: false,
             mods_auto_all: false,
             plugins_auto: false,
+            sort_new_games: false,
+            folder_layout: console_and_game(),
         }
     }
 }
@@ -917,10 +944,10 @@ pub fn add_library_for_tests(lib: &Path) {
 /// there before a game's folder is deleted.
 pub const GAME_COPIES: &str = "Game Copies";
 
-/// A game's folder right inside one of the player's libraries, where the launcher made it.
-pub fn in_library(game: &Path) -> bool {
-    let Some(parent) = game.parent() else { return false };
-    LIBRARIES.read().unwrap().iter().any(|l| same_path(l, parent))
+/// A game whose own folder is in one of the player's libraries, where the launcher made it.
+pub fn in_library(g: &Installed) -> bool {
+    let Some(home) = g.home() else { return false };
+    LIBRARIES.read().unwrap().iter().any(|l| same_path(l, home))
 }
 
 /// A folder that holds more than one thing of the player's: a drive, their home folder, Downloads,
@@ -1217,6 +1244,13 @@ mod tests {
         assert_eq!((g.id.as_str(), g.tag.as_str()), ("game", "v1"));
         let again = serde_json::to_value(g).unwrap();
         assert!(again.get("boot_hash").is_none() && again.get("one_road").is_none());
+    }
+
+    #[test]
+    fn settings_from_before_the_folder_layout_keep_new_games_right_in_the_library() {
+        let old: super::Settings = serde_json::from_str(r#"{"library_dir":"/games"}"#).unwrap();
+        assert!(!old.sort_new_games);
+        assert_eq!(old.folder_layout, ["console", "game"]);
     }
 
     #[test]

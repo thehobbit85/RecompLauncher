@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "Чтобы играть в другое, откройте «…» → Сменить издание…",
  "Update Plugins Automatically": "Обновлять плагины автоматически",
  "New versions install on their own. One that asks to do more waits for you.": "Новые версии устанавливаются сами. Версия, которая хочет делать больше, ждёт вас.",
- "This version isn't available right now. Try again later.": "Эта версия сейчас недоступна. Попробуйте позже."
+ "This version isn't available right now. Try again later.": "Эта версия сейчас недоступна. Попробуйте позже.",
+ "Folder Layout": "Структура Папок",
+ "Sort New Games into Folders": "Раскладывать Новые Игры по Папкам",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Новые игры попадают в папки библиотеки, названные по консоли, серии или названию игры. Игры, которые у вас уже есть, остаются на месте.",
+ "Start From": "Начать с",
+ "A ready-made layout, to use as it is or change below.": "Готовая структура: используйте её как есть или измените ниже.",
+ "Folders": "Папки",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "В этом порядке, от внешней к внутренней. Нажмите на папку, чтобы добавить или убрать её. У каждой рекомпиляции своя папка внутри последней."
 }

@@ -552,12 +552,16 @@
 
   // The main button: Play, Install, Update, a download's progress, or Back to the game.
   // Where a new game goes (app.js locationModal), as a sheet: each library, the default first.
-  window.tvLocation = (id, tag) => {
+  // Sort New Games into Folders is in it too, and each library says where in it the game goes then.
+  // at: the item it opens on again.
+  window.tvLocation = async (id, tag, at) => {
     if (!TV.on) return false;
-    const a = byId(id) || { name: id };
+    const a = byId(id) || { name: id }, on = !!S.settings.sort_new_games;
     const libs = (S.libs && S.libs.length ? S.libs : [{ path: S.settings.library_dir, default: true }]).slice().sort((x, y) => (y.default ? 1 : 0) - (x.default ? 1 : 0));
     const go = async (dir) => { await saveSettings({ asked_location: true }); await startInstall(id, dir || S.settings.library_dir, tag); draw(true); };
-    const items = libs.map((l) => ({ label: l.path, sub: [l.free != null ? tf('{free} free', { free: fmtB(l.free) }) : '', l.default ? t('default') : ''].filter(Boolean).join(' · '), icon: 'folder', run: () => go(l.path) }));
+    const places = on ? await Promise.all(libs.map((l) => newGamePlace(id, l.path, on))) : [];
+    const items = libs.map((l, i) => ({ label: l.path, sub: [l.free != null ? tf('{free} free', { free: fmtB(l.free) }) : '', l.default ? t('default') : '', on ? places[i].slice(l.path.length).replace(/^[\\/]+/, '') : ''].filter(Boolean).join(' · '), icon: 'folder', run: () => go(l.path) }));
+    items.push({ label: t('Sort New Games into Folders'), sub: on ? layoutName(folderLayout()) : t('Off'), icon: on ? 'check' : 'close', gap: true, focus: at === 'sort', run: async () => { await saveSettings({ sort_new_games: !on }, true); return window.tvLocation(id, tag, 'sort'); } });
     items.push({ label: t('Cancel'), icon: 'chevL', gap: true, run: () => {} });
     const title = tf('Where should {name} go?', { name: a.name });
     sheet(title, items, 'where', `<h3>${esc(title)}</h3><p class="tv-sreq-p dim">${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>`);
@@ -861,6 +865,24 @@
     if (next) TV.focusKey = next.dataset.key;
     await saveUi({ home_closed: [...homeClosed().filter((x) => x !== n), n].slice(-50) });
     draw(true);
+  }
+
+  // Settings > Folder Layout, as on the desktop: the switch, the ready-made layouts, then each folder
+  // to add or take out. Each press opens it again on the item pressed (at).
+  async function tvLayoutSheet(at) {
+    const on = !!S.settings.sort_new_games, parts = folderLayout(), items = [];
+    const add = (key, item, patch) => items.push({ ...item, focus: key === at, run: async () => { await saveSettings(patch, true); draw(true); setTimeout(() => tvLayoutSheet(key), 250); } });
+    add('sort', { label: t('Sort New Games into Folders'), sub: on ? t('On') : t('Off'), icon: on ? 'check' : 'close' }, { sort_new_games: !on });
+    if (on) {
+      LAYOUTS.forEach((l, i) => add(`all ${l}`, { label: layoutName(l), icon: l.join() === parts.join() ? 'check' : 'folder', gap: !i }, { folder_layout: l }));
+      layoutKeys().forEach((k, i) => {
+        const n = parts.indexOf(k) + 1;
+        add(k, { label: `${n ? `${n}. ` : ''}${t(LAYOUT_PARTS[k])}`, sub: n ? t('On') : t('Off'), icon: n ? 'check' : 'close', gap: !i, off: !!n && parts.length === 1 }, { folder_layout: pressLayoutPart(k) });
+      });
+    }
+    const place = on ? await layoutExample() : '';
+    const example = place ? `<p class="tv-sreq-p" dir="ltr">${esc(place)}</p>` : '';
+    sheet(t('Folder Layout'), items, 'where', `<h3>${esc(t('Folder Layout'))}</h3><p class="tv-sreq-p dim">${esc(t(LAYOUT_HOW))}</p>${example}`);
   }
 
   // Settings > Home Rows: every row Home can show, in the player's order, each marked shown or
@@ -1971,6 +1993,7 @@
           ${sw('mods_auto_all', t('Update Every Game\'s Mods Automatically'), t('New mod versions install on their own while the game is closed. A game\'s Mods tab can keep its mods waiting.'))}
           ${sw('backup_before_update', t('Back up saves before updates'), t('The newest five copies of each game\'s saves'))}
           ${sw('auto_install', t('Auto-Install'), t('Open a game\'s Easy Setup as soon as it finishes downloading'), S.settings.auto_install !== false)}
+          ${droid ? '' : `<button type="button" class="tv-item" data-f data-key="s:layout" data-tvact="layout"><span class="k">${esc(t('Folder Layout'))}<small>${esc(S.settings.sort_new_games ? layoutName(folderLayout()) : t('Off'))}</small></span><span class="tv-pill on">${esc(t('Change'))}</span></button>`}
           ${sw('hide_ai', t('Hide AI-assisted recomps'), t('They won\'t show in the Catalog'))}
           ${droid ? '' : sw('discord', t('Discord status'), t('Show the game you\'re playing on your Discord profile'), S.settings.discord !== false)}
           ${(() => { const on = window.reviewAskOn ? window.reviewAskOn() : true; return `<button type="button" class="tv-item" data-f data-key="s:reviewask" data-tvact="reviewask"><span class="k">${esc(t('Ask After Playing'))}<small>${esc(t('After you play a game for a while, the launcher asks how it ran. Never again for a game you\'ve reviewed.'))}</small></span><span class="switch" aria-checked="${on}"></span></button>`; })()}
@@ -4425,6 +4448,7 @@
       case 'bgpic': sfx('open'); await pickBackdrop(); TV.panelKey = null; return draw(true);
       case 'devname': return tvDevName();
       case 'homerows': return tvRowsSheet();
+      case 'layout': sfx('open'); return tvLayoutSheet();
       // Asking for a review after a long session, as Settings > Reviews has it on the desktop.
       case 'reviewask': sfx('select'); await window.setReviewAsk(!window.reviewAskOn()); return draw(true);
       // Show sponsored content, the same setting as the desktop's (stored the other way round).

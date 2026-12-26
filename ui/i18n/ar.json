@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "لتلعب طبعة أخرى، استخدم \"…\" → تغيير الطبعة…",
  "Update Plugins Automatically": "تحديث الإضافات تلقائيًا",
  "New versions install on their own. One that asks to do more waits for you.": "تُثبَّت الإصدارات الجديدة من تلقاء نفسها. الإصدار الذي يطلب أن يفعل أكثر ينتظرك.",
- "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا."
+ "This version isn't available right now. Try again later.": "هذا الإصدار غير متاح حاليًا. حاول لاحقًا.",
+ "Folder Layout": "ترتيب المجلدات",
+ "Sort New Games into Folders": "فرز الألعاب الجديدة في مجلدات",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "تُوضع الألعاب الجديدة في مكتبتك داخل مجلدات تحمل اسم جهازها أو سلسلتها أو عنوانها. أما الألعاب الموجودة لديك فتبقى في مكانها.",
+ "Start From": "البدء من",
+ "A ready-made layout, to use as it is or change below.": "ترتيب جاهز، استخدمه كما هو أو غيّره في الأسفل.",
+ "Folders": "المجلدات",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "بهذا الترتيب، من الخارج إلى الداخل. اضغط على أحدها لإضافته أو إزالته. لكل لعبة معاد تجميعها مجلدها الخاص داخل المجلد الأخير."
 }

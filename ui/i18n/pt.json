@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "Para jogar outra, usa \"…\" → Mudar de edição…",
  "Update Plugins Automatically": "Atualizar plugins automaticamente",
  "New versions install on their own. One that asks to do more waits for you.": "As novas versões instalam-se sozinhas. Uma que pede para fazer mais espera por ti.",
- "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde."
+ "This version isn't available right now. Try again later.": "Esta versão não está disponível neste momento. Tenta de novo mais tarde.",
+ "Folder Layout": "Organização das pastas",
+ "Sort New Games into Folders": "Arrumar os Jogos Novos em Pastas",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Na tua biblioteca, os jogos novos vão para pastas com o nome da consola, da série ou do título. Os jogos que já tens ficam onde estão.",
+ "Start From": "Partir de",
+ "A ready-made layout, to use as it is or change below.": "Uma organização já pronta, para usar tal como está ou alterar abaixo.",
+ "Folders": "Pastas",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Por esta ordem, de fora para dentro. Prime uma para a adicionar ou retirar. Cada recomp tem a sua própria pasta dentro da última."
 }

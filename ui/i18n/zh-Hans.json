@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，请用“…”→ 更换版本…",
  "Update Plugins Automatically": "自动更新插件",
  "New versions install on their own. One that asks to do more waits for you.": "新版本会自行安装。要求做更多事的版本会等你确认。",
- "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。"
+ "This version isn't available right now. Try again later.": "此版本目前不可用。请稍后再试。",
+ "Folder Layout": "文件夹结构",
+ "Sort New Games into Folders": "将新游戏分类到文件夹",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "新游戏会放进游戏库中以主机、系列或游戏名命名的文件夹。已有的游戏保持原位。",
+ "Start From": "起始方案",
+ "A ready-made layout, to use as it is or change below.": "现成的结构，可直接使用，也可在下方修改。",
+ "Folders": "文件夹",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "按此顺序从外到内排列。点按即可添加或移除。每个重编译版在最里层都有自己的文件夹。"
 }

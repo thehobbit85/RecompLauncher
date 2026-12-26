@@ -4279,5 +4279,12 @@
  "To play another, use \"…\" → Change Edition…": "Om een andere te spelen: \"…\" → Editie wisselen…",
  "Update Plugins Automatically": "Plug-ins automatisch bijwerken",
  "New versions install on their own. One that asks to do more waits for you.": "Nieuwe versies worden vanzelf geïnstalleerd. Een versie die meer wil doen, wacht op jou.",
- "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw."
+ "This version isn't available right now. Try again later.": "Deze versie is nu niet beschikbaar. Probeer het later opnieuw.",
+ "Folder Layout": "Mapindeling",
+ "Sort New Games into Folders": "Nieuwe Games in Mappen Sorteren",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Nieuwe games gaan in je bibliotheek naar mappen met de naam van hun console, serie of titel. Games die je al hebt, blijven waar ze zijn.",
+ "Start From": "Beginnen met",
+ "A ready-made layout, to use as it is or change below.": "Een kant-en-klare indeling, om zo te gebruiken of hieronder aan te passen.",
+ "Folders": "Mappen",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "In deze volgorde, van buiten naar binnen. Druk op een map om hem toe te voegen of weg te halen. Elke recomp krijgt een eigen map in de laatste."
 }
