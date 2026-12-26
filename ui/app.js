@@ -277,8 +277,11 @@ const hasSettings = (id) => { const su = S.setup[id]; return !!su && su !== 'loa
 const easyNotReady = (id) => { const st = setupStatus(id); return S.easy.has(parentId(id)) && !!st && !st.ready && !st.changed; };
 // Its update changed how it's built (prepare.version): it's set up, and needs a new build to finish
 // the update. Play stays Play, with a line under it, and opens the update window (update-build.js).
-// The core's status alone says it: a game the player sets up their own way is never `changed`.
+// The core's status alone says it: a game the player sets up their own way is always ready.
 const updateBuildDue = (id) => { const st = setupStatus(id); return !!st && !st.ready && !!st.changed; };
+// What Play starts was built before the update: Play builds it again first (updateBuildDue), or, for
+// a player who sets the game up their own way, starts it as it is until they do.
+const oldBuild = (id) => { const st = setupStatus(id); return !!st && !!st.changed; };
 // Built from the player's copy, which isn't where it was anymore: the core says the game plays
 // without it, so its copy rows say so (desktop and Big Picture) instead of asking for it.
 // After an update, one built again from what its setup step kept doesn't need the copy either.
@@ -1665,8 +1668,8 @@ const XS = '<svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><
 const canPause = (id) => { const j = S.jobs[id]; return !!j && !j.plug && !j.held && (j.phase === 'download' || j.phase === 'queued'); };
 
 // Play on the game's page, with the line of an update still to build hung under it: it takes no
-// room, so the buttons stay where they are (updateBuildDue).
-const withBuildLine = (a, size, html) => (size === 'big' && updateBuildDue(a.id)
+// room, so the buttons stay where they are (oldBuild).
+const withBuildLine = (a, size, html) => (size === 'big' && oldBuild(a.id)
   ? `<span class="play-wrap">${html}<span class="play-line">${esc(t('Needs a new build after the update'))}</span></span>` : html);
 
 // A release's own page when it carries several games: its games stand in for it (see actions()).
