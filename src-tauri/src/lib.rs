@@ -2835,6 +2835,17 @@ fn box_takes_type(i: &inputs::Input, need: &profile::GameCopy, p: &Path, is_dir:
     i.takes_file_named(p) || profile::packed_by_name(need, p).is_some() || is_dir(p)
 }
 
+/// A found compressed disc image (an .rvz, a .chd) Easy Setup can make the plain file of that the
+/// game reads: what it offers when one is picked by hand (check_copy's CONVERT|). `i`: the game's
+/// copy box, None for a `game` block, which names no types.
+fn made_plain(i: Option<&inputs::Input>, need: &profile::GameCopy, p: &Path) -> bool {
+    let Some(kind) = convert::kind_of(p) else { return false };
+    let reads = |ext: &str| i.map_or(true, |i| i.takes_file_named(&p.with_extension(ext)));
+    // A .chd of a CD is made a .cue.
+    let plain = reads("iso") || (kind == convert::Kind::Chd && reads("cue"));
+    plain && i.map_or(true, |i| i.takes_disc(p).is_ok()) && profile::check_copy(need, p).is_err_and(|e| e.starts_with("CONVERT|"))
+}
+
 /// The IDs a game names its copy by: its recomplauncher.json's and its catalog entry's.
 fn listed_ids(a: &Value, need: Option<&profile::GameCopy>) -> Vec<String> {
     let own = need.map(|n| n.check.ids.as_slice()).unwrap_or_default();
@@ -2844,7 +2855,8 @@ fn listed_ids(a: &Value, need: Option<&profile::GameCopy>) -> Vec<String> {
 /// Which found files each game's copy box takes, worked out once per game. The scan's matches
 /// (copies_for), the owned-games notice and the phone's copies all go through it, so none of them
 /// offers a file the game would refuse, or only an update or DLC. A game without a box of its own
-/// (a `game` block, or no copy at all) takes any type.
+/// (a `game` block, or no copy at all) takes any type. On a PC a compressed disc image counts too
+/// (`by_name`), as Easy Setup there makes it plain.
 pub(crate) struct CopyTypes<'a> {
     games: &'a HashMap<String, Installed>,
     proton: bool,
@@ -2871,7 +2883,8 @@ impl<'a> CopyTypes<'a> {
         found
     }
 
-    pub(crate) fn takes(&self, a: &Value, r: &roms::RomFile) -> bool {
+    /// Not an update or DLC, nor another game's file by its ID.
+    fn is_its_game(&self, a: &Value, r: &roms::RomFile) -> bool {
         let b = self.copy_box(a);
         let need = b.as_ref().map(|b| &b.1);
         let takes_extras = need.is_some_and(|n| n.takes_extras);
@@ -2881,11 +2894,32 @@ impl<'a> CopyTypes<'a> {
         // Another game's by its ID, or the base game for one made from an update's files. A full copy
         // can carry only its update's ID, so an update's says nothing here.
         let other_id = need.and_then(|n| profile::wrong_copy_id(n, &r.path)).filter(|id| !roms::is_switch_extra(id));
-        if other_id.is_some() {
+        other_id.is_none()
+    }
+
+    pub(crate) fn takes(&self, a: &Value, r: &roms::RomFile) -> bool {
+        if !self.is_its_game(a, r) {
             return false;
         }
+        let b = self.copy_box(a);
         let Some((Some(main), need)) = b.as_deref() else { return true };
         box_takes_type(main, need, &r.path, |p| p.is_dir())
+    }
+
+    fn made_plain(&self, a: &Value, r: &roms::RomFile) -> bool {
+        let b = self.copy_box(a);
+        b.is_some_and(|b| made_plain(b.0.as_ref(), &b.1, &r.path)) && self.is_its_game(a, r)
+    }
+
+    /// The player's copy of each game, by its name: a file the game takes as it is, else one Easy
+    /// Setup makes plain.
+    fn by_name(&self, cat: &Value, found: &[roms::RomFile]) -> HashMap<String, roms::RomFile> {
+        let mut out = roms::match_catalog(cat, found, &|a, r| self.takes(a, r) && !self.made_plain(a, r));
+        let compressed: Vec<roms::RomFile> = found.iter().filter(|r| convert::kind_of(&r.path).is_some()).cloned().collect();
+        for (id, r) in roms::match_catalog(cat, &compressed, &|a, r| self.made_plain(a, r)) {
+            out.entry(id).or_insert(r);
+        }
+        out
     }
 }
 
@@ -2902,7 +2936,7 @@ fn copies_for(cat: &Value, found: &[roms::RomFile], games: &HashMap<String, Inst
     // A name match is offered only when the game takes its type, so another file of the same name
     // (the .nsp beside an .nsz) is still found for a game that takes only that one.
     let types = CopyTypes::new(games, proton);
-    let mut out = roms::match_catalog(cat, found, &|a, r| types.takes(a, r));
+    let mut out = types.by_name(cat, found);
     // Each file's disc ID and kind, read once: every game with a disc ID would otherwise open every
     // disc image the player has, again for each game.
     let (dirs_seen, ids_seen): (std::cell::RefCell<HashMap<PathBuf, bool>>, std::cell::RefCell<HashMap<PathBuf, Option<String>>>) = Default::default();
@@ -2929,34 +2963,27 @@ fn copies_for(cat: &Value, found: &[roms::RomFile], games: &HashMap<String, Inst
         // A check that can't tell games apart (default.xex, which every game of its console has,
         // or just "a disc image"): matched by name only, unless the catalog lists its disc IDs.
         let want = listed_ids(a, Some(&need));
-        let named_ok = out.get(id).map(|r| profile::check_copy(&need, &r.path).is_ok() && box_ok(&r.path)).unwrap_or(false);
-        if !need.identifies() && want.is_empty() {
-            // Found by its name only: kept when its own check passes.
-            if !named_ok {
-                out.remove(id);
-            }
+        let named = out.remove(id);
+        let named_ok = named.as_ref().is_some_and(|r| profile::check_copy(&need, &r.path).is_ok() && box_ok(&r.path));
+        let named = named.filter(|r| named_ok || made_plain(main_box, &need, &r.path));
+        if named_ok || (!need.identifies() && want.is_empty()) {
+            // Its own check passes, or there's only its name to find it by.
+            out.extend(named.map(|r| (id.to_string(), r)));
             continue;
         }
         // By its disc ID: one that's this game's, and not an update or DLC that carries it. One that
         // can't be read (a folder, an Xbox disc) counts only when there's another check that tells
         // it apart.
         let is_extra = |p: &Path| !need.takes_extras && roms::only_adds(p, &want);
+        let has_id = |p: &Path| disc_id(p).map(|id| want.iter().any(|w| id.starts_with(w.as_str())) && !is_extra(p));
         let id_fits = |p: &Path| {
             let by_contents = need.identifies_copy(p, is_dir(p));
-            if want.is_empty() {
-                by_contents
-            } else {
-                disc_id(p).map(|id| want.iter().any(|w| id.starts_with(w.as_str())) && !is_extra(p)).unwrap_or(by_contents)
-            }
+            if want.is_empty() { by_contents } else { has_id(p).unwrap_or(by_contents) }
         };
-        if named_ok {
-            continue;
-        }
-        out.remove(id);
         let origin = a.get("origin").and_then(Value::as_str).unwrap_or("");
         // Recognized PlayStation and Switch folders are matched by title. Shared files
         // such as eboot.bin or main.npdm can't identify another game.
-        if let Some(r) = found.iter().find(|r| {
+        let plain = found.iter().find(|r| {
             // Listed IDs can cover discs from another console. Keep that exception to loose
             // disc files so a scan doesn't open unrelated cartridges on a network drive.
             let skip_console = !roms::fits(r, origin) && (want.is_empty() || !roms::is_disc_file(&r.path));
@@ -2971,9 +2998,12 @@ fn copies_for(cat: &Value, found: &[roms::RomFile], games: &HashMap<String, Inst
                 && !by_title_id
                 && (matches!(r.system.as_str(), "ps3" | "ps4" | "ps5" | "switch2") || (r.system == "switch" && r.size == 0));
             !matched_by_title && id_fits(&r.path) && profile::check_copy(&need, &r.path).is_ok() && box_ok(&r.path)
-        }) {
-            out.insert(id.to_string(), r.clone());
-        }
+        });
+        // Then a compressed one: by its name, or by its ID alone, as its contents can't be checked.
+        let mut images = found.iter().filter(|r| convert::kind_of(&r.path).is_some());
+        let mut compressed = || images.find(|r| has_id(&r.path) == Some(true) && made_plain(main_box, &need, &r.path));
+        let copy = plain.cloned().or(named).or_else(|| compressed().cloned());
+        out.extend(copy.map(|r| (id.to_string(), r)));
     }
     out
 }
@@ -3173,7 +3203,7 @@ pub(crate) fn note_new_apps(app: &AppHandle, st: &App, cat: &Value) {
         return;
     }
     let types = CopyTypes::new(&installed, proton);
-    let owned = roms::match_catalog(cat, &found, &|a, r| types.takes(a, r));
+    let owned = types.by_name(cat, &found);
     let fresh: Vec<&Value> = new_ids.iter().filter(|i| owned.contains_key(*i)).filter_map(|id| catalog::app(cat, id)).collect();
     if let Some((title, body)) = owned_news(&fresh) {
         ingame::notify(app, &title, &body);
@@ -17695,6 +17725,80 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(found.len(), 1);
         assert!(copies.is_empty());
+    }
+
+    /// A GameCube game whose copy box takes these file types, with this list of disc IDs.
+    fn disc_game_taking(extensions: &[&str], ids: &[&str]) -> Value {
+        json!({ "apps": [{ "id": "hopper", "game": "Hopper", "origin": "gc", "repo": "example/hopper",
+            "tag": "v1", "launcher_from": "release", "launcher": { "format": 1, "start": { "program": ["game"] }, "inputs": [
+                { "id": "game", "label": "Your disc image", "role": "game", "formats": [{ "type": "file", "extensions": extensions }],
+                  "check": { "ids": ids } }
+            ] } }] })
+    }
+
+    /// Disc images of game GHPE01 with these names, in this order (small ones, so not through the
+    /// scan). An .rvz keeps the disc's header at 0x58.
+    fn found_images(tag: &str, names: &[&str]) -> (PathBuf, Vec<roms::RomFile>) {
+        let d = std::env::temp_dir().join(format!("rl-compressed-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let disc = roms::tests::gc_disc(b"GHPE01", 0);
+        let mut found = vec![];
+        for name in names {
+            let path = d.join(name);
+            let mut rvz = b"RVZ\x01".to_vec();
+            rvz.resize(0x58, 0);
+            rvz.extend(&disc);
+            let bytes = if name.ends_with(".rvz") { &rvz } else { &disc };
+            std::fs::write(&path, bytes).unwrap();
+            let title = path.file_stem().unwrap().to_string_lossy().to_string();
+            found.push(roms::RomFile { path, system: String::new(), title, region: String::new(), size: 60 << 20 });
+        }
+        (d, found)
+    }
+
+    /// The name of the image offered to that game, with these found in this order.
+    fn image_offered(tag: &str, cat: &Value, names: &[&str]) -> Option<String> {
+        let (d, found) = found_images(tag, names);
+        let copies = copies_for(cat, &found, &HashMap::new(), false);
+        let _ = std::fs::remove_dir_all(&d);
+        copies.get("hopper").map(|r| r.path.file_name().unwrap().to_string_lossy().to_string())
+    }
+
+    #[test]
+    fn a_found_compressed_image_is_offered_to_a_game_that_reads_what_it_unpacks_to() {
+        for (tag, takes, name) in [("iso", "iso", "Hopper (USA).rvz"), ("cue", "cue", "Hopper (USA).chd")] {
+            assert_eq!(image_offered(tag, &disc_game_taking(&[takes], &[]), &[name]).as_deref(), Some(name));
+        }
+        assert_eq!(image_offered("neither", &disc_game_taking(&["cue"], &[]), &["Hopper (USA).rvz"]), None);
+    }
+
+    #[test]
+    fn a_plain_image_is_offered_before_a_compressed_one() {
+        // A `game` block names no file types.
+        let mut any_type = disc_game_taking(&["iso"], &[]);
+        any_type["apps"][0]["launcher"] = json!({ "format": 1, "start": { "program": ["game"] }, "game": { "kind": "iso" } });
+        for (tag, game) in [("box", disc_game_taking(&["iso"], &[])), ("block", any_type)] {
+            assert_eq!(image_offered(tag, &game, &["Hopper (USA).rvz", "Hopper (Europe).iso"]).as_deref(), Some("Hopper (Europe).iso"));
+            assert_eq!(image_offered(tag, &game, &["Hopper (Europe).iso", "Hopper (USA).rvz"]).as_deref(), Some("Hopper (Europe).iso"));
+        }
+    }
+
+    #[test]
+    fn a_compressed_image_is_found_by_its_disc_id() {
+        let game = disc_game_taking(&["iso"], &["GHPE01"]);
+        assert_eq!(image_offered("id", &game, &["backup.rvz"]).as_deref(), Some("backup.rvz"));
+        assert_eq!(image_offered("id-plain", &game, &["Hopper.rvz", "backup.iso"]).as_deref(), Some("backup.iso"));
+        assert_eq!(image_offered("other-id", &disc_game_taking(&["iso"], &["GHPP01"]), &["Hopper.rvz"]), None);
+    }
+
+    #[test]
+    fn the_phone_isnt_offered_an_image_it_would_have_to_unpack() {
+        let (d, found) = found_images("phone", &["Hopper (USA).rvz"]);
+        let none = HashMap::new();
+        let list = phone_copies::copies(&disc_game_taking(&["iso"], &[]), &found, &d, &CopyTypes::new(&none, false));
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(list.is_empty());
     }
 
     /// Files in a folder of their own, found by the scan and then put in this order.
