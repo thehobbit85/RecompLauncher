@@ -19,6 +19,7 @@
         "center": true,
         "backgroundColor": "#0B1220",
         "label": "main",
+        "create": false,
         "visible": false
       }
     ],

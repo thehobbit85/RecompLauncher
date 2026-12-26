@@ -12973,7 +12973,7 @@ pub fn rest(w: &tauri::WebviewWindow, low: bool) {
 /// It's made the first time it's opened, so a launcher that never opens it never pays for a
 /// second WebKit process.
 pub(crate) fn build_overlay(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
-    let w = tauri::WebviewWindowBuilder::new(app, "overlay", tauri::WebviewUrl::App("overlay.html".into()))
+    let w = with_web_data(tauri::WebviewWindowBuilder::new(app, "overlay", tauri::WebviewUrl::App("overlay.html".into())))
         .title("RecompLauncher quick menu")
         .transparent(true)
         .decorations(false)
@@ -12998,6 +12998,16 @@ pub(crate) enum Shown {
     Open,
 }
 
+/// The main window as tauri.conf.json describes it. Tauri doesn't make it by itself (`create` is off
+/// there): it would before the launcher could say where the web view keeps its files.
+fn build_main(app: &AppHandle, config: &tauri::utils::config::WindowConfig) -> tauri::Result<tauri::WebviewWindow> {
+    with_web_data(tauri::WebviewWindowBuilder::from_config(app, config)?).build()
+}
+
+fn main_config(app: &AppHandle) -> Option<tauri::utils::config::WindowConfig> {
+    app.config().app.windows.iter().find(|c| c.label == "main").cloned()
+}
+
 /// The main window made again, after its web engine died (see webview_crash). Only the page starts
 /// over: downloads, a game being played and the tray go on as they were.
 pub(crate) async fn remake_main(app: &AppHandle, shown: Shown) {
@@ -13012,7 +13022,7 @@ pub(crate) async fn remake_main(app: &AppHandle, shown: Shown) {
         }
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
-    let Some(mut config) = app.config().app.windows.iter().find(|c| c.label == "main").cloned() else { return };
+    let Some(mut config) = main_config(app) else { return };
     // Never in front of a game being played: it comes back minimized then, and opens when the game
     // ends.
     let playing = !app.state::<App>().running.lock().unwrap().is_empty();
@@ -13028,7 +13038,7 @@ pub(crate) async fn remake_main(app: &AppHandle, shown: Shown) {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let a = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let made = tauri::WebviewWindowBuilder::from_config(&a, &config).and_then(|b| b.build());
+        let made = build_main(&a, &config);
         // Here, before the main loop runs again and the page loads (see webkit_pads).
         #[cfg(target_os = "linux")]
         if let Ok(w) = &made {
@@ -13105,7 +13115,7 @@ fn open_splash(app: &AppHandle) -> Option<tauri::WebviewWindow> {
     if cfg!(mobile) {
         return None;
     }
-    tauri::WebviewWindowBuilder::new(app, "splash", tauri::WebviewUrl::App("splash.html".into()))
+    with_web_data(tauri::WebviewWindowBuilder::new(app, "splash", tauri::WebviewUrl::App("splash.html".into())))
         .title("RecompLauncher")
         .inner_size(420.0, 280.0)
         .resizable(false)
@@ -13722,6 +13732,16 @@ pub(crate) fn portable_dir() -> Option<PathBuf> {
     (d.join("portable").is_file() || d.join("portable.txt").is_file()).then(|| d.join("data"))
 }
 
+/// A portable launcher's web view keeps its own files (its cache, the folder a file picker was in
+/// last) in the data folder too, not in the PC's app data. Every window goes through this: one that
+/// didn't would still leave a folder on each PC.
+pub(crate) fn with_web_data(window: tauri::WebviewWindowBuilder<'_, tauri::Wry, AppHandle>) -> tauri::WebviewWindowBuilder<'_, tauri::Wry, AppHandle> {
+    match portable_dir() {
+        Some(data) => window.data_directory(data),
+        None => window,
+    }
+}
+
 /// The drive a path is on, like `E:` (empty when it has none).
 fn drive_of(p: &Path) -> String {
     let s = p.to_string_lossy();
@@ -14163,6 +14183,9 @@ pub fn run() {
             // Asked to close, and none was running: nothing to do.
             if std::env::args().any(|a| a == "--quit") {
                 std::process::exit(0);
+            }
+            if let Some(config) = main_config(app.handle()) {
+                build_main(app.handle(), &config)?;
             }
             let portable = portable_dir();
             let dir = match &portable {
@@ -15276,6 +15299,14 @@ mod tests {
         assert_eq!(mark, "F:\\Tools\\RecompLauncher");
     }
 
+    /// Tauri would make it with the web view's files in the PC's app data, a portable launcher's too.
+    #[test]
+    fn no_window_is_left_for_tauri_to_make() {
+        let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = conf["app"]["windows"].as_array().unwrap();
+        assert!(!windows.is_empty());
+        assert!(windows.iter().all(|w| w["create"] == json!(false)), "{windows:?}");
+    }
 
     /// Uninstalling a Nix AppImage's game: its links into a store outside the folder go as links,
     /// and nothing they point at is ever deleted.
