@@ -161,7 +161,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "Uma nova versão precisa ser compilada de novo antes de jogar. Ativado: ela é compilada em segundo plano logo depois que a atualização é baixada, se os arquivos ainda estiverem lá. Desativado: ela é compilada quando você clicar em Jogar.",
  "Couldn't find the launcher's Proton prefix.": "Não foi possível encontrar o prefixo Proton do launcher.",
  "In Today's Format": "No formato atual",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "Ele ainda não tem um programa para iniciar. Escolha com “Definir executável do jogo” no menu Gerenciar.",
  "Its setup step stopped answering: it printed nothing for an hour.": "A etapa de configuração parou de responder: não mostrou nada por uma hora.",
  "Its setup step's program finished, but the files it was building never appeared.": "O programa da etapa de configuração terminou, mas os arquivos que ele estava compilando nunca apareceram.",
  "Still building…": "Ainda compilando…",

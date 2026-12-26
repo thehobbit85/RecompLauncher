@@ -164,7 +164,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "Bản phát hành mới cần được dựng lại trước khi chơi. Bật: nó được dựng trong nền ngay sau khi bản cập nhật tải xong, khi tệp của nó vẫn còn. Tắt: nó được dựng khi bạn nhấn Chơi.",
  "Couldn't find the launcher's Proton prefix.": "Không tìm thấy prefix Proton của launcher.",
  "In Today's Format": "Theo định dạng hiện nay",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "Nó chưa có chương trình để khởi động. Hãy chọn bằng “Đặt tệp thực thi của trò chơi” trong menu Quản lý của nó.",
  "Its setup step stopped answering: it printed nothing for an hour.": "Bước thiết lập của nó không còn phản hồi: nó không in ra gì trong một giờ.",
  "Its setup step's program finished, but the files it was building never appeared.": "Chương trình của bước thiết lập đã kết thúc, nhưng các tệp nó đang dựng không bao giờ xuất hiện.",
  "Still building…": "Vẫn đang dựng…",

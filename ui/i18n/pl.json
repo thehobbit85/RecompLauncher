@@ -164,7 +164,6 @@
  "A new release has to be built again before it plays. On: it builds in the background right after the update downloads, when its files are still there. Off: it builds when you press Play.": "Nowe wydanie trzeba zbudować od nowa, zanim zagrasz. Włączone: buduje się w tle zaraz po pobraniu aktualizacji, jeśli jego pliki wciąż są na miejscu. Wyłączone: buduje się, gdy naciśniesz Graj.",
  "Couldn't find the launcher's Proton prefix.": "Nie znaleziono prefiksu Protona launchera.",
  "In Today's Format": "W obecnym formacie",
- "It doesn't have a program to start yet. Pick it with Set Game Executable in its Manage menu.": "Nie ma jeszcze programu do uruchomienia. Wybierz go opcją „Ustaw plik wykonywalny gry” w menu Zarządzaj.",
  "Its setup step stopped answering: it printed nothing for an hour.": "Jej krok konfiguracji przestał odpowiadać: przez godzinę nic nie wypisał.",
  "Its setup step's program finished, but the files it was building never appeared.": "Program jej kroku konfiguracji zakończył działanie, ale pliki, które budował, nigdy się nie pojawiły.",
  "Still building…": "Nadal trwa budowanie…",
