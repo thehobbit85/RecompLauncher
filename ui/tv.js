@@ -2745,6 +2745,11 @@
     const at = Math.max(0, items.findIndex((x) => x.label === label));
     focus($(`[data-sheet="${at}"]`, el), true);
   }
+  // The game after this one in the Library, or the one before it: where the focus goes when it's hidden.
+  function libBeside(id) {
+    const keys = $$('[data-key^="L:"]', stage()).map((e) => e.dataset.key), at = keys.indexOf('L:' + id);
+    return keys[at + 1] || keys[at - 1] || null;
+  }
   // X on any game: everything you can do with it, in a sheet from the side.
   function gameSheet(id) {
     const { title, items, head } = gameSheetParts(id);
@@ -2772,6 +2777,7 @@
       ...(pinned && TV.view === 'home' && homePinned() && $(`.tv-dk[data-dock="${CSS.escape(id)}"]`, stage()) ? [{ label: t('Move'), sub: t('Change where it sits on Home'), icon: 'move', run: () => startSort(id) }] : []),
       ...(TV.view === 'game' && onPage && verGroup(a) ? [{ label: tn(verGroup(a).list.length, '1 version', '{n} versions'), sub: t('Pick which one this page is for'), icon: 'layers', run: () => pickVersion(id) }] : []),
       ...(byId(id) && !byId(id).custom ? [window.isHidden(id) ? { label: t('Show in Catalog'), sub: t('It shows in the Catalog and on Home again'), icon: 'search', run: async () => { closeSheet(); await window.unhideGame(id); draw(true); } } : { label: t('Hide from Catalog'), sub: t('It won\'t show in the Catalog or on Home'), icon: 'stop', run: async () => { closeSheet(); await window.hideGame(id); draw(true); } }] : []),
+      ...(g && g._sub ? [{ label: libHidden().includes(id) ? t('Show in Library') : t('Hide from Library'), icon: 'stop', run: async () => { closeSheet(); TV.focusKey = libBeside(id); await toggleInLibrary(id); draw(true); } }] : []),
       ...(g ? [
         { gap: true, label: t('Saves'), sub: t('Back them up, or restore an older one'), icon: 'save', run: () => go('gsaves', id) },
         ...(hasSettings(id) || looksHere() ? [{ label: t('Game settings'), sub: t('Its own settings, and shaders'), icon: 'gear', run: () => go('gsettings', id) }] : []),

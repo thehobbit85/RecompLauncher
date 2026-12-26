@@ -21,7 +21,7 @@ function library(ids, { easy = [], missing = [], saved = [], own = {}, setup = {
   };
   const c = vm.createContext({
     S, N_: (s) => s, t: (s) => s, esc: String, tf: (s, v) => s.replace('{n}', v.n), tn: (n, one, many) => (n === 1 ? one : many).replace('{n}', n), fmtNum: String,
-    parentId: (id) => id, byId: game, libApp: (g) => game(g.id), libRecs: () => Object.values(S.library), libConsoles: () => [],
+    parentId: (id) => id, byId: game, libApp: (g) => game(g.id), libRecs: () => Object.values(S.library), libUpdates: () => [], libConsoles: () => [],
     savedItems: () => saved.map((id) => ({ g: { id, name: id }, a: game(id), saved: true })), favs: () => [],
     index: () => ({ titles: new Map(Object.values(titles).map((x) => [x, {}])) }), devOn: () => false, originName: String, SEARCH: '', BRANCH_S: '', STAR: '',
     libWide: () => false, libTile: () => 168,

@@ -453,8 +453,17 @@ function expandLib() {
 
 // A recomp with several games installed: its games stand in for it in the lists.
 const hasGames = (id) => !!((S.gameSets || {})[id] && gamesOf(id, null).length && S.library[id] && !S.library[id]._sub);
+// A recomp's games all come to the Library with it. The ones the player hid from there (Hide from
+// Library) stay installed, and their pages and Settings, Hidden Games show them again.
+const libHidden = () => ((S.settings || {}).ui || {}).lib_hidden || [];
+async function toggleInLibrary(id) {
+  const hide = !libHidden().includes(id), rest = libHidden().filter((x) => x !== id);
+  await saveUi({ lib_hidden: hide ? [...rest, id] : rest }, true);
+  toast(hide ? t('Hidden from your Library. It stays installed, and its menu shows it there again.') : t('It shows in your Library again.'));
+  render(true);
+}
 // The Library's records as the lists show them: each game of a recomp, not the recomp itself.
-const libRecs = () => Object.values(S.library).filter((g) => !hasGames(g.id));
+const libRecs = () => Object.values(S.library).filter((g) => !hasGames(g.id) && !libHidden().includes(g.id));
 // The game of a recomp the player installed it from (its full id): the one whose setup opens after
 // the download, and the one Jump back in shows of it besides those played.
 const packPick = (rid) => (((S.settings || {}).ui || {}).pack_from || {})[rid] || '';

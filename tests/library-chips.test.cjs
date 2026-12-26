@@ -18,7 +18,7 @@ function library(updates = {}) {
   const S = { view: 'library', lq: '', lib: { filter: 'all', sort: 'played', origin: '' },
     library: { game }, updates, settings: { ui: {} } };
   const c = vm.createContext({ S,
-    libFilterOk() {}, savedItems: () => [], libRecs: () => [game], libApp: (g) => g,
+    libFilterOk() {}, libUpdates: () => Object.keys(updates), savedItems: () => [], libRecs: () => [game], libApp: (g) => g,
     gameCount: (list) => list.length, needsCopySetup: () => false, readyGames: () => [], favs: () => [],
     byId: () => null, libConsoles: () => [], originName: (o) => o, devOn: () => false, libraryGrid: () => '',
     libWide: () => false, libTile: () => 168, fmtNum: String, SEARCH: '', BRANCH_S: '', STAR: '',
