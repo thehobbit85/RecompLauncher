@@ -96,7 +96,7 @@ async function adoptOpen(found) {
 // Shared by imports and Manage: select the exact project, not just a game's title. So it goes by the
 // recomps' own names, also with Show Game Names on.
 function projectPicker(current, installedId, save) {
-  const projects = all().filter((a) => a.repo && !a.soon).map((a) => ({ id: a.id, name: recompName(a), repo: a.repo })).sort((a, b) => a.name.localeCompare(b.name) || a.repo.localeCompare(b.repo));
+  const projects = all().filter((a) => a.repo && !a.soon).map((a) => ({ id: a.id, name: recompName(a), repo: a.repo, find: `${searchText(a)} ${a.repo}` })).sort((a, b) => a.name.localeCompare(b.name) || a.repo.localeCompare(b.repo));
   let selected = current || '';
   const m = modal(`<h2>${esc(t('Project association'))}</h2>
     <p>${esc(t('Choose the project this installation belongs to, or keep it untracked. Changing this does not download or replace any game files.'))}</p>
@@ -129,8 +129,8 @@ function projectPicker(current, installedId, save) {
       : t('Keep untracked: launch this installation without checking a project’s releases for updates.');
   };
   const draw = () => {
-    const q = $('#project-search', m).value.trim().toLowerCase();
-    const list = projects.filter((a) => a.id === selected || `${a.name} ${a.repo}`.toLowerCase().includes(q));
+    const q = $('#project-search', m).value;
+    const list = projects.filter((a) => a.id === selected || sMatch(a.find, q));
     $('#project-choice', m).innerHTML = `<option value="">${esc(t('Keep untracked'))}</option>` + list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.repo)}</option>`).join('');
     $('#project-choice', m).value = selected;
     update();

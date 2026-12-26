@@ -52,6 +52,7 @@ function start({ arts = {}, ui = {}, core = {} } = {}) {
     S: { os: 'windows', cat: list(), settings: { ui }, arts, library: {}, builds: {}, q: '', find: { sort: 'popular' } },
     isAI: () => false, forOS: yes, hiddenByProton: yes, showOk: yes, runsFits: yes, keepEnded: yes, runsPick: () => '', onConsole: yes, sfold: (s) => s,
     byDl: () => 0, byDlConsolesFirst: () => 0, recompCount: (l) => l.length, turnkeyFirst: same, N_: (s) => s,
+    devOf: () => null, originName: (o) => o, GENRES: {}, tagsOf: () => [], sMatch: yes,
     t: (s) => s, tf: (s) => s, esc: (s) => s, XMARK: '', window: {}, document: {}, addEventListener: nothing, MutationObserver: class { observe() {} }, toast: nothing, render: nothing, fail: (e) => { throw e; },
     invoke: async (cmd, args) => (core[cmd] ? core[cmd](args) : null),
     modal: (html, f) => { press = f; return part(); },

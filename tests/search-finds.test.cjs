@@ -1,6 +1,6 @@
 // What a search finds a recomp by is the same in the Library, the Catalog, Big Picture and on the
-// phone (#275, #444). The real lists of app.js, tv.js and phone.js, with the real names, consoles,
-// tags and matching.
+// phone (#275, #444), and where a folder's project is picked. The real lists of app.js, tv.js,
+// phone.js and adopt.js, with the real names, consoles, tags and matching.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,13 +13,14 @@ const line = (src, name) => (src.match(new RegExp(`^ *const ${name} = .*$`, 'm')
 const block = (src, name) => (src.match(new RegExp(`^( *)(?:const ${name} = \\(|function ${name}\\()[^]*?^\\1}`, 'm')) || [''])[0];
 const NAMES = app.slice(app.indexOf('// The pictures Customize changes'), app.indexOf('// The signed-in account\'s developer page'));
 
-const PEAK = { id: 'peak', name: 'Summit Port', game: 'Mountain Racer', title: 'peak', origin: 'n64', genre: 'racing', parentName: 'Alpine Box', author: 'peakdev', dev: 'peakdev', tags: ['Stereoscopic 3D'], systems: ['linux', 'android'] };
-const OTHER = { id: 'other', name: 'Moss Quest', game: 'Moss Quest', title: 'moss', origin: 'gc', genre: 'rpg', author: 'mossdev', systems: ['linux', 'android'] };
+const PEAK = { id: 'peak', name: 'Summit Port', game: 'Mountain Racer', title: 'peak', origin: 'n64', genre: 'racing', parentName: 'Alpine Box', author: 'peakdev', dev: 'peakdev', tags: ['Stereoscopic 3D'], systems: ['linux', 'android'], repo: 'peakdev/peak' };
+const OTHER = { id: 'other', name: 'Moss Quest', game: 'Moss Quest', title: 'moss', origin: 'gc', genre: 'rpg', author: 'mossdev', systems: ['linux', 'android'], repo: 'mossdev/quest' };
+const PACK = { id: 'pack', name: 'Twin Port', games: [{ id: 'one', name: 'Ridge Rally' }, { id: 'two', name: 'Pokémon Ridge' }], systems: ['linux', 'android'], repo: 'twindev/twin' };
 const GERMAN = { Racing: 'Rennspiele' };
 
 // added: games in the Library the catalog doesn't have.
 function load(ui = {}, added = {}) {
-  const apps = [{ ...PEAK }, { ...OTHER }];
+  const apps = [{ ...PEAK }, { ...OTHER }, { ...PACK }];
   const ids = new Map(apps.map((a) => [a.id, a]));
   const devs = new Map([['peakdev', { slug: 'peakdev', name: 'Peak Studio' }]]);
   const yes = () => true, none = () => '', same = (l) => l;
@@ -29,8 +30,8 @@ function load(ui = {}, added = {}) {
       cat: { origins: [{ id: 'n64', name: 'Nintendo 64' }, { id: 'gc', name: 'GameCube' }] },
     },
     TV: {}, OS_NAME: {}, DISC_S: '', N_: (s) => s, t: (s) => GERMAN[s] || s, tf: (s) => s, tn: (n, one, many) => (n === 1 ? one : many), esc: String,
-    index: () => ({ ids, devs, titles: new Map() }), verGroup: () => null, isPackPage: () => false, artId: (id) => id, favs: () => [], savedItems: () => [], needsCopySetup: () => false, libFilterOk: none,
-    visible: () => apps, pool: () => apps, forOS: yes, showOk: yes, runsFits: yes, runsNow: none, onHandheld: () => false, isMulti: () => false, easyTag: () => false, greatHandheld: () => false, isEnded: () => false,
+    index: () => ({ ids, devs, titles: new Map() }), verGroup: () => null,  artId: (id) => id, favs: () => [], savedItems: () => [], needsCopySetup: () => false, libFilterOk: none,
+    all: () => apps, visible: () => apps, pool: () => apps, forOS: yes, showOk: yes, runsFits: yes, runsNow: none, onHandheld: () => false, isMulti: () => false, easyTag: () => false, greatHandheld: () => false, isEnded: () => false,
     byGame: () => false, hiddenByProton: yes, runsPick: none, keepEnded: yes, asRecomp: (a) => a,
     byDl: () => 0, byDlConsolesFirst: () => 0, byNew: () => 0, byUpdated: () => 0, recompCount: (l) => l.length, sideBySide: same, oneEach: same, turnkeyFirst: same, sortList: same, wantCounts: none,
     svg: none, catIcon: none, backdrop: none, bar: none, hints: none, pageHead: none, region: String, grid: (l) => l.map((a) => `<i data-id="${a.id}">`).join(''),
@@ -38,11 +39,19 @@ function load(ui = {}, added = {}) {
   });
   c.window = c;
   const consts = ['GENRES', 'fold', 'sfold', 'originName', 'tagsOf'].map((n) => line(app, n));
-  vm.runInContext([...consts, block(app, 'sMatch'), 'window.sMatch = sMatch;', NAMES].join('\n'), c);
+  vm.runInContext([...consts, block(app, 'sMatch'), 'window.sMatch = sMatch;', NAMES, app.match(/^function isPackPage\(.*$/m)[0]].join('\n'), c);
   vm.runInContext(read('games.js'), c);
-  vm.runInContext([block(app, 'libList'), block(app, 'discoverList'), block(tv, 'pageDiscover'), block(phone, 'searchResults'), block(phone, 'bpPool')].join('\n'), c);
+  vm.runInContext([block(app, 'libList'), block(app, 'discoverList'), block(tv, 'pageDiscover'), block(phone, 'searchResults'), block(phone, 'bpPool'), block(read('adopt.js'), 'projectPicker')].join('\n'), c);
   // As every list gets them: under the names and pictures the player's settings show.
   apps.forEach(vm.runInContext('(a) => byId(a.id)', c));
+  // The picker's window: its search field, the list under it and the rest, each by its selector.
+  const picker = (q) => {
+    const parts = {};
+    c.$ = (sel) => parts[sel] ||= { value: '', classList: { add: none }, addEventListener: none, focus: none };
+    c.modal = () => { c.$('#project-search').value = q; return {}; };
+    c.projectPicker('', '', none);
+    return [...parts['#project-choice'].innerHTML.matchAll(/value="([^"]+)"/g)].map((m) => m[1]);
+  };
   const drawn = (html) => [...html.matchAll(/data-id="([^"]+)"/g)].map((m) => m[1]);
   return {
     'the Library': (q) => { c.S.lq = q; return [...c.libList().map((x) => x.a.id)]; },
@@ -50,6 +59,7 @@ function load(ui = {}, added = {}) {
     'Big Picture\'s Catalog': (q) => { c.TV.dq = q; return drawn(c.pageDiscover()); },
     'the phone\'s search': (q) => drawn(c.searchResults(q)),
     'the phone\'s Big Picture': (q) => { c.bp.q = q; return [...c.bpPool().map((a) => a.id)]; },
+    'the project picker': picker,
   };
 }
 
@@ -76,3 +86,16 @@ for (const [what, [q, ui]] of Object.entries(WORDS)) {
     });
   }
 }
+
+// The phone and the project picker list a recomp with several games as one; the other lists show its
+// games themselves.
+for (const place of ['the phone\'s search', 'the phone\'s Big Picture', 'the project picker']) {
+  test(`${place} finds a recomp by the name of a game in it, accents or not`, () => {
+    assert.deepEqual(load()[place]('ridge rally'), ['pack']);
+    assert.deepEqual(load()[place]('pokemon'), ['pack']);
+  });
+}
+
+test('the project picker finds a recomp by its repo', () => {
+  assert.deepEqual(load()['the project picker']('peakdev/peak'), ['peak']);
+});
