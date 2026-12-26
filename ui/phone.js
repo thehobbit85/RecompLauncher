@@ -1880,10 +1880,11 @@
     const on = relPickOn(id, r && r.list);
     // While a newer list is read, the one it had stays.
     const list = !r.loading || r.list.length ? shownRels(r.list, 15, lib && lib.tag, on) : null;
+    const checking = stillChecking(id, a.repo);
     const row = (x, n) => {
       const latest = a.tag ? sameTag(x.tag_name, a.tag) : n === 0;
       const have = !!lib && !!lib.tag && sameTag(x.tag_name, lib.tag);
-      const tags = [latest ? `<span class="ph-tag acc">${esc(t('Latest Version'))}</span>` : '', have ? `<span class="ph-tag">${esc(t('Installed'))}</span>` : '', x.prerelease ? `<span class="ph-tag">${esc(t('Pre-release'))}</span>` : ''].join('');
+      const tags = [latest ? `<span class="ph-tag acc">${esc(t('Latest Version'))}</span>` : '', have ? `<span class="ph-tag">${esc(t('Installed'))}</span>` : checking.includes(x.tag_name) ? `<span class="ph-tag">${esc(t('Still being checked'))}</span>` : '', x.prerelease ? `<span class="ph-tag">${esc(t('Pre-release'))}</span>` : ''].join('');
       const can = !have && !a.local && (droid ? apkIn(x, a) : true);
       const file = a.local || (lib && lib.local) ? '' : have ? scanPill(Object.assign(haveFile(lib), { plain: true })) : can ? scanPill(nextFile(id, x.tag_name, { plain: true })) : '';
       const pick = can ? `<button type="button" class="ph-btn sec wide ph-press" data-act="rel-pick" data-id="${esc(id)}" data-tag="${esc(x.tag_name)}">${ic('downloads', 's')}${esc(latest ? t('Install This Version') : lib ? t('Go Back to This Version') : t('Install This Version'))}</button>` : '';
@@ -1907,6 +1908,18 @@
   // The Updates sheet drawn again once a read of its releases is in, while it's still showing.
   function redrawRelsWhenRead(id, wait) {
     wait.then(() => { if (relsShowing(id)) relsSheet(id); });
+  }
+  // The releases the store hasn't let out yet, as the core says it for each version. Asked again
+  // whenever the releases themselves are (relsKey), and said in the open sheet once it's in.
+  function stillChecking(id, repo) {
+    const key = id + relsKey(repo);
+    if (P.checking && P.checking.key === key) return P.checking.tags;
+    const asked = P.checking = { key, tags: [] };
+    invoke('versions', { id }).then((list) => {
+      asked.tags = list.filter((v) => v.checking).map((v) => v.tag);
+      if (asked.tags.length && relsShowing(id)) relsSheet(id);
+    }).catch(() => {});
+    return asked.tags;
   }
   // A newer list of its releases came in the background while the sheet is open: read and shown.
   // After app.js' own listener, which marks the copy it had as out of date (relsKey).
