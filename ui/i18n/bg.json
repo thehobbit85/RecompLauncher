@@ -3474,6 +3474,8 @@
  "Windows ran out of memory to start {wrapper}, which is set in this game's launch options. Close other games and apps, then press Play again.": "Паметта на Windows не достигна за стартиране на {wrapper} от опциите на играта. Затвори други игри и приложения и натисни „Играй“ отново.",
  "Windows recomps": "Рекомпилации за Windows",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Рекомпилациите за Windows вече се стартират чрез {name}. GE-Proton поддържа повече от тях и е безплатен.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "През кой Proton се стартират рекомпилациите за Windows. „Автоматично“ взема най-новия GE-Proton, а ако няма такъв, най-новия намерен. Връщането към по-стар може да отмени това, което си добавил с Инструменти за Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} вече не е на този компютър. Докато се върне, се използва „Автоматично“.",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Рекомпилациите за Windows се стартират чрез {name}. Проверявай от време на време за по-нова версия.",
  "Windows version, through Proton": "Версия за Windows чрез Proton",
  "Wine Tools": "Инструменти за Wine",

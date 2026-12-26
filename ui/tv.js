@@ -1971,6 +1971,7 @@
           ${sw('mods_auto_all', t('Update Every Game\'s Mods Automatically'), t('New mod versions install on their own while the game is closed. A game\'s Mods tab can keep its mods waiting.'))}
           ${sw('backup_before_update', t('Back up saves before updates'), t('The newest five copies of each game\'s saves'))}
           ${sw('auto_install', t('Auto-Install'), t('Open a game\'s Easy Setup as soon as it finishes downloading'), S.settings.auto_install !== false)}
+          ${S.protonNow ? protonItem() : ''}
           ${sw('hide_ai', t('Hide AI-assisted recomps'), t('They won\'t show in the Catalog'))}
           ${droid ? '' : sw('discord', t('Discord status'), t('Show the game you\'re playing on your Discord profile'), S.settings.discord !== false)}
           ${(() => { const on = window.reviewAskOn ? window.reviewAskOn() : true; return `<button type="button" class="tv-item" data-f data-key="s:reviewask" data-tvact="reviewask"><span class="k">${esc(t('Ask After Playing'))}<small>${esc(t('After you play a game for a while, the launcher asks how it ran. Never again for a game you\'ve reviewed.'))}</small></span><span class="switch" aria-checked="${on}"></span></button>`; })()}
@@ -2193,6 +2194,20 @@
   }
   // The monitors, asked again (one may have been plugged in since), the main display first. Picking
   // one while Big Picture is on moves it there at once.
+  // Which Proton plays Windows recomps, as Settings > General has it on the desktop (protonPick).
+  function protonItem() {
+    const p = protonPick();
+    if (!p) return '';
+    const now = p.list.find(([name]) => name === p.picked)[1];
+    return `<button type="button" class="tv-item" data-f data-key="s:proton" data-tvact="proton" data-val="${esc(now)}"><span class="k">${esc(t('Proton'))}<small>${esc(p.note)}</small></span><span class="tv-pill on">${esc(t('Change'))}</span></button>`;
+  }
+  function tvProtonSheet() {
+    const p = protonPick();
+    sheet(t('Proton'), p.list.map(([name, label]) => {
+      const on = name === p.picked;
+      return { label: (on ? '✓ ' : '') + label, raw: true, focus: on, run: () => setProton(name) };
+    }));
+  }
   async function tvMonitorSheet() {
     try { S.monitors = (await invoke('list_monitors')) || []; } catch (e) { S.monitors = S.monitors || []; }
     const picked = window.monitorPicked(S.monitors, S.settings.tv_monitor);
@@ -4304,6 +4319,7 @@
     TV.back.push({ view: TV.view, arg: TV.arg, key: (opts.fly && opts.fly.key) || (focused() || {}).dataset?.key, y: TV.scrollY, fly: opts.fly || null });
     if (GAMEVIEWS.includes(view)) TV.from = GAMEVIEWS.includes(TV.view) ? TV.from : TV.view;
     TV.view = view; TV.arg = arg;
+    if (view === 'settings') loadProton();
     // Its saves are read again each time its page is opened: a session made a copy since, or the
     // website didn't answer the last time.
     if (view === 'gsaves') delete TV.saves[arg];
@@ -4422,6 +4438,7 @@
       // Android: over to the Big Picture made for phones (phone.js), kept as the player's pick.
       case 'bpstyle': await saveUi({ bp_style: 'phone' }, true); await leave(); return window.phoneBp && window.phoneBp.enter(padHere());
       case 'monitor': sfx('open'); return tvMonitorSheet();
+      case 'proton': return tvProtonSheet();
       case 'bgpic': sfx('open'); await pickBackdrop(); TV.panelKey = null; return draw(true);
       case 'devname': return tvDevName();
       case 'homerows': return tvRowsSheet();

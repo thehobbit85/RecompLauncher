@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "Memeriksa apa yang ada di PC ini…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Recomp Windows dimainkan lewat {name}. Sesekali cek apakah ada yang lebih baru.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Recomp Windows sekarang dimainkan lewat {name}. GE-Proton bisa menjalankan lebih banyak recomp, dan gratis.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Yang dipakai untuk memainkan recomp Windows. Otomatis memakai GE-Proton terbaru, atau yang terbaru ditemukan kalau tidak ada. Kembali ke yang lebih lama bisa membatalkan apa yang kamu tambahkan lewat Alat Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} sudah tidak ada di PC ini. Sampai kembali, Otomatis yang dipakai.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "Belum ada apa pun di PC ini yang bisa menjalankan recomp Windows. GE-Proton gratis dan cuma butuh semenit.",
  "Downloading {pct}%": "Mengunduh {pct}%",
  "Unpacking…": "Mengekstrak…",

@@ -7009,10 +7009,42 @@ async function installVcredist() {
   } catch (e) { fail(e); }
   vcBusy = false;
 }
+// What Windows recomps start through (Linux), read again each time Settings opens: Steam or another
+// program can have put a Proton here since.
+async function loadProton() {
+  if (S.os !== 'linux') return;
+  const now = await invoke('proton_now').catch(() => null);
+  if (!now) return;
+  S.protonNow = now;
+  // Settings > Your PC names it too.
+  if (S.pc) S.pc.proton = now.runner || '';
+  if (S.view === 'settings') setSection(S.setTab);
+  if (window.tvRefresh) window.tvRefresh();
+}
+// The Protons to pick from, as [name, label], with the one picked and a line about it. Null with
+// nothing to pick. A picked one that's gone stays in the list: its drive can come back.
+function protonPick() {
+  const found = (S.protonNow || {}).protons || [], picked = S.settings.proton_pick || '';
+  const gone = !!picked && !found.includes(picked);
+  if (!picked && found.length < 2) return null;
+  const names = gone ? [picked, ...found] : found;
+  const note = gone ? tf('{name} isn\'t on this PC any more. Until it\'s back, Automatic is used.', { name: picked })
+    : t('Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.');
+  return { picked, note, list: [['', t('Automatic')], ...names.map((n) => [n, n])] };
+}
+async function setProton(name) {
+  await saveSettings({ proton_pick: name }, true);
+  return loadProton();
+}
+function protonRow(row) {
+  const p = protonPick();
+  if (!p) return '';
+  const options = p.list.map(([name, label]) => `<option value="${esc(name)}"${name === p.picked ? ' selected' : ''}>${esc(label)}</option>`).join('');
+  return row(t('Proton'), p.note, `<select class="sel" data-act="proton-pick" aria-label="${esc(t('Proton'))}">${options}</select>`);
+}
 // GE-Proton on Linux: what Windows recomps start through now, and the newest GE-Proton in one press.
 function geRow(row) {
   if (S.os !== 'linux') return '';
-  if (!S.protonNow && !S.protonAsked) { S.protonAsked = true; invoke('proton_now').then((r) => { S.protonNow = r; if (S.view === 'settings') setSection(S.setTab); }).catch(() => {}); }
   const now = S.protonNow || {}, busy = S.geBusy;
   const say = !S.protonNow ? t('Checking what this PC has…')
     : now.ge ? tf('Windows recomps play through {name}. Check for a newer one now and then.', { name: now.runner })
@@ -7020,6 +7052,7 @@ function geRow(row) {
     : t('Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.');
   const label = busy ? (busy.phase === 'download' && busy.total ? tf('Downloading {pct}%', { pct: Math.floor(busy.done / busy.total * 100) }) : t('Unpacking…')) : now.ge ? t('Check for a Newer One') : t('Install GE-Proton');
   return row(t('GE-Proton'), say, `<button type="button" class="btn sm" data-act="ge-proton"${busy ? ' disabled' : ''}>${esc(label)}</button>`)
+    + protonRow(row)
     // umu-run's Steam runtime half downloaded (a checksum failure, parts missing): Windows recomps
     // won't start through it until it's downloaded again.
     + (now.umu_broken ? row(t('Steam Runtime for umu-run'), t('It didn\'t finish downloading, so Windows recomps can\'t start through umu-run. Repair it and it downloads again when a game next starts.'), `<button type="button" class="btn sm main" data-act="umu-repair">${esc(t('Repair Runtime'))}</button>`) : '');
@@ -7032,7 +7065,8 @@ async function geInstall() {
   try {
     const tag = await invoke('ge_proton_install');
     S.protonNow = await invoke('proton_now').catch(() => S.protonNow);
-    toast(tag === was ? tf('{name} is the newest. You\'re all set.', { name: tag }) : tf('{name} is installed. Windows recomps play through it now.', { name: tag }));
+    const other = S.protonNow && S.protonNow.runner !== tag;
+    toast(other ? tf('{name} is installed.', { name: tag }) : tag === was ? tf('{name} is the newest. You\'re all set.', { name: tag }) : tf('{name} is installed. Windows recomps play through it now.', { name: tag }));
   } catch (e) { fail(e); }
   S.geBusy = null;
   if (S.view === 'settings') setSection(S.setTab);
@@ -7829,7 +7863,7 @@ function toggleSide() {
 }
 
 function go(view, arg, fromEl) {
-  if (view === 'settings') { loadLibs(); loadPads(); if (S.view !== 'settings') S.myRepNew = S.myRepAll = S.myRepQ = S.myRepV = null; }
+  if (view === 'settings') { loadLibs(); loadPads(); loadProton(); if (S.view !== 'settings') S.myRepNew = S.myRepAll = S.myRepQ = S.myRepV = null; }
   if (view === 'shots') loadAllShots();
   if (view === 'home') homeMaybe();
   if (view === 'game') retryReviews(arg);
@@ -10546,6 +10580,7 @@ function resetModal(what) {
     try {
       S.settings = await invoke('reset_settings', { what });
       if (setup) return location.reload();
+      loadProton();
       await renewSupport();
       toast(t('Settings are back to how they started.'));
       render(true);
@@ -12478,6 +12513,7 @@ document.addEventListener('change', (e) => {
   if (s.dataset.act === 'gsel') return setGameSetting(s.dataset.id, s.dataset.k, s.value);
   if (s.dataset.act === 'lang') return setLanguage(s.value);
   if (s.dataset.act === 'clock') return saveUi({ clock: s.value });
+  if (s.dataset.act === 'proton-pick') return setProton(s.value);
   if (s.dataset.act === 'sort-sel') { S.find.sort = s.value; S.find.picked = true; return updateDiscover(); }
   if (s.dataset.act === 'origin') { S.find.origin = s.value; return updateDiscover(); }
   if (s.dataset.act === 'genre-sel') { S.find.genre = s.value; return updateDiscover(); }

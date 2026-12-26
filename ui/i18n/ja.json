@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "この PC にあるものを確認しています…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Windows 向けリコンパイル版は {name} で動きます。ときどき新しいバージョンがないか確認してください。",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Windows 向けリコンパイル版は今、{name} で動いています。GE-Proton ならもっと多くのリコンパイル版が動き、無料です。",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Windows 向けリコンパイル版を動かすものを選びます。「自動」は最新の GE-Proton を、なければ見つかった中で最新のものを使います。古いものに戻すと、Wine ツールで追加したものが元に戻ることがあります。",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} はもうこの PC にありません。戻るまでは「自動」が使われます。",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "この PC には、Windows 向けリコンパイル版を動かせるものがまだありません。GE-Proton は無料で、1 分ほどで済みます。",
  "Downloading {pct}%": "ダウンロード中 {pct}%",
  "Unpacking…": "展開しています…",

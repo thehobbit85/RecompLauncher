@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "Đang kiểm tra PC này có gì…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "Recomp cho Windows chạy qua {name}. Thỉnh thoảng hãy kiểm tra xem có bản mới hơn không.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "Hiện recomp cho Windows đang chạy qua {name}. GE-Proton chạy được nhiều bản hơn, và miễn phí.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "Bản dùng để chạy recomp cho Windows. Tự động lấy GE-Proton mới nhất, nếu không có thì lấy bản mới nhất tìm thấy. Quay lại bản cũ hơn có thể làm mất những gì bạn đã thêm bằng Công cụ Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "{name} không còn trên PC này. Cho đến khi có lại, Tự động sẽ được dùng.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "PC này chưa có gì chạy được recomp cho Windows. GE-Proton miễn phí và chỉ mất một phút.",
  "Downloading {pct}%": "Đang tải {pct}%",
  "Unpacking…": "Đang giải nén…",

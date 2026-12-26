@@ -1891,6 +1891,8 @@
  "Checking what this PC has…": "جارٍ التحقق مما يوجد على هذا الكمبيوتر…",
  "Windows recomps play through {name}. Check for a newer one now and then.": "تعمل إعادات تجميع Windows عبر {name}. ابحث عن إصدار أحدث من حين لآخر.",
  "Windows recomps play through {name} now. GE-Proton runs more of them, and it's free.": "تعمل إعادات تجميع Windows الآن عبر {name}. يشغّل GE-Proton عددًا أكبر منها، وهو مجاني.",
+ "Which one Windows recomps play through. Automatic takes the newest GE-Proton, or else the newest one found. Going back to an older one can undo what you added with Wine Tools.": "ما تعمل عبره إعادات تجميع Windows. يستخدم الخيار التلقائي أحدث GE-Proton، وإن لم يوجد فأحدث ما عُثر عليه. قد تؤدي العودة إلى إصدار أقدم إلى إلغاء ما أضفته عبر أدوات Wine.",
+ "{name} isn't on this PC any more. Until it's back, Automatic is used.": "لم يعد {name} على هذا الحاسوب. يُستخدم الخيار التلقائي حتى يعود.",
  "Nothing on this PC can run Windows recomps yet. GE-Proton is free and takes a minute.": "لا يوجد على هذا الكمبيوتر بعد ما يشغّل إعادات تجميع Windows. GE-Proton مجاني ويستغرق دقيقة.",
  "Downloading {pct}%": "جارٍ التنزيل {pct}%",
  "Unpacking…": "جارٍ فك الضغط…",

@@ -3910,12 +3910,14 @@ async fn ge_proton_install(app: AppHandle, st: State<'_, App>) -> Res<String> {
     Ok(tag)
 }
 
-/// What Windows recomps start through on this PC now: its name, and whether it's a GE-Proton.
+/// What Windows recomps start through on this PC now, the Protons Settings can pick from, and
+/// whether a GE-Proton is one of them.
 #[tauri::command(async)]
 fn proton_now() -> Value {
     let name = proton::runner().map(|r| r.name());
-    let ge = name.as_deref().map(|n| proton::rank(n).0 == 2).unwrap_or(false);
-    json!({ "runner": name, "ge": ge, "umu_broken": proton::umu_broken_runtime().is_some() })
+    let protons = proton::names();
+    let ge = protons.iter().any(|n| proton::rank(n).0 == 2);
+    json!({ "runner": name, "ge": ge, "protons": protons, "umu_broken": proton::umu_broken_runtime().is_some() })
 }
 
 /// NVIDIA DLSS (nvidia.dlss): fetches the shared file now (Easy Setup's row, Try Again), with its
@@ -12666,6 +12668,7 @@ fn save_settings(app: AppHandle, st: State<'_, App>, settings: Settings) -> Res<
     (l.settings.proxy, l.settings.proxy_url, l.settings.proxy_user, l.settings.proxy_pass) = proxy;
     pads::STICK.store(l.settings.pad_stick, Ordering::Relaxed);
     ech::set_mode(&l.settings.hide_name);
+    proton::use_picked(&l.settings.proton_pick);
     saves::use_chosen_device(&l.settings.ui);
     let discord_now = l.settings.discord;
     let plugins_auto_now = l.settings.plugins_auto;
@@ -12944,6 +12947,7 @@ fn reset_settings(st: State<'_, App>, what: String) -> Res<Settings> {
         _ => return Err(Error::Msg("Nothing to reset.".into())),
     }
     ech::set_mode(&l.settings.hide_name);
+    proton::use_picked(&l.settings.proton_pick);
     st.save_held(&l)?;
     Ok(l.settings.clone())
 }
@@ -14259,6 +14263,7 @@ pub fn run() {
                 }
                 // Hide the Site's Name (Settings → Networking): Automatic, Always or Never.
                 ech::set_mode(&l.settings.hide_name);
+                proton::use_picked(&l.settings.proton_pick);
             }
             let http = net::client_builder().build()?;
             #[allow(unused_mut)]
