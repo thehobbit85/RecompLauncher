@@ -18,9 +18,11 @@ async function lang() {
   try { const st = await invoke('get_state'); const ui = (st.settings || {}).ui || {}; setClock(ui.clock); const l = ui.lang; const want = l && l !== 'auto' ? l : systemLang(); if (want !== curLang() || !lang.done) { await loadLang(want); tDom(); lang.done = true; } } catch (e) { /* stays in English */ }
 }
 lang();
+// The game this menu names. The core needs it with every pick: another game can be running too.
+let named = '';
 function act(a) {
   stage.classList.remove('in');
-  invoke('overlay_action', { action: a });
+  invoke('overlay_action', { action: a, id: named });
 }
 function press(n) {
   if (n === 'up') at = (at + items.length - 1) % items.length;
@@ -32,6 +34,7 @@ function press(n) {
 
 async function open(p) {
   await lang();
+  named = p.id;
   document.getElementById('name').textContent = p.name;
   document.getElementById('sub').textContent = tf('Playing for {time} · {total} total', { time: mins(p.session), total: mins(p.played + p.session) });
   document.getElementById('shots').textContent = p.shots ? String(p.shots) : '';
