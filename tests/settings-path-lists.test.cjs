@@ -26,7 +26,7 @@ function libraryPage(settings, libs = []) {
     homePinned: () => false, ownedGames: () => [], bgMode: () => '', ownBg: () => '', langName: () => 'English',
     svg: () => '', hints: () => '', HEART: '', setClock: () => {},
     autoInstall: () => false, autoUpdateAll: () => false,
-    tn: (n, one, many) => (n === 1 ? one : many.replace('{n}', n)), fmtB: String, folderCounts: () => '', sharedLibraryNote: () => '', fbIcon: () => '', INFO_I: '', dlssGroup: () => '', steamSyncGroup: () => '',
+    tn: (n, one, many) => (n === 1 ? one : many.replace('{n}', n)), fmtB: String, folderCounts: () => '', sharedLibraryNote: () => '', fbIcon: () => '', INFO_I: '', dlssGroup: () => '', folderLayoutGroup: () => '', steamSyncGroup: () => '',
   });
   c.window = c;
   c.clockRow = () => ''; c.hideNameItem = () => ''; c.monitorPicked = () => ''; c.monitorName = () => ''; c.launchboxRow = () => '';

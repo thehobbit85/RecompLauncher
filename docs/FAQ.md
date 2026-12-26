@@ -40,6 +40,8 @@ No. Everything works without one. A free account adds cloud saves, so the same s
 
 The Windows default is a short folder near the top of the drive because some games break in long or OneDrive-synced paths.
 
+Each recomp gets a folder of its own right inside the library. With **Sort New Games into Folders** on (Settings → Games and folders → **Folder Layout**), a new one goes into folders named after its console, series or title first, in the order you pick: `C:\Recomp Library\<console>\<game>\<recomp>`. The question where a game should go shows its folder before it installs. Games you already have stay where they are, and one the catalog has no console, series or title for goes right into the library.
+
 ## Will it touch my saves?
 
 It backs up a game's saves before every update. You can also back up, restore and turn on cloud saves per game from the game's **Saves** tab.

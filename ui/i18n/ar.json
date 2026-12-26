@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "بعد كل جلسة يحتفظ المشغل بنسخة من ملفات الحفظ لكل لعبة، ويُبقي أحدث النسخ (حتى {count}). ستجدها في علامة التبويب «ملفات الحفظ» لكل لعبة.",
  "The newest {count} of each game": "أحدث النسخ لكل لعبة (حتى {count})",
  "Save Copies to Keep": "عدد نسخ الحفظ المحتفظ بها",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "عدد أحدث نسخ الحفظ التي تبقى لكل لعبة على هذا الكمبيوتر. إذا خفّضته، تُحذف أقدم النسخ عند إنشاء النسخة التالية."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "عدد أحدث نسخ الحفظ التي تبقى لكل لعبة على هذا الكمبيوتر. إذا خفّضته، تُحذف أقدم النسخ عند إنشاء النسخة التالية.",
+ "Folder Layout": "ترتيب المجلدات",
+ "Sort New Games into Folders": "فرز الألعاب الجديدة في مجلدات",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "تُوضع الألعاب الجديدة في مكتبتك داخل مجلدات تحمل اسم جهازها أو سلسلتها أو عنوانها. أما الألعاب الموجودة لديك فتبقى في مكانها.",
+ "Start From": "البدء من",
+ "A ready-made layout, to use as it is or change below.": "ترتيب جاهز، استخدمه كما هو أو غيّره في الأسفل.",
+ "Folders": "المجلدات",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "بهذا الترتيب، من الخارج إلى الداخل. اضغط على أحدها لإضافته أو إزالته. لكل لعبة معاد تجميعها مجلدها الخاص داخل المجلد الأخير."
 }

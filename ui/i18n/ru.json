@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "После каждого сеанса лаунчер хранит копии сохранений каждой игры — {count} последних. Они на вкладке «Сохранения» каждой игры.",
  "The newest {count} of each game": "{count} последних для каждой игры",
  "Save Copies to Keep": "Сколько копий сохранений хранить",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Сколько последних копий сохранений каждой игры остаётся на этом компьютере. Если уменьшить число, самые старые удалятся при создании следующей копии."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Сколько последних копий сохранений каждой игры остаётся на этом компьютере. Если уменьшить число, самые старые удалятся при создании следующей копии.",
+ "Folder Layout": "Структура Папок",
+ "Sort New Games into Folders": "Раскладывать Новые Игры по Папкам",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Новые игры попадают в папки библиотеки, названные по консоли, серии или названию игры. Игры, которые у вас уже есть, остаются на месте.",
+ "Start From": "Начать с",
+ "A ready-made layout, to use as it is or change below.": "Готовая структура: используйте её как есть или измените ниже.",
+ "Folders": "Папки",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "В этом порядке, от внешней к внутренней. Нажмите на папку, чтобы добавить или убрать её. У каждой рекомпиляции своя папка внутри последней."
 }

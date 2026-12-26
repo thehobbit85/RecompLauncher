@@ -1753,5 +1753,12 @@
  "Edit Collection": "Modifier la collection",
  "Deleting it leaves its games in your Library.": "Si vous la supprimez, ses jeux restent dans votre bibliothèque.",
  "Collection: {name}": "Collection : {name}",
- "Right-click to rename or delete it": "Clic droit pour la renommer ou la supprimer"
+ "Right-click to rename or delete it": "Clic droit pour la renommer ou la supprimer",
+ "Folder Layout": "Organisation des dossiers",
+ "Sort New Games into Folders": "Ranger les Nouveaux Jeux dans des Dossiers",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Dans votre bibliothèque, les nouveaux jeux vont dans des dossiers au nom de leur console, de leur série ou de leur titre. Les jeux que vous avez restent où ils sont.",
+ "Start From": "Partir de",
+ "A ready-made layout, to use as it is or change below.": "Une organisation toute prête, à utiliser telle quelle ou à modifier ci-dessous.",
+ "Folders": "Dossiers",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Dans cet ordre, de l'extérieur vers l'intérieur. Appuyez sur l'un d'eux pour l'ajouter ou le retirer. Chaque recomp a son propre dossier dans le dernier."
 }

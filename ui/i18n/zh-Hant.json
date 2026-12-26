@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "每次遊玩結束後，啟動器會為每款遊戲保留一份存檔副本，最多保留最新的 {count} 份。可在每款遊戲的「存檔」分頁中找到。",
  "The newest {count} of each game": "每款遊戲最新的 {count} 份",
  "Save Copies to Keep": "保留的存檔副本數",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "每款遊戲在這台電腦上保留多少份最新的存檔副本。如果調低，下次建立副本時會刪除最舊的副本。"
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "每款遊戲在這台電腦上保留多少份最新的存檔副本。如果調低，下次建立副本時會刪除最舊的副本。",
+ "Folder Layout": "資料夾結構",
+ "Sort New Games into Folders": "將新遊戲分類到資料夾",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "新遊戲會放進收藏庫中以主機、系列或遊戲名稱命名的資料夾。您已有的遊戲會留在原處。",
+ "Start From": "起始方案",
+ "A ready-made layout, to use as it is or change below.": "現成的結構，可直接使用，也可在下方修改。",
+ "Folders": "資料夾",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "依此順序由外到內排列。按一下即可新增或移除。每個重新編譯版在最內層都有自己的資料夾。"
 }

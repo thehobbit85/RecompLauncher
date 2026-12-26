@@ -23,7 +23,7 @@ function appSettings(tab, os, settings, pictures = PICTURES) {
     SET_SECTIONS: [['library', 'Games and folders'], ['playing', 'While Playing']], SET_ICONS: {}, DL_LIMITS: [0],
     okMark: () => '', portableRow: () => '', geRow: () => '', networkGroup: () => '', selfUpdatesGroup: () => '',
     tn: (n, one, many) => (n === 1 ? one : many.replace('{n}', n)), fmtB: String, folderCounts: () => '',
-    sharedLibraryNote: () => '', fbIcon: () => '', INFO_I: '', dlssGroup: () => '', steamSyncGroup: () => '',
+    sharedLibraryNote: () => '', fbIcon: () => '', INFO_I: '', dlssGroup: () => '', folderLayoutGroup: () => '', steamSyncGroup: () => '',
     ownedGames: () => [], devAllowed: () => false,
   });
   c.window = c;

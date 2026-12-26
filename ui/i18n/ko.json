@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "세션이 끝날 때마다 런처가 게임별 저장 데이터 사본을 최근 {count}개까지 보관합니다. 각 게임의 저장 데이터 탭에서 볼 수 있습니다.",
  "The newest {count} of each game": "게임별 최신 {count}개",
  "Save Copies to Keep": "보관할 저장 데이터 사본 수",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "게임마다 최근 저장 데이터 사본을 이 PC에 몇 개까지 둘지 정합니다. 줄이면 다음 사본을 만들 때 가장 오래된 것부터 삭제됩니다."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "게임마다 최근 저장 데이터 사본을 이 PC에 몇 개까지 둘지 정합니다. 줄이면 다음 사본을 만들 때 가장 오래된 것부터 삭제됩니다.",
+ "Folder Layout": "폴더 구성",
+ "Sort New Games into Folders": "새 게임을 폴더로 정리",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "새 게임은 라이브러리에서 콘솔, 시리즈 또는 제목 이름의 폴더에 들어갑니다. 이미 있는 게임은 지금 위치에 그대로 있습니다.",
+ "Start From": "시작 구성",
+ "A ready-made layout, to use as it is or change below.": "미리 준비된 구성입니다. 그대로 쓰거나 아래에서 바꿀 수 있습니다.",
+ "Folders": "폴더",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "이 순서대로 바깥쪽에서 안쪽으로 들어갑니다. 누르면 추가하거나 뺄 수 있습니다. 각 리컴프는 마지막 폴더 안에 자체 폴더를 갖습니다."
 }

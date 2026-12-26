@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Tras cada sesión, el lanzador guarda una copia de las partidas de cada juego, las {count} más recientes. Están en la pestaña Partidas de cada juego.",
  "The newest {count} of each game": "Las {count} más recientes de cada juego",
  "Save Copies to Keep": "Copias de partidas que se guardan",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Cuántas de las copias de partidas más recientes de cada juego se quedan en este PC. Si bajas el número, las más antiguas se borran al hacer la siguiente copia."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Cuántas de las copias de partidas más recientes de cada juego se quedan en este PC. Si bajas el número, las más antiguas se borran al hacer la siguiente copia.",
+ "Folder Layout": "Organización de carpetas",
+ "Sort New Games into Folders": "Ordenar los Juegos Nuevos en Carpetas",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Los juegos nuevos van a carpetas de tu biblioteca con el nombre de su consola, serie o título. Los que ya tienes se quedan donde están.",
+ "Start From": "Partir de",
+ "A ready-made layout, to use as it is or change below.": "Una organización ya preparada, para usarla tal cual o cambiarla abajo.",
+ "Folders": "Carpetas",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "En este orden, de fuera hacia dentro. Pulsa una para añadirla o quitarla. Cada recomp tiene su propia carpeta dentro de la última."
 }

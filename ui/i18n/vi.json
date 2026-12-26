@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Sau mỗi phiên chơi, trình khởi chạy giữ một bản sao dữ liệu lưu của từng trò chơi, {count} bản mới nhất. Chúng nằm trong thẻ Dữ liệu lưu của từng trò chơi.",
  "The newest {count} of each game": "{count} bản mới nhất của mỗi game",
  "Save Copies to Keep": "Số bản sao dữ liệu lưu cần giữ",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Giữ lại bao nhiêu bản sao dữ liệu lưu mới nhất của từng trò chơi trên PC này. Nếu bạn giảm số này, các bản cũ nhất sẽ bị xóa khi tạo bản sao tiếp theo."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Giữ lại bao nhiêu bản sao dữ liệu lưu mới nhất của từng trò chơi trên PC này. Nếu bạn giảm số này, các bản cũ nhất sẽ bị xóa khi tạo bản sao tiếp theo.",
+ "Folder Layout": "Bố cục thư mục",
+ "Sort New Games into Folders": "Xếp Trò Chơi Mới vào Thư Mục",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Trò chơi mới sẽ vào các thư mục trong thư viện, đặt tên theo hệ máy, series hoặc tên trò chơi. Trò chơi bạn đã có vẫn ở nguyên chỗ cũ.",
+ "Start From": "Bắt đầu từ",
+ "A ready-made layout, to use as it is or change below.": "Bố cục có sẵn, dùng luôn hoặc chỉnh lại bên dưới.",
+ "Folders": "Thư mục",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Theo thứ tự này, từ ngoài vào trong. Nhấn vào một mục để thêm hoặc bỏ. Mỗi bản recomp có thư mục riêng bên trong thư mục cuối cùng."
 }

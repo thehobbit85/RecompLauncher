@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "セッションのたびに、ランチャーが各ゲームのセーブデータのコピーを新しいほうから {count} 個残します。各ゲームの「セーブデータ」タブにあります。",
  "The newest {count} of each game": "各ゲームの最新{count}件",
  "Save Copies to Keep": "残すセーブデータのコピー数",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "各ゲームのセーブデータの新しいコピーをこの PC に何個残すか。減らすと、次にコピーを作るときに古いものから削除されます。"
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "各ゲームのセーブデータの新しいコピーをこの PC に何個残すか。減らすと、次にコピーを作るときに古いものから削除されます。",
+ "Folder Layout": "フォルダー構成",
+ "Sort New Games into Folders": "新しいゲームをフォルダーに分ける",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "新しいゲームは、ライブラリ内の機種・シリーズ・タイトル名のフォルダーに入ります。すでにあるゲームは今の場所のままです。",
+ "Start From": "ひな形",
+ "A ready-made layout, to use as it is or change below.": "用意された構成です。そのまま使うことも、下で変更することもできます。",
+ "Folders": "フォルダー",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "この順番で、外側から内側へ並びます。押すと追加または削除できます。リコンパイル版ごとの専用フォルダーは、一番内側のフォルダーに作られます。"
 }

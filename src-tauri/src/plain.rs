@@ -190,7 +190,7 @@ pub fn bring_in(st: &App, id: &str, image: &Path) -> Result<Brought, Error> {
     let folder_of_its_own = libs.iter().any(|l| g.path.starts_with(l) && g.path != *l);
     let in_place = folder_of_its_own || g.unpacked;
     // The library it goes into, unpacked there first (the same drive, so it moves in whole).
-    let home = if in_place { g.path.parent().map(Path::to_path_buf).unwrap_or_else(|| default_lib.clone()) } else { default_lib.clone() };
+    let home = if in_place { g.home().map(Path::to_path_buf).unwrap_or_else(|| default_lib.clone()) } else { default_lib.clone() };
     check_drive(&home)?;
     std::fs::create_dir_all(&home)?;
     let staging = home.join(".staging").join(folder_name(id));
@@ -216,6 +216,9 @@ pub fn bring_in(st: &App, id: &str, image: &Path) -> Result<Brought, Error> {
     }
     let target = if in_place { g.path.clone() } else { new_folder(&default_lib, &next) };
     next.path = target.clone();
+    if !in_place {
+        next.layout_depth = 0;
+    }
     if in_place {
         put_in_place(st, &g, next, image, &staged, &staging)?;
     } else {

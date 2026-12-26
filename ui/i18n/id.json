@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Setelah setiap sesi, launcher menyimpan salinan save tiap game, {count} yang terbaru. Salinannya ada di tab Save tiap game.",
  "The newest {count} of each game": "{count} terbaru dari setiap game",
  "Save Copies to Keep": "Jumlah salinan save yang disimpan",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Berapa banyak salinan save terbaru tiap game yang tetap ada di PC ini. Kalau dikurangi, yang paling lama dihapus saat salinan berikutnya dibuat."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Berapa banyak salinan save terbaru tiap game yang tetap ada di PC ini. Kalau dikurangi, yang paling lama dihapus saat salinan berikutnya dibuat.",
+ "Folder Layout": "Susunan Folder",
+ "Sort New Games into Folders": "Urutkan Game Baru ke Folder",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Game baru masuk ke folder di pustakamu yang dinamai menurut konsol, seri, atau judulnya. Game yang sudah kamu punya tetap di tempatnya.",
+ "Start From": "Mulai dari",
+ "A ready-made layout, to use as it is or change below.": "Susunan siap pakai, bisa langsung dipakai atau diubah di bawah.",
+ "Folders": "Folder",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Dengan urutan ini, dari luar ke dalam. Tekan salah satu untuk menambah atau mengeluarkannya. Setiap recomp punya folder sendiri di dalam yang terakhir."
 }

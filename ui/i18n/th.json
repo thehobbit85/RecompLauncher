@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "หลังเล่นทุกครั้ง ตัวเปิดเกมจะเก็บสำเนาเซฟของแต่ละเกมไว้ {count} ชุดล่าสุด ดูได้ที่แท็บเซฟของแต่ละเกม",
  "The newest {count} of each game": "{count} รายการล่าสุดของแต่ละเกม",
  "Save Copies to Keep": "จำนวนสำเนาเซฟที่เก็บไว้",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "จำนวนสำเนาเซฟล่าสุดของแต่ละเกมที่เก็บไว้ในพีซีนี้ ถ้าลดจำนวนลง สำเนาที่เก่าที่สุดจะถูกลบเมื่อมีการทำสำเนาครั้งถัดไป"
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "จำนวนสำเนาเซฟล่าสุดของแต่ละเกมที่เก็บไว้ในพีซีนี้ ถ้าลดจำนวนลง สำเนาที่เก่าที่สุดจะถูกลบเมื่อมีการทำสำเนาครั้งถัดไป",
+ "Folder Layout": "การจัดโฟลเดอร์",
+ "Sort New Games into Folders": "จัดเกมใหม่ลงโฟลเดอร์",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "เกมใหม่จะอยู่ในโฟลเดอร์ในคลังของคุณที่ตั้งชื่อตามคอนโซล ซีรีส์ หรือชื่อเกม ส่วนเกมที่คุณมีอยู่แล้วจะอยู่ที่เดิม",
+ "Start From": "เริ่มจาก",
+ "A ready-made layout, to use as it is or change below.": "รูปแบบสำเร็จรูป ใช้ได้เลยหรือจะปรับด้านล่างก็ได้",
+ "Folders": "โฟลเดอร์",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "เรียงตามลำดับนี้ จากด้านนอกเข้าไปด้านใน กดเพื่อเพิ่มหรือเอาออก แต่ละ Recomp จะมีโฟลเดอร์ของตัวเองอยู่ในโฟลเดอร์สุดท้าย"
 }

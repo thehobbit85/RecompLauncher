@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Po każdej sesji launcher zachowuje kopię zapisów każdej gry, {count} najnowszych. Znajdziesz je na karcie Zapisy każdej gry.",
  "The newest {count} of each game": "{count} najnowszych z każdej gry",
  "Save Copies to Keep": "Liczba zachowywanych kopii zapisów",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Ile najnowszych kopii zapisów każdej gry zostaje na tym komputerze. Jeśli zmniejszysz tę liczbę, najstarsze zostaną usunięte przy tworzeniu następnej kopii."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Ile najnowszych kopii zapisów każdej gry zostaje na tym komputerze. Jeśli zmniejszysz tę liczbę, najstarsze zostaną usunięte przy tworzeniu następnej kopii.",
+ "Folder Layout": "Układ folderów",
+ "Sort New Games into Folders": "Układaj Nowe Gry w Folderach",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Nowe gry trafiają w bibliotece do folderów nazwanych od ich konsoli, serii lub tytułu. Gry, które już masz, zostają tam, gdzie są.",
+ "Start From": "Zacznij od",
+ "A ready-made layout, to use as it is or change below.": "Gotowy układ, do użycia od razu lub do zmiany poniżej.",
+ "Folders": "Foldery",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "W tej kolejności, od zewnątrz do środka. Naciśnij folder, aby go dodać lub usunąć. Każdy port ma własny folder w ostatnim z nich."
 }

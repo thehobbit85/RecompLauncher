@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Her oturumdan sonra başlatıcı her oyunun kayıtlarının bir kopyasını saklar, en yeni {count} tanesini. Bunlar her oyunun Kayıtlar sekmesindedir.",
  "The newest {count} of each game": "Her oyunun en yeni {count} kopyası",
  "Save Copies to Keep": "Saklanacak kayıt kopyası sayısı",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Her oyunun en yeni kayıt kopyalarından kaç tanesinin bu bilgisayarda kalacağı. Sayıyı düşürürsen en eskileri bir sonraki kopya alınırken silinir."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Her oyunun en yeni kayıt kopyalarından kaç tanesinin bu bilgisayarda kalacağı. Sayıyı düşürürsen en eskileri bir sonraki kopya alınırken silinir.",
+ "Folder Layout": "Klasör Düzeni",
+ "Sort New Games into Folders": "Yeni Oyunları Klasörlere Ayır",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Yeni oyunlar, kitaplığınızda konsolunun, serisinin veya adının verildiği klasörlere girer. Mevcut oyunlarınız oldukları yerde kalır.",
+ "Start From": "Şundan Başla",
+ "A ready-made layout, to use as it is or change below.": "Olduğu gibi kullanabileceğiniz veya aşağıda değiştirebileceğiniz hazır bir düzen.",
+ "Folders": "Klasörler",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "Bu sırayla, dıştan içe doğru. Eklemek veya çıkarmak için birine basın. Her recomp, sonuncusunun içinde kendi klasörünü alır."
 }

@@ -4295,5 +4295,12 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "Na elke sessie bewaart de launcher een kopie van de opgeslagen games van elke game, de nieuwste {count}. Je vindt ze op het tabblad Opgeslagen games van elke game.",
  "The newest {count} of each game": "De nieuwste {count} van elke game",
  "Save Copies to Keep": "Kopieën van opgeslagen games om te bewaren",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Hoeveel van de nieuwste kopieën van de opgeslagen games van elke game op deze pc blijven. Als je het aantal verlaagt, worden de oudste verwijderd zodra de volgende kopie wordt gemaakt."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Hoeveel van de nieuwste kopieën van de opgeslagen games van elke game op deze pc blijven. Als je het aantal verlaagt, worden de oudste verwijderd zodra de volgende kopie wordt gemaakt.",
+ "Folder Layout": "Mapindeling",
+ "Sort New Games into Folders": "Nieuwe Games in Mappen Sorteren",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Nieuwe games gaan in je bibliotheek naar mappen met de naam van hun console, serie of titel. Games die je al hebt, blijven waar ze zijn.",
+ "Start From": "Beginnen met",
+ "A ready-made layout, to use as it is or change below.": "Een kant-en-klare indeling, om zo te gebruiken of hieronder aan te passen.",
+ "Folders": "Mappen",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "In deze volgorde, van buiten naar binnen. Druk op een map om hem toe te voegen of weg te halen. Elke recomp krijgt een eigen map in de laatste."
 }

@@ -7155,6 +7155,53 @@ function pathGroup(g) {
     + (g.foot ? `<p class="pl-foot">${g.foot}</p>` : '')
     + (g.more ? `<div class="card">${g.more}</div>` : '') + '</section>';
 }
+// Settings → Folder Layout: the folders a new game goes into inside its library, each named after one
+// of these. Paired with PARTS in folder_layout.rs, which works the names out.
+const LAYOUT_PARTS = { console: N_('Console'), series: N_('Series'), game: N_('Game') };
+const LAYOUTS = [['console', 'game'], ['series', 'game'], ['console'], ['game']];
+const LAYOUT_HOW = N_('New games go into folders named after their console, series or title in your library. Games you have stay where they are.');
+const folderLayout = () => (S.settings.folder_layout || []).filter((k) => LAYOUT_PARTS[k]);
+const layoutName = (parts) => parts.map((k) => t(LAYOUT_PARTS[k])).join(' / ');
+// The folders to press: the layout's own in their order, then the rest.
+const layoutKeys = () => { const on = folderLayout(); return [...on, ...Object.keys(LAYOUT_PARTS).filter((k) => !on.includes(k))]; };
+// A folder pressed: taken out, or added as the innermost one.
+const pressLayoutPart = (k) => { const on = folderLayout(); return on.includes(k) ? on.filter((x) => x !== k) : [...on, k]; };
+// The folder a new game would get in a library, worked out by the core as its install does.
+const newGamePlace = (id, lib, on) => invoke('new_game_place', { id, lib, on, layout: folderLayout() }).catch(() => '');
+// The layout shown with a listed game that has every part. Not an installed one: its folder is picked already.
+async function layoutExample() {
+  const a = ((S.cat || {}).apps || []).find((x) => x.origin && x.game && (x.about || {}).series && !S.library[x.id]);
+  return a ? newGamePlace(a.id, S.settings.library_dir, true) : '';
+}
+// Reads the example again (the layout or the library changed) and draws it when it's another one.
+async function showLayoutExample() {
+  const place = await layoutExample();
+  if (place === S.layoutPlace) return;
+  S.layoutPlace = place;
+  if (S.view === 'settings') render(true);
+}
+function folderLayoutGroup(group, row, sw) {
+  // Android keeps its games itself.
+  if (S.os === 'android') return '';
+  const on = !!S.settings.sort_new_games, parts = folderLayout();
+  const title = t('Sort New Games into Folders');
+  const first = row(title, t(LAYOUT_HOW), sw('sort_new_games', on, title));
+  if (!on) return group(t('Folder Layout'), first);
+  showLayoutExample();
+  const same = (l) => l.join() === parts.join();
+  const ready = LAYOUTS.map((l) => `<option value="${l}"${same(l) ? ' selected' : ''}>${esc(layoutName(l))}</option>`).join('');
+  const own = LAYOUTS.some(same) ? '' : `<option selected disabled>${esc(t('Custom'))}</option>`;
+  const chips = layoutKeys().map((k) => {
+    const n = parts.indexOf(k) + 1;
+    // The last one stays: a layout without folders is what the switch is for.
+    const only = n && parts.length === 1;
+    return `<button type="button" class="chip${n ? ' on' : ''}" data-act="layout-part" data-k="${k}" aria-pressed="${!!n}"${only ? ' disabled' : ''}>${n ? `${n}. ` : ''}${esc(t(LAYOUT_PARTS[k]))}</button>`;
+  }).join('');
+  return group(t('Folder Layout'), first
+    + row(t('Start From'), t('A ready-made layout, to use as it is or change below.'), `<select class="sel" data-act="layout" aria-label="${esc(t('Start From'))}">${own}${ready}</select>`)
+    + row(t('Folders'), t('In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.'), `<span class="chips">${chips}</span>`)
+    + (S.layoutPlace ? `<div class="set-row"><div class="k"><b>${esc(t('Preview'))}</b><span dir="ltr">${esc(S.layoutPlace)}</span></div></div>` : ''));
+}
 function pageSettings() {
   const st = S.settings, ui = st.ui || {}, sw = (k, on, label, act = 'toggle', off = false) => `<button type="button" class="switch" role="switch" aria-checked="${!!on && !off}" aria-label="${esc(label)}" data-act="${act}" data-k="${k}"${off ? ' disabled' : ''}></button>`;
   const libs = S.libs.length ? S.libs : [{ path: st.library_dir, default: true, games: Object.keys(S.library).length }];
@@ -7231,6 +7278,7 @@ function pageSettings() {
       })
         + group(t('Installing'), row(t('Ask Where to Install'), t('Pick the folder for each new game when you install it, Easy Setup too. Off: new games go to the default library.'), sw('ask_where', ui.ask_where, t('Ask Where to Install'), 'ui-toggle'))
           + row(t('Easy Setup'), t('The launcher sets up new games with your copy. Off: they install as they come and you set them up yourself. Games you have keep how they are; change one in its Manage tab.'), sw('easy_skip_all', !ui.easy_skip_all, t('Easy Setup'), 'easy-all')))
+        + folderLayoutGroup(group, row, sw)
         + pathGroup({
           title: t('Where do you keep your ROMs?'),
           note: t('Point the launcher at your ROMs, disc images and game backups. It shows which have recomps, sets them up with your copy, and lets you know when a new recomp comes out for one. Files are only read on this PC.'),
@@ -9268,7 +9316,10 @@ function devReportItem(x) {
   return [{ act: 'url', url: reportUrl(x), label: t('Report to the Game\'s Developer'), icon: 'page' }];
 }
 
-// The game's folder is its own, right inside one of the libraries (so the launcher may delete it).
+// The folder a game's own folder is in: its library. The Folder Layout's folders between the two
+// don't count (layout_depth; Installed::home in library.rs).
+const homeOf = (g) => String(g.path || '').replace(/[\\/]+$/, '').replace(new RegExp(`([\\\\/][^\\\\/]+){${1 + (g.layout_depth || 0)}}$`), '');
+// The game's folder is its own, in one of the libraries (so the launcher may delete it).
 // A game brought over from elsewhere, or a local build, keeps its folder.
 function ownFolder(g) {
   if (!g || !g.path) return false;
@@ -9276,7 +9327,7 @@ function ownFolder(g) {
   if (g.unpacked) return true;
   if (g.local) return false;
   const norm = (p) => String(p || '').replace(/[\\/]+$/, '').replace(/\\/g, '/').toLowerCase();
-  const parent = norm(g.path).replace(/\/[^/]*$/, '');
+  const parent = norm(homeOf(g));
   if ([S.settings.library_dir, ...(S.settings.library_dirs || [])].some((l) => l && norm(l) === parent)) return true;
   // A folder the launcher made for it (named after it), in a library folder since removed.
   const made = String(g.id || '').replace(/[^A-Za-z0-9_-]/g, '-').toLowerCase();
@@ -10057,18 +10108,29 @@ function locationModal(id, tag) {
   const draw = () => `<h2>${esc(tf('Where should {name} go?', { name: a.name }))}</h2>
     <p>${esc(t('Each game gets its own folder in your Recomp Library. Updates always go to the same place, and you can move a game to another drive later.'))}</p>
     ${libChoices(S.libs)}
+    <p class="loc-place" dir="ltr" data-place></p>
+    <label class="loc-ask sw-row"><span>${esc(t('Sort New Games into Folders'))}</span><input type="checkbox" class="sw" role="switch" data-sort${S.settings.sort_new_games ? ' checked' : ''}></label>
     <label class="loc-ask sw-row"><span>${esc(t('Ask Every Time'))}</span><input type="checkbox" class="sw" role="switch" data-ask-where${(S.settings.ui || {}).ask_where ? ' checked' : ''}></label>
     <div class="acts" style="justify-content:space-between"><button type="button" class="btn" data-x="add">${esc(t('Add a folder on another drive…'))}</button>
       <span style="display:flex;gap:10px"><button type="button" class="btn" data-x="no">${esc(t('Cancel'))}</button><button type="button" class="btn main" data-x="yes">${esc(t('Install here'))}</button></span></div>`;
   const m = modal(draw(), async (x, close) => {
-    if (x.dataset.x === 'add') { const p = await addLibrary(); if (p) { await loadLibs(); $('.modal', m).innerHTML = draw(); const r = $(`input[value="${CSS.escape(p)}"]`, m); if (r) r.checked = true; } return; }
+    if (x.dataset.x === 'add') { const p = await addLibrary(); if (p) { const { sort } = picked(); await loadLibs(); $('.modal', m).innerHTML = draw(); const r = $(`input[value="${CSS.escape(p)}"]`, m); if (r) r.checked = true; $('[data-sort]', m).checked = sort; show(); } return; }
     if (x.dataset.x === 'yes') {
-      const dir = ($('input[name=lib]:checked', m) || {}).value, every = !!($('[data-ask-where]', m) || {}).checked;
-      close(); await saveSettings({ asked_location: true });
+      const { dir, sort } = picked(), every = !!($('[data-ask-where]', m) || {}).checked;
+      close(); await saveSettings({ asked_location: true, sort_new_games: sort });
       if (every !== !!(S.settings.ui || {}).ask_where) await saveUi({ ask_where: every }, true);
       startInstall(id, dir || S.settings.library_dir, tag);
     }
   }, t('Choose where to install'));
+  const picked = () => ({ dir: ($('input[name=lib]:checked', m) || {}).value, sort: !!($('[data-sort]', m) || {}).checked });
+  // Where it goes with what's picked now, under the libraries.
+  const show = async () => {
+    const { dir, sort } = picked(), place = await newGamePlace(id, dir || S.settings.library_dir, sort);
+    const line = $('[data-place]', m);
+    if (line) line.textContent = place;
+  };
+  m.addEventListener('change', show);
+  show();
 }
 
 // Moves a game to another library. When the place it would go already has its files (the player
@@ -10093,8 +10155,7 @@ window.moveGame = moveGame;
 async function moveModal(id) {
   const g = S.library[id];
   await loadLibs();
-  const parent = g.path.replace(/[\\/][^\\/]+$/, '');
-  const others = S.libs.filter((l) => l.path !== parent);
+  const others = S.libs.filter((l) => l.path !== homeOf(g));
   const draw = () => `<h2>${esc(tf('Move {name}', { name: g.name }))}</h2>
     <p>${esc(tf('Its saves, settings and play time go with it. It\'s at {path}.', { path: g.path }))}</p>
     ${others.length ? libChoices(others, others[0].path) : `<p class="muted">${esc(t('You only have one library. Add a folder on another drive to move it there.'))}</p>`}
@@ -12309,6 +12370,7 @@ async function act(el, e) {
       if (off && !(await askEasyAllOff())) return;
       return saveUi({ easy_skip_all: off });
     }
+    case 'layout-part': return saveSettings({ folder_layout: pressLayoutPart(el.dataset.k) });
     // Add Found Games to the Library (stored the other way round, as found_lib_off): the Library
     // follows at once, not at the next look.
     case 'found-lib':
@@ -12606,6 +12668,7 @@ document.addEventListener('change', (e) => {
   if (s.dataset.act === 'lang') return setLanguage(s.value);
   if (s.dataset.act === 'clock') return saveUi({ clock: s.value });
   if (s.dataset.act === 'proton-pick') return setProton(s.value);
+  if (s.dataset.act === 'layout') return saveSettings({ folder_layout: s.value.split(',') });
   if (s.dataset.act === 'sort-sel') { S.find.sort = s.value; S.find.picked = true; return updateDiscover(); }
   if (s.dataset.act === 'origin') { S.find.origin = s.value; return updateDiscover(); }
   if (s.dataset.act === 'genre-sel') { S.find.genre = s.value; return updateDiscover(); }

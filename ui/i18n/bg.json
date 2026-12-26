@@ -4035,5 +4035,13 @@
  "After every session the launcher keeps a copy of each game's saves, the newest {count}. They're on each game's Saves tab.": "След всяка сесия стартерът прави копие на записите на играта. Последните {count} копия са в раздела „Записи“ на съответната игра.",
  "The newest {count} of each game": "Последните {count} за всяка игра",
  "Save Copies to Keep": "Колко копия на записите да се пазят",
- "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Колко от най-новите копия на записите за всяка игра остават на този компютър. Ако намалиш броя, най-старите се изтриват при следващото копие."
+ "How many of each game's newest save copies stay on this PC. If you lower it, the oldest ones are deleted the next time a copy is made.": "Колко от най-новите копия на записите за всяка игра остават на този компютър. Ако намалиш броя, най-старите се изтриват при следващото копие.",
+ "Folder Layout": "Подредба на папките",
+ "Sort New Games into Folders": "Подреждай новите игри в папки",
+ "New games go into folders named after their console, series or title in your library. Games you have stay where they are.": "Новите игри отиват в папки в библиотеката, наречени на конзолата, поредицата или заглавието им. Игрите, които вече имаш, остават където са.",
+ "Start From": "Започни от",
+ "A ready-made layout, to use as it is or change below.": "Готова подредба, която да ползваш така или да промениш по-долу.",
+ "Folders": "Папки",
+ "In this order, from the outside in. Press one to add it or take it out. Each recomp gets its own folder inside the last one.": "В този ред, отвън навътре. Натисни някоя, за да я добавиш или махнеш. Всяка рекомпилация има собствена папка в последната.",
+ "Preview": "Преглед"
 }
