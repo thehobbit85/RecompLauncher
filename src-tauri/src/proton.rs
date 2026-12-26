@@ -161,11 +161,26 @@ fn other_arch(dir: &Path, name: &str) -> bool {
     arm != (here == "arm64")
 }
 
+/// Where the Protons of a Steam folder can be: its own games, its compatibility tools, the ones
+/// Linux packages put in the system, and the other folders it installs games to (a second drive, a
+/// Steam Deck's card), each on a "path" line of libraryfolders.vdf.
+fn proton_places(root: &Path) -> Vec<PathBuf> {
+    let mut places = vec![root.join("steamapps/common"), root.join("compatibilitytools.d"), PathBuf::from("/usr/share/steam/compatibilitytools.d")];
+    let list = std::fs::read_to_string(root.join("steamapps/libraryfolders.vdf")).unwrap_or_default();
+    let folders = list.lines().filter_map(|line| line.trim().strip_prefix("\"path\""));
+    places.extend(folders.map(|folder| Path::new(folder.trim().trim_matches('"')).join("steamapps/common")));
+    places
+}
+
 /// Every Proton found, newest first, with its Steam folder.
 pub fn protons() -> Vec<(PathBuf, PathBuf)> {
+    protons_of(steam_roots())
+}
+
+fn protons_of(roots: Vec<PathBuf>) -> Vec<(PathBuf, PathBuf)> {
     let mut out = vec![];
-    for root in steam_roots() {
-        for parent in [root.join("steamapps/common"), root.join("compatibilitytools.d")] {
+    for root in roots {
+        for parent in proton_places(&root) {
             for e in std::fs::read_dir(&parent).into_iter().flatten().flatten() {
                 let p = e.path();
                 let name = e.file_name().to_string_lossy().to_lowercase();
@@ -597,6 +612,23 @@ printf '%s\n' 'umu-launcher version 1.3.0'
             .output().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(out.status.success(), "isolated probe failed:\n{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    }
+
+    #[test]
+    fn a_proton_on_steams_other_drive_is_found() {
+        let dir = std::env::temp_dir().join(format!("rl-steam-libraries-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (steam, card) = (dir.join("Steam"), dir.join("My Card"));
+        let name = if crate::assets::arch_now() == "arm64" { "Proton 11.0 (ARM64)" } else { "Proton 11.0" };
+        let proton = card.join("steamapps/common").join(name);
+        std::fs::create_dir_all(steam.join("steamapps/common")).unwrap();
+        std::fs::create_dir_all(&proton).unwrap();
+        std::fs::write(proton.join("proton"), b"").unwrap();
+        let folder = |n: u8, path: &std::path::Path| format!("\t\"{n}\"\n\t{{\n\t\t\"path\"\t\t\"{}\"\n\t\t\"label\"\t\t\"\"\n\t}}\n", path.display());
+        let list = format!("\"libraryfolders\"\n{{\n{}{}}}\n", folder(0, &steam), folder(1, &card));
+        std::fs::write(steam.join("steamapps/libraryfolders.vdf"), list).unwrap();
+        assert!(super::protons_of(vec![steam.clone()]).contains(&(proton, steam)));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
