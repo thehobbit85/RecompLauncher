@@ -9670,8 +9670,9 @@ fn troubleshoot_game(st: &App, id: String, code: Option<i64>) -> Res<Vec<Check>>
         }
     }
     // What it printed last time.
-    if let Ok(text) = std::fs::read_to_string(game_output_path(&st.dir, &id)) {
-        let text = plain_text(&text);
+    if let Ok(printed) = std::fs::read(game_output_path(&st.dir, &id)) {
+        // A game can print in the PC's own code page, so not all of it has to be UTF-8.
+        let text = plain_text(&String::from_utf8_lossy(&printed));
         // It said it's missing something (its game files, most often).
         let missing = text.lines().rev().take(80).find(|l| {
             let l = l.to_lowercase();
@@ -18019,7 +18020,7 @@ mod tests {
 
     /// A game in `<d>/game` whose logs folder holds `game.log` with `log` in it, and that printed
     /// `printed` while it ran. The app's own folder is `d`.
-    fn game_with_logs(d: &Path, log: &str, printed: &str) -> App {
+    fn game_with_logs(d: &Path, log: &str, printed: impl AsRef<[u8]>) -> App {
         let _ = std::fs::remove_dir_all(d);
         std::fs::create_dir_all(d.join("game/logs")).unwrap();
         std::fs::write(d.join("game/logs/game.log"), log).unwrap();
@@ -19688,7 +19689,7 @@ mod tests {
     }
 
     /// The detail of Troubleshoot's check titled `title`, for a game that printed `printed`.
-    fn troubleshoot_detail(name: &str, printed: &str, title: &str) -> Option<String> {
+    fn troubleshoot_detail(name: &str, printed: impl AsRef<[u8]>, title: &str) -> Option<String> {
         let d = std::env::temp_dir().join(format!("rl-{name}-{}", std::process::id()));
         let st = game_with_logs(&d, "", printed);
         let exe = d.join("game").join(if cfg!(windows) { "game.exe" } else { "game" });
@@ -19711,6 +19712,14 @@ mod tests {
         // The codes sit inside the words it looks for.
         let printed = "\u{1b}[31mgame.iso\u{1b}[0m not \u{1b}[1mfound\u{1b}[0m\n";
         let detail = troubleshoot_detail("coloured-missing", printed, "It says something it needs is missing");
+        assert_eq!(detail.as_deref(), Some("game.iso not found"));
+    }
+
+    #[test]
+    fn troubleshoot_reads_what_a_game_printed_in_the_pcs_own_code_page() {
+        // "é" as Windows prints it in its Western code page.
+        let printed = b"loading D:\\Caf\xe9\ngame.iso not found\n";
+        let detail = troubleshoot_detail("code-page-output", printed, "It says something it needs is missing");
         assert_eq!(detail.as_deref(), Some("game.iso not found"));
     }
 
