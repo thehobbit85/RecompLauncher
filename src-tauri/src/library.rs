@@ -471,7 +471,12 @@ fn yes() -> bool {
     true
 }
 
-pub fn default_library_dir() -> PathBuf {
+/// Where new games go until the player picks a folder. `portable`: a portable launcher's data folder.
+pub fn default_library_dir(portable: Option<PathBuf>) -> PathBuf {
+    if let Some(data) = portable {
+        // Beside the launcher, like its data, so the games go wherever it goes.
+        return data.with_file_name("Recomp Library");
+    }
     if cfg!(target_os = "windows") {
         // A short path near the top of the drive: some games break in long or OneDrive-synced paths.
         let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
@@ -484,7 +489,7 @@ pub fn default_library_dir() -> PathBuf {
 impl Default for Settings {
     fn default() -> Self {
         Settings {
-            library_dir: default_library_dir(),
+            library_dir: default_library_dir(crate::portable_dir()),
             proxy: String::new(),
             proxy_url: String::new(),
             proxy_user: String::new(),
@@ -1217,6 +1222,12 @@ mod tests {
         assert_eq!((g.id.as_str(), g.tag.as_str()), ("game", "v1"));
         let again = serde_json::to_value(g).unwrap();
         assert!(again.get("boot_hash").is_none() && again.get("one_road").is_none());
+    }
+
+    #[test]
+    fn a_portable_launchers_games_go_beside_it() {
+        let launcher = std::path::Path::new("drive").join("RecompLauncher");
+        assert_eq!(super::default_library_dir(Some(launcher.join("data"))), launcher.join("Recomp Library"));
     }
 
     #[test]
