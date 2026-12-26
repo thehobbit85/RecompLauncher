@@ -8255,7 +8255,7 @@ fn easy_status(st: &App, id: &str, g: &Installed, p: &profile::Profile, sub: Opt
         let own_program = picked.is_some();
         let skipped = player_sets_up(st, id);
         let rows: Vec<inputs::Row> = vec![];
-        return setup_state::of(&setup_state::Facts { profile: p, game: g, rows: &rows, set_up: "", cut: false, own_program, skipped });
+        return setup_state::of(&setup_state::Facts { profile: p, game: g, rows: &rows, set_up: mark_of(g, sub), cut: false, own_program, skipped });
     }
     game_status(st, g, p, sub)
 }

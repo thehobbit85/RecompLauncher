@@ -12,12 +12,20 @@ const tf = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 const esc = (s) => String(s);
 
 // The two checks, on a game's setup status, for an Easy Setup game.
-const checks = (status) => new Function('S', 'parentId', `${line(app, 'setupStatus')} ${line(app, 'easyNotReady')} ${line(app, 'updateBuildDue')} return { easyNotReady, updateBuildDue };`)({ easy: new Set(['g']), setup: { g: { status } } }, (id) => id);
+const checks = (status) => new Function('S', 'parentId', `${line(app, 'setupStatus')} ${line(app, 'easyNotReady')} ${line(app, 'updateBuildDue')} ${line(app, 'oldBuild')} return { easyNotReady, updateBuildDue, oldBuild };`)({ easy: new Set(['g']), setup: { g: { status } } }, (id) => id);
 
 test('an update that changed the setup step keeps Play and needs the update window', () => {
   const c = checks({ ready: false, reason: 'rebuild', detail: 'kept', changed: true });
   assert.equal(c.updateBuildDue('g'), true);
   assert.equal(c.easyNotReady('g'), false);
+  assert.equal(c.oldBuild('g'), true);
+});
+
+test('a player who builds the game themselves is told their build is an old one, and still plays it', () => {
+  const c = checks({ ready: true, reason: 'own_program', changed: true });
+  assert.equal(c.updateBuildDue('g'), false);
+  assert.equal(c.easyNotReady('g'), false);
+  assert.equal(c.oldBuild('g'), true);
 });
 
 test('a game brought in by hand (not in the catalog\'s Easy Setup list) gets the update window too', () => {
@@ -52,11 +60,12 @@ test('a game set up and ready needs neither', () => {
   const c = checks({ ready: true, reason: 'built' });
   assert.equal(c.updateBuildDue('g'), false);
   assert.equal(c.easyNotReady('g'), false);
+  assert.equal(c.oldBuild('g'), false);
 });
 
 test('the line hangs under Play on the game page only, and takes no room', () => {
   const src = app.match(/^const withBuildLine = [^]*?: html\);$/m)[0];
-  const make = (due) => new Function('t', 'esc', 'updateBuildDue', `${src} return withBuildLine;`)((s) => s, esc, () => due);
+  const make = (due) => new Function('t', 'esc', 'oldBuild', `${src} return withBuildLine;`)((s) => s, esc, () => due);
   const play = '<button>Play</button>';
   assert.equal(make(true)({ id: 'g' }, 'big', play), `<span class="play-wrap">${play}<span class="play-line">Needs a new build after the update</span></span>`);
   assert.equal(make(true)({ id: 'g' }, 'sm', play), play);
@@ -105,7 +114,7 @@ test('a build kept from the copy counts as set up for an option the update added
 });
 
 test('Big Picture: Play says it in the menu, and builds on its own setup screen', () => {
-  assert.match(tv, /run: \(\) => playGame\(id\), sub: updateBuildDue\(id\) \? t\('Needs a new build after the update'\) : ''/);
+  assert.match(tv, /run: \(\) => playGame\(id\), sub: oldBuild\(id\) \? t\('Needs a new build after the update'\) : ''/);
   assert.match(tv, /window\.tvUpdateBuild = tvUpdateBuild;/);
   assert.match(upd, /if \(document\.body\.classList\.contains\('tv-on'\) && window\.tvUpdateBuild\) return window\.tvUpdateBuild\(id\);/);
   assert.match(tv, /\} else if \(TS\.stage === 'ready' && TS\.upd\) \{/);

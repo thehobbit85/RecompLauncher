@@ -23,7 +23,8 @@ use std::path::Path;
 /// (detail: the folder that's gone).
 ///
 /// `changed`: it's built again because a new release was installed since it was built. Play then
-/// says it's finishing the update, not setting the game up from the start.
+/// says it's finishing the update, not setting the game up from the start. With "own_program" and
+/// "skipped" it's ready all the same: the player builds it again, and the page says it's due.
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 pub struct Status {
     pub ready: bool,
@@ -134,14 +135,27 @@ pub fn set_up_for_other_system(g: &mut Installed) {
     }
 }
 
+/// Whether the program Play starts for a player who sets the game up themselves was built by an
+/// older release's setup step. An update leaves it, as it's none of the release's files, so Play
+/// goes on starting the old version until it's built again.
+fn built_before_update(f: &Facts) -> bool {
+    let (p, g) = (f.profile, f.game);
+    let set_up_here = f.set_up == g.tag;
+    let Some(exe) = g.exe.as_ref().filter(|e| !e.is_absolute() && !g.files.contains(e)) else { return false };
+    let Ok(meta) = std::fs::metadata(g.path.join(exe)) else { return false };
+    // When it was put there counts too: a program a step unpacks can keep an older date.
+    let made = [meta.modified(), meta.created()].into_iter().flatten().max();
+    let updated = std::time::UNIX_EPOCH + std::time::Duration::from_secs(g.updated_at);
+    p.prepare.is_some() && !set_up_here && made.is_some_and(|t| t < updated)
+}
+
 pub fn of(f: &Facts) -> Status {
     let (p, g) = (f.profile, f.game);
-    if f.own_program {
-        return ready("own_program");
-    }
-    // Skip Easy Setup: Play runs the program as it is, so nothing is asked for.
-    if f.skipped {
-        return ready("skipped");
+    // The player's own program, or Skip Easy Setup: Play runs the program as it is, so nothing is
+    // asked for.
+    if f.own_program || f.skipped {
+        let reason = if f.own_program { "own_program" } else { "skipped" };
+        return Status { changed: built_before_update(f), ..ready(reason) };
     }
     let main = p.main_input().map(|i| i.id.as_str());
     let missing: Vec<&Row> = f.rows.iter().filter(|r| r.active && !r.optional && !r.runtime && r.path.is_none() && !r.included).collect();
@@ -440,6 +454,59 @@ mod tests {
         assert_eq!(answer(&p, &g, true, false), ready("own_program"));
         assert_eq!(answer(&p, &g, false, true), ready("skipped"));
         let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The answer for a player who sets the game up themselves and starts a program its setup step
+    /// built just now, in a game that is `g` otherwise.
+    fn own_build(test: &str, p: &Profile, g: Installed, own_program: bool) -> Status {
+        let d = dir(test);
+        fs::create_dir_all(d.join("Hookshot")).unwrap();
+        fs::write(d.join("Hookshot/game.exe"), b"built").unwrap();
+        let g = Installed { path: d.clone(), tag: "v3".into(), exe: Some("Hookshot/game.exe".into()), ..g };
+        let s = answer(p, &g, own_program, !own_program);
+        let _ = fs::remove_dir_all(&d);
+        s
+    }
+
+    /// A game updated a minute after its program was built.
+    fn updated_since() -> Installed {
+        Installed { updated_at: crate::library::now() + 60, ..Default::default() }
+    }
+
+    #[test]
+    fn a_picked_program_built_before_the_update_plays_and_is_due_a_new_build() {
+        let s = own_build("own-old", &built_from_copy(), updated_since(), true);
+        assert_eq!(s, Status { changed: true, ..ready("own_program") });
+    }
+
+    #[test]
+    fn with_easy_setup_skipped_a_program_built_before_the_update_is_due_a_new_build_too() {
+        let s = own_build("skipped-old", &built_from_copy(), updated_since(), false);
+        assert_eq!(s, Status { changed: true, ..ready("skipped") });
+    }
+
+    #[test]
+    fn a_picked_program_built_after_the_update_is_not_due_a_new_build() {
+        let g = Installed { updated_at: crate::library::now() - 60, ..Default::default() };
+        assert_eq!(own_build("own-new", &built_from_copy(), g, true), ready("own_program"));
+    }
+
+    #[test]
+    fn a_picked_program_easy_setup_built_for_this_release_is_not_due_a_new_build() {
+        let g = Installed { set_up: "v3".into(), ..updated_since() };
+        assert_eq!(own_build("own-set-up", &built_from_copy(), g, true), ready("own_program"));
+    }
+
+    #[test]
+    fn a_picked_program_of_the_releases_own_is_not_due_a_new_build() {
+        let g = Installed { files: vec!["Hookshot/game.exe".into()], ..updated_since() };
+        assert_eq!(own_build("own-shipped", &built_from_copy(), g, true), ready("own_program"));
+    }
+
+    #[test]
+    fn a_picked_program_of_a_game_nothing_builds_is_not_due_a_new_build() {
+        let p = profile(serde_json::json!({ "start": { "program": ["hookshot.exe"] } }));
+        assert_eq!(own_build("own-unbuilt", &p, updated_since(), true), ready("own_program"));
     }
 
     #[test]

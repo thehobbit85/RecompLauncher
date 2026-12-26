@@ -1634,7 +1634,8 @@ picked as in [`start`](#start): the first one made for the player's system.
   `keeps_copy`, or from the player's files), asks about any option the update added, and starts the
   game when it's done. Players can turn on Build Again After Updates in the game's Manage tab to
   have it built in the background right after the update downloads. Reinstalling the same release
-  doesn't build again.
+  doesn't build again. A player who skips Easy Setup, or starts a program they picked, sees the same
+  line when your step built that program for an older release. Play then starts it as it is.
 - **Every new release runs your setup step again**, so make it check before it builds. Keep a build
   version of your own (your recompiler's version, or a number you bump when what the build makes
   changes). If the game in your folder has the same build version, built from the same copy and
