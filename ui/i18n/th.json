@@ -4164,6 +4164,7 @@
  "A mod for {name} is being installed or removed. If you close now, you have to do it again.": "กำลังติดตั้งหรือลบม็อดของ {name} ถ้าปิดตอนนี้ คุณจะต้องทำใหม่อีกครั้ง",
  "A save for {name} is being put in place. If you close now, some of its files may be missing.": "กำลังนำเซฟของ {name} ไปไว้ที่ของมัน ถ้าปิดตอนนี้ ไฟล์บางส่วนอาจหายไป",
  "{name} is being converted. If you close now, it has to start again.": "กำลังแปลง {name} ถ้าปิดตอนนี้ จะต้องเริ่มใหม่ตั้งแต่ต้น",
+ "{name} is still being copied or moved. If you close now, you have to do it again.": "ยังคัดลอกหรือย้าย {name} อยู่ ถ้าปิดตอนนี้ คุณจะต้องทำใหม่อีกครั้ง",
  "{added} of {total} added.": "เพิ่มแล้ว {added} จาก {total}",
  "{name} is saved. It's in your Library on your PC.": "บันทึก {name} แล้ว อยู่ในคลังบนพีซีของคุณ",
  "{name} is saved. Sign in to find it on your PC too.": "บันทึก {name} แล้ว ลงชื่อเข้าใช้เพื่อดูบนพีซีของคุณด้วย",

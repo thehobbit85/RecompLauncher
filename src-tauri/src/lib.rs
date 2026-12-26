@@ -2834,8 +2834,10 @@ fn paste(from: &Path, to: &Path, cut: bool, copy: &dyn Fn(&Path, &Path) -> std::
     if cut && std::fs::rename(from, to).is_ok() {
         return Ok(());
     }
+    let called = to.file_name().unwrap_or_default();
+    let _doing = unfinished::doing(unfinished::Kind::Paste, &called.to_string_lossy());
     let mut name = std::ffi::OsString::from(".");
-    name.push(to.file_name().unwrap_or_default());
+    name.push(called);
     name.push(".part");
     let part = to.with_file_name(name);
     let remove = |p: &Path| if p.is_dir() { std::fs::remove_dir_all(p) } else { std::fs::remove_file(p) };
@@ -15281,6 +15283,23 @@ mod tests {
         super::paste(&from, &to, false, &slow).unwrap();
         assert_eq!(std::fs::read_to_string(&to).unwrap(), "a whole disc");
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn closing_asks_about_a_paste_that_is_still_copying() {
+        let (home, _) = paste_home("closing");
+        let st = app_in(&home, Library::default());
+        let from = home.join("still-copying.iso");
+        std::fs::write(&from, "a whole disc").unwrap();
+        let listed = || crate::unfinished::now(&st).iter().any(|w| w.kind == crate::unfinished::Kind::Paste && w.id == "still-copying.iso");
+        let slow = |a: &std::path::Path, b: &std::path::Path| {
+            assert!(listed());
+            super::copy_whole(a, b)
+        };
+        super::paste(&from, &home.join("Games/still-copying.iso"), false, &slow).unwrap();
+        let after = listed();
+        let _ = std::fs::remove_dir_all(&home);
+        assert!(!after);
     }
 
     #[test]
