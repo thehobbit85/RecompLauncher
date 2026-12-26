@@ -5413,8 +5413,7 @@ fn start_game_with_monitor_context(
     // The first few times, say how to open the quick menu.
     let tips = {
         let mut l = st.lib.lock().unwrap();
-        l.settings.menu_tips += 1;
-        l.settings.menu_tips
+        ingame::menu_tip(&mut l.settings)
     };
     st.save();
     if tips <= 3 {
