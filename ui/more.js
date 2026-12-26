@@ -88,7 +88,15 @@ function whatsNewCard(v, from) {
 
 // ---------- Get it on my PC ----------
 T.event.listen('inbox', async ({ payload }) => {
-  for (const it of (payload && payload.items) || []) {
+  const items = (payload && payload.items) || [];
+  // One this PC's list doesn't have may be newer than that list: it's asked for again once before
+  // anything is refused, as for a game link (openLinkedGame).
+  if (items.some((it) => !byId(it.game) && !S.library[it.game])) {
+    await loadCatalog(true);
+    await loadEasy(true);
+    render(true);
+  }
+  for (const it of items) {
     const id = it.game, a = byId(id) || { name: it.name || id };
     let result = 'installing';
     if (S.library[id]) { result = 'installed'; toast(tf('{name} is already installed. Sent from recomplauncher.com.', { name: a.name })); }
