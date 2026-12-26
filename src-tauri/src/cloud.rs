@@ -213,17 +213,28 @@ fn set_full(size: u64) {
     *FULL.lock().unwrap() = Some((crate::clock::Mark::now(), size));
 }
 
-/// A saves list says how much room is left: enough for the copy that was refused, and uploads
-/// start again.
-fn room_now(used: u64, quota: u64) {
+/// A saves list says how much room is left. True once there's enough again for the copy that was
+/// refused: uploads may go on.
+fn room_now(used: u64, quota: u64) -> bool {
     let mut f = FULL.lock().unwrap();
-    if let Some((_, size)) = *f {
-        if quota > 0 && quota.saturating_sub(used) >= size {
-            *f = None;
-            FULL_TOLD.store(false, std::sync::atomic::Ordering::Relaxed);
-            crate::trail::note("Cloud saves: there's room again, uploads go on");
-        }
+    let Some((_, size)) = *f else { return false };
+    if quota == 0 || quota.saturating_sub(used) < size {
+        return false;
     }
+    *f = None;
+    FULL_TOLD.store(false, std::sync::atomic::Ordering::Relaxed);
+    crate::trail::note("Cloud saves: there's room again, uploads go on");
+    true
+}
+
+/// The same, and with room again the copies that waited for it go up now. Not here: the list may
+/// be asked for with the cloud's lock held.
+fn room_said(app: &AppHandle, used: u64, quota: u64) {
+    if !room_now(used, quota) {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move { Box::pin(upload_pending(&app)).await });
 }
 
 fn is_full(e: &Error) -> bool {
@@ -980,7 +991,7 @@ async fn cloud_list(app: &AppHandle, id: &str) -> Res<(Vec<CloudCopy>, Value)> {
     let mut list = copies_in(&v).ok_or_else(|| unreadable(&api(), crate::net::NOT_ASKED))?;
     list.sort_by(|a, b| b.made.cmp(&a.made));
     if let (Some(used), Some(quota)) = (v.get("used").and_then(Value::as_u64), v.get("quota").and_then(Value::as_u64)) {
-        room_now(used, quota);
+        room_said(app, used, quota);
     }
     Ok((list, json!({"used": v.get("used"), "quota": v.get("quota")})))
 }
@@ -992,7 +1003,7 @@ async fn cloud_list(app: &AppHandle, id: &str) -> Res<(Vec<CloudCopy>, Value)> {
 pub async fn account_saves(app: &AppHandle) -> Res<Value> {
     let v = get(app, &[("a", "saves")]).await?;
     if let (Some(used), Some(quota)) = (v.get("used").and_then(Value::as_u64), v.get("quota").and_then(Value::as_u64)) {
-        room_now(used, quota);
+        room_said(app, used, quota);
     }
     Ok(json!({ "games": v.get("games").cloned().unwrap_or(json!([])), "used": v.get("used"), "quota": v.get("quota") }))
 }
@@ -2676,7 +2687,7 @@ pub async fn saves_cloud_delete(app: AppHandle, id: String, v: String) -> Res<()
     }
     let r = post(&app, "save-delete", json!({"game": cloud_id(&app.state::<App>(), &id), "v": v}), true).await?;
     if let (Some(used), Some(quota)) = (r.get("used").and_then(Value::as_u64), r.get("quota").and_then(Value::as_u64)) {
-        room_now(used, quota);
+        room_said(&app, used, quota);
     }
     Ok(())
 }
@@ -2941,10 +2952,12 @@ mod account_tests {
         assert!(is_full(&Error::Msg(FULL_TEXT.into())));
         assert!(is_full(&Error::Msg("Your cloud saves are full (150 MB).".into())));
         // Not enough room for the copy it refused: still full.
-        room_now(140 * MB, 150 * MB);
+        assert!(!room_now(140 * MB, 150 * MB));
         assert!(full_now());
-        room_now(100 * MB, 150 * MB);
+        // Room again: said once, so the copies that waited are sent once.
+        assert!(room_now(100 * MB, 150 * MB));
         assert!(!full_now());
+        assert!(!room_now(100 * MB, 150 * MB));
     }
 
     /// What the launcher makes of `body`, sent as the site's answer with `status`, and the address it
