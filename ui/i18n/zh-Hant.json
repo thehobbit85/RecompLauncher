@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "要玩其他版本，請用「…」→ 更換版本…",
  "Update Plugins Automatically": "自動更新外掛程式",
  "New versions install on their own. One that asks to do more waits for you.": "新版本會自行安裝。要求做更多事的版本會等你確認。",
- "This version isn't available right now. Try again later.": "此版本目前無法使用。請稍後再試。"
+ "This version isn't available right now. Try again later.": "此版本目前無法使用。請稍後再試。",
+ "Background Music": "背景音樂",
+ "Music": "音樂",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "您自己的音樂檔案，在大螢幕模式下沒有遊戲執行時輕聲播放",
+ "That music file can't be played here. Try another one.": "該音樂檔案無法在這裡播放。請換一個試試。",
+ "That music file is too big (100 MB at most).": "該音樂檔案太大（最多 100 MB）。",
+ "That music file isn't there any more.": "那個音樂檔案已經不在了。"
 }

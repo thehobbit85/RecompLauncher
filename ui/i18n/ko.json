@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "다른 에디션을 플레이하려면 \"…\" → 에디션 변경…",
  "Update Plugins Automatically": "플러그인 자동 업데이트",
  "New versions install on their own. One that asks to do more waits for you.": "새 버전이 자동으로 설치됩니다. 더 많은 일을 하려는 버전은 사용자의 확인을 기다립니다.",
- "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요."
+ "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요.",
+ "Background Music": "배경 음악",
+ "Music": "음악",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "게임이 실행 중이 아닐 때 Big Picture 모드에서 작게 재생되는 내 음악 파일",
+ "That music file can't be played here. Try another one.": "그 음악 파일은 여기서 재생할 수 없습니다. 다른 파일을 사용해 보세요.",
+ "That music file is too big (100 MB at most).": "그 음악 파일이 너무 큽니다(최대 100MB).",
+ "That music file isn't there any more.": "그 음악 파일은 더 이상 없습니다."
 }

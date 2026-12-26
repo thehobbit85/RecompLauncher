@@ -4242,5 +4242,11 @@
  "That plugin doesn't add that mod store.": "Ese plugin no agrega esa tienda de mods.",
  "Update Plugins Automatically": "Actualizar los plugins automáticamente",
  "New versions install on their own. One that asks to do more waits for you.": "Las nuevas versiones se instalan solas. Una que pide hacer más te espera.",
- "This version isn't available right now. Try again later.": "Esta versión no está disponible en este momento. Vuelve a intentarlo más tarde."
+ "This version isn't available right now. Try again later.": "Esta versión no está disponible en este momento. Vuelve a intentarlo más tarde.",
+ "Background Music": "Música de fondo",
+ "Music": "Música",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Un archivo de música tuyo, que suena bajito en el modo Big Picture mientras no haya ningún juego abierto",
+ "That music file can't be played here. Try another one.": "Ese archivo de música no se puede reproducir aquí. Prueba con otro.",
+ "That music file is too big (100 MB at most).": "Ese archivo de música es demasiado grande (100 MB como máximo).",
+ "That music file isn't there any more.": "Ese archivo de música ya no está."
 }

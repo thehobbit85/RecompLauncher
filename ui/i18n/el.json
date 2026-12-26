@@ -4029,5 +4029,11 @@
  "To play another, use \"…\" → Change Edition…": "Για να παίξεις άλλη, πήγαινε «…» → Αλλαγή έκδοσης…",
  "Update Plugins Automatically": "Αυτόματη ενημέρωση πρόσθετων",
  "New versions install on their own. One that asks to do more waits for you.": "Οι νέες εκδόσεις εγκαθίστανται μόνες τους. Όποια ζητά να κάνει περισσότερα σε περιμένει.",
- "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα."
+ "This version isn't available right now. Try again later.": "Αυτή η έκδοση δεν είναι διαθέσιμη αυτή τη στιγμή. Δοκίμασε ξανά αργότερα.",
+ "Background Music": "Μουσική υπόκρουση",
+ "Music": "Μουσική",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Ένα δικό σου αρχείο μουσικής, που παίζει σιγά στη λειτουργία Big Picture όσο δεν τρέχει παιχνίδι",
+ "That music file can't be played here. Try another one.": "Αυτό το αρχείο μουσικής δεν μπορεί να παίξει εδώ. Δοκίμασε ένα άλλο.",
+ "That music file is too big (100 MB at most).": "Αυτό το αρχείο μουσικής είναι πολύ μεγάλο (100 MB το πολύ).",
+ "That music file isn't there any more.": "Αυτό το αρχείο μουσικής δεν είναι πια εκεί."
 }

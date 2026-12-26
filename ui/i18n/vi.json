@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Để chơi ấn bản khác, vào \"…\" → Đổi ấn bản…",
  "Update Plugins Automatically": "Tự động cập nhật plugin",
  "New versions install on their own. One that asks to do more waits for you.": "Phiên bản mới tự cài đặt. Phiên bản muốn làm nhiều hơn sẽ chờ bạn.",
- "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau."
+ "This version isn't available right now. Try again later.": "Phiên bản này hiện không khả dụng. Hãy thử lại sau.",
+ "Background Music": "Nhạc nền",
+ "Music": "Nhạc",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Một tệp nhạc của bạn, phát nhỏ trong chế độ Big Picture khi không có trò chơi nào chạy",
+ "That music file can't be played here. Try another one.": "Không phát được tệp nhạc đó ở đây. Hãy thử tệp khác.",
+ "That music file is too big (100 MB at most).": "Tệp nhạc đó quá lớn (tối đa 100 MB).",
+ "That music file isn't there any more.": "Tệp nhạc đó không còn nữa."
 }

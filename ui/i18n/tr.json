@@ -4279,5 +4279,11 @@
  "To play another, use \"…\" → Change Edition…": "Başka birini oynamak için \"…\" → Baskıyı değiştir…",
  "Update Plugins Automatically": "Eklentileri Otomatik Güncelle",
  "New versions install on their own. One that asks to do more waits for you.": "Yeni sürümler kendiliğinden yüklenir. Daha fazlasını yapmak isteyen bir sürüm seni bekler.",
- "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin."
+ "This version isn't available right now. Try again later.": "Bu sürüm şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+ "Background Music": "Arka Plan Müziği",
+ "Music": "Müzik",
+ "A music file of your own, played quietly in Big Picture mode while no game runs": "Kendi müzik dosyanız; hiçbir oyun açık değilken Big Picture modunda kısık sesle çalar",
+ "That music file can't be played here. Try another one.": "Bu müzik dosyası burada çalınamıyor. Başka birini deneyin.",
+ "That music file is too big (100 MB at most).": "O müzik dosyası çok büyük (en fazla 100 MB).",
+ "That music file isn't there any more.": "O müzik dosyası artık yok."
 }
