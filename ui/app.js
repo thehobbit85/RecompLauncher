@@ -4347,10 +4347,12 @@ function refreshGame() {
   layoutShelves(body);
   shineSupport();
 }
+// The compressed disc images setup can make a plain copy of (kind_of in convert.rs).
+const MADE_PLAIN = ['rvz', 'wia', 'gcz', 'wbfs', 'ciso', 'tgc', 'chd', 'cso', 'zso'];
 // Ask for the player's copy: a disc image, or a folder.
 // What the file picker shows for a game's copy: every format its console's games come in, so
 // nothing the player has is hidden behind a filter (N64 ROMs in any byte order, every disc format).
-const ROM_EXTS = { n64: ['z64', 'n64', 'v64', 'zip', '7z'], disc: ['iso', 'xiso', 'img', 'bin', 'cue', 'chd', 'cso', 'ciso', 'rvz', 'wbfs', 'gcm', 'nkit', 'pbp', '7z', 'zip'] };
+const ROM_EXTS = { n64: ['z64', 'n64', 'v64', 'zip', '7z'], disc: ['iso', 'xiso', 'img', 'bin', 'cue', 'gcm', 'nkit', 'pbp', '7z', 'zip', ...MADE_PLAIN] };
 // Each console's files, for the picker (the catalog's console ids, a few spellings each).
 const SYSTEM_EXTS = [
   [/^(nes|famicom)$/, ['nes', 'fds', 'unf', 'unif', 'zip', '7z', 'rar']],
@@ -4436,7 +4438,7 @@ function copyPickOpts(id) {
     const unpacked = declared.every((e) => archives.includes(e)) ? [] : archives;
     // A CD's plain copy is a .cue, any other disc's an .iso (convert.rs).
     const cd = declared.includes('cue') ? ['chd'] : [];
-    const madePlain = declared.includes('iso') ? ['rvz', 'wia', 'gcz', 'wbfs', 'chd', 'cso', 'zso'] : cd;
+    const madePlain = declared.includes('iso') ? MADE_PLAIN : cd;
     const extensions = [...new Set([...declared, ...unpacked, ...madePlain])];
     return { title: t('Your copy of the game'), directory: false, multiple: false, filters: [{ name: t('Your copy of the game'), extensions }] };
   }
