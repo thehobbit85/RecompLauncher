@@ -13108,7 +13108,9 @@ fn state_of(st: &App) -> Value {
         "steam": steam,
         "pictures": pictures,
         "deck": deck,
-        "bigArg": std::env::args().any(|a| a == "--bigpicture"),
+        // Also a page loaded again while the launcher is in Big Picture (the one before died, or the
+        // player reloaded it): it goes back to it.
+        "bigArg": LAUNCHER_IN_TV.load(Ordering::Relaxed) || std::env::args().any(|a| a == "--bigpicture"),
         // Started at sign-in with Big Picture mode at start: the page waits in the desktop view
         // while the window is hidden, and Big Picture opens with the window (see show_main).
         "desktopArg": std::env::args().any(|a| a == "--desktop") || TV_LATER.load(Ordering::Relaxed),
@@ -13593,6 +13595,14 @@ fn main_config(app: &AppHandle) -> Option<tauri::utils::config::WindowConfig> {
     app.config().app.windows.iter().find(|c| c.label == "main").cloned()
 }
 
+/// The page is about to be loaded again (see webview_crash). In Big Picture it goes back to it by
+/// itself (state_of), but never over a game being played: out of sight, it waits for its window.
+pub(crate) fn big_picture_waits(shown: Shown) {
+    if shown != Shown::Open && LAUNCHER_IN_TV.load(Ordering::Relaxed) {
+        TV_LATER.store(true, Ordering::Relaxed);
+    }
+}
+
 /// The main window made again, after its web engine died (see webview_crash). Only the page starts
 /// over: downloads, a game being played and the tray go on as they were.
 pub(crate) async fn remake_main(app: &AppHandle, shown: Shown) {
@@ -13618,6 +13628,7 @@ pub(crate) async fn remake_main(app: &AppHandle, shown: Shown) {
         shown
     };
     config.focus = shown == Shown::Open;
+    big_picture_waits(shown);
     UI_READY.store(false, Ordering::Relaxed);
     // Windows are made on the main thread.
     let (tx, rx) = tokio::sync::oneshot::channel();
@@ -13684,7 +13695,8 @@ fn show_window(w: &tauri::WebviewWindow) {
     let _ = w.show();
 }
 
-/// Started at sign-in by the clock, set to start in Big Picture mode: it opens with the window.
+/// Big Picture opens with the window: started at sign-in by the clock and set to start in it, or its
+/// page was loaded again while out of sight (big_picture_waits).
 static TV_LATER: AtomicBool = AtomicBool::new(false);
 
 /// Set by the page once its first real screen is drawn. The window stays hidden until then, so the
@@ -15773,6 +15785,16 @@ mod tests {
         super::launcher_starts_in_tv(&["recomplauncher".to_string()], false, true);
         super::launcher_in_tv(true);
         assert!(super::shortcut_start_in_tv());
+    }
+
+    #[test]
+    fn a_page_loaded_again_goes_back_to_the_view_the_launcher_was_in() {
+        let _turn = launcher_mode_turn();
+        let st = app_in(&std::env::temp_dir().join(format!("rl-page-again-{}", std::process::id())), Library::default());
+        super::launcher_in_tv(true);
+        assert_eq!(super::state_of(&st)["bigArg"], true);
+        super::launcher_in_tv(false);
+        assert_eq!(super::state_of(&st)["bigArg"], false);
     }
 
     #[test]

@@ -254,6 +254,7 @@ async fn recover(app: AppHandle, label: String, lost: Lost, why: String) {
     match lost {
         Lost::Page => {
             trail::note(format!("Window: its page stopped ({why}{rtss}); loaded again"));
+            crate::big_picture_waits(shown(&w));
             let _ = w.reload();
         }
         Lost::Engine => {
