@@ -635,7 +635,7 @@ pub fn hmm_db_now(user: &str, exe_dir: &Path) -> Option<PathBuf> {
 /// loader is turned on too when the player turned it off.
 pub fn hmm_db(user: &str, exe_dir: &Path, mods: &Path, turn_on: bool) -> Result<PathBuf, Error> {
     let cfg_path = cpkredir(user, exe_dir);
-    let mut cfg = Ini::parse(&std::fs::read_to_string(&cfg_path).unwrap_or_default());
+    let mut cfg = read_ini(&cfg_path)?;
     let named = cfg.get("CPKREDIR", "ModsDbIni").map(PathBuf::from).filter(|p| !p.as_os_str().is_empty());
     let db = named.clone().unwrap_or_else(|| mods.join("ModsDB.ini"));
     let off = cfg.get("CPKREDIR", "Enabled").map(|v| v == "0" || v.eq_ignore_ascii_case("false")).unwrap_or(false);
@@ -680,7 +680,7 @@ fn set_active(db: &mut Ini, list: &[String]) {
 /// record stay. A mod new to the list goes on, last. An update keeps what the player set in the mod
 /// manager: a mod they turned off stays off, and one that was on keeps its place in the load order.
 pub fn hmm_switch(db_path: &Path, prefix: &str, id: &str, mod_ini: &Path) -> Result<(), Error> {
-    let mut db = read_db(db_path)?;
+    let mut db = read_ini(db_path)?;
     let known = !listed(&db, prefix).is_empty();
     let was_at = active(&db).iter().position(|m| m.starts_with(prefix));
     turn_off(&mut db, prefix);
@@ -698,16 +698,17 @@ pub fn hmm_switch(db_path: &Path, prefix: &str, id: &str, mod_ini: &Path) -> Res
 
 /// Take the launcher's mods with this id prefix out of ModsDB.ini.
 pub fn hmm_disable(db_path: &Path, prefix: &str) -> Result<(), Error> {
-    let mut db = read_db(db_path)?;
+    let mut db = read_ini(db_path)?;
     turn_off(&mut db, prefix);
     std::fs::write(db_path, db.text())?;
     Ok(())
 }
 
-/// ModsDB.ini as it is, or empty when there's none yet. One that's there but can't be read isn't
-/// taken as empty: writing that back would lose every other mod and the load order.
-fn read_db(db_path: &Path) -> Result<Ini, Error> {
-    match std::fs::read_to_string(db_path) {
+/// cpkredir.ini or ModsDB.ini as it is, or empty when there's none yet. One that's there but can't be
+/// read isn't taken as empty: writing that back would lose the player's settings, every other mod and
+/// the load order.
+fn read_ini(path: &Path) -> Result<Ini, Error> {
+    match std::fs::read_to_string(path) {
         Ok(text) => Ok(Ini::parse(&text)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Ini::default()),
         Err(e) => Err(e.into()),
@@ -979,6 +980,17 @@ mod tests {
         std::fs::create_dir_all(&db_path).unwrap();
         assert!(hmm_switch(&db_path, "rl_gb_7_", "rl_gb_7_0", Path::new("C:\\new\\mod.ini")).is_err());
         assert!(db_path.is_dir());
+    }
+
+    #[test]
+    fn a_mod_loader_file_that_cant_be_read_is_never_written_over() {
+        let d = tmp("hmm-loader-unreadable");
+        std::fs::write(d.join("portable.txt"), b"").unwrap();
+        // "é" in a folder's name, as a Windows program writes it in its Western code page.
+        let cfg: &[u8] = b"[CPKREDIR]\r\nEnabled=1\r\nModsDbIni=D:\\Caf\xe9\\ModsDB.ini\r\nLogType=console\r\n";
+        std::fs::write(d.join("cpkredir.ini"), cfg).unwrap();
+        assert!(hmm_db("rl-unreadable", &d, &d.join("mods"), true).is_err());
+        assert_eq!(std::fs::read(d.join("cpkredir.ini")).unwrap(), cfg);
     }
 
     #[test]
