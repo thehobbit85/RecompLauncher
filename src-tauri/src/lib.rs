@@ -5040,14 +5040,17 @@ fn start_game_with_monitor_context(
             }
         });
     }
-    // The first few times, say how to open the quick menu.
+    // The first few times, say how to open the quick menu, or on a Mac, which has none, how to
+    // close the game.
     let tips = {
         let mut l = st.lib.lock().unwrap();
         l.settings.menu_tips += 1;
         l.settings.menu_tips
     };
     st.save();
-    if tips <= 3 {
+    if tips <= 3 && cfg!(target_os = "macos") {
+        ingame::notify(app, "Closing the game", "Hold View + B on a controller (Create + Circle on PlayStation) for 2 seconds.");
+    } else if tips <= 3 {
         ingame::notify(app, "Quick menu", "Hold View on a controller (Create on PlayStation), or press Ctrl+F12, while you play.");
     }
     // Discord: what's being played. Said with the status off too, so turning it on during play
@@ -9074,6 +9077,14 @@ fn stop_game(st: &App, id: &str) {
     let id = recomp_of(st, id);
     if let Some(tx) = st.running.lock().unwrap().remove(&id) {
         let _ = tx.send(());
+    }
+}
+
+/// View + B on a Mac (see pads.rs), where no menu names the game: closes the one started last. One
+/// running beside it may have progress that isn't saved yet.
+fn close_latest(st: &App) {
+    if let Some(id) = ingame::latest(st) {
+        stop_game(st, &id);
     }
 }
 
@@ -14742,6 +14753,19 @@ mod stop_tests {
         stop_game(&st, "pack--one");
         assert!(rx.try_recv().is_ok());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_two_buttons_close_the_game_started_last_and_no_other() {
+        let st = tests::app_in(&std::env::temp_dir(), Library::default());
+        let (first, mut first_stops) = tokio::sync::oneshot::channel();
+        let (last, mut last_stops) = tokio::sync::oneshot::channel();
+        st.running.lock().unwrap().extend([("first".to_string(), first), ("last".to_string(), last)]);
+        st.started.lock().unwrap().extend([("first".to_string(), 100), ("last".to_string(), 200)]);
+        close_latest(&st);
+        assert!(last_stops.try_recv().is_ok());
+        assert!(first_stops.try_recv().is_err());
+        assert!(st.running.lock().unwrap().contains_key("first"));
     }
 }
 

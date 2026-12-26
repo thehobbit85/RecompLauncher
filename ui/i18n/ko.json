@@ -4279,5 +4279,6 @@
  "To play another, use \"…\" → Change Edition…": "다른 에디션을 플레이하려면 \"…\" → 에디션 변경…",
  "Update Plugins Automatically": "플러그인 자동 업데이트",
  "New versions install on their own. One that asks to do more waits for you.": "새 버전이 자동으로 설치됩니다. 더 많은 일을 하려는 버전은 사용자의 확인을 기다립니다.",
- "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요."
+ "This version isn't available right now. Try again later.": "이 버전은 지금 사용할 수 없습니다. 나중에 다시 시도하세요.",
+ "Hold View + B on your controller for 2 seconds to close the game. Anything you haven't saved is lost.": "컨트롤러의 View + B를 2초 동안 길게 누르면 게임이 종료됩니다. 저장하지 않은 내용은 사라집니다."
 }

@@ -2,7 +2,9 @@
 //! (DualSense, DualShock 4), Switch Pro and Joy-Cons, 8BitDo and the hundreds of others SDL knows,
 //! plus any mappings in `gamecontrollerdb.txt` in the launcher's folder.
 //! They're read even while a game has focus, so the in-game combos work:
-//! View + RB (Create + R1) takes a screenshot, holding View (Create) opens the quick menu. Otherwise buttons go to the launcher's window as `pad` events
+//! View + RB (Create + R1) takes a screenshot, holding View (Create) opens the quick menu. On a Mac,
+//! which has neither yet, holding View + B (Create + Circle) closes the game.
+//! Otherwise buttons go to the launcher's window as `pad` events
 //! (while a game runs, only once the player has come back to that window: see `CAME_BACK`):
 //! {"b": a | b | x | y | lb | rb | lt | rt | ls | rs | view | menu | guide | up | down | left | right, "kind": xbox | ps | nintendo | steam}.
 //!
@@ -212,6 +214,33 @@ impl MenuHold {
         let (since, kind) = self.0.take()?;
         let held = at.saturating_duration_since(since);
         (held > Self::SHORTEST && held < Self::LONGEST).then_some(kind)
+    }
+}
+
+/// Holding View and B together for two seconds closes the game (issue #1092). It closes without
+/// asking, so a quick press of both does nothing.
+#[derive(Default)]
+struct CloseHold {
+    since: Option<std::time::Instant>,
+    done: bool,
+}
+
+impl CloseHold {
+    const LONG: std::time::Duration = std::time::Duration::from_secs(2);
+
+    /// Whether the game closes now. Once per hold, so a game started right after stays open.
+    fn closes(&mut self, held: &HeldOver, now: std::time::Instant) -> bool {
+        let both = held.down.contains("view") && held.down.contains("b");
+        if !both {
+            *self = Self::default();
+            return false;
+        }
+        let since = *self.since.get_or_insert(now);
+        if self.done || now.saturating_duration_since(since) < Self::LONG {
+            return false;
+        }
+        self.done = true;
+        true
     }
 }
 
@@ -528,6 +557,7 @@ pub fn start(app: AppHandle) {
         let mut view_since: Option<Instant> = None;
         let mut view_used = false;
         let mut menu = MenuHold::default();
+        let mut close = CloseHold::default();
         let mut last_dir = Instant::now();
         let mut last_name = "";
         // A direction held down repeats, like a keyboard: after 0.4 s, then every 0.12 s.
@@ -537,6 +567,10 @@ pub fn start(app: AppHandle) {
         loop {
             let got = rx.recv_timeout(Duration::from_millis(30));
             held_over.focus(in_front());
+            // Only on a Mac: everywhere else the quick menu has Close Game.
+            if cfg!(target_os = "macos") && close.closes(&held_over, Instant::now()) {
+                crate::close_latest(&app.state::<App>());
+            }
             // Menu held as the window got focus back (from a game) isn't a hold here.
             if menu.held() && waits_for_release(&app, &held_over, "menu") {
                 menu.cancel();
@@ -1057,5 +1091,43 @@ mod tests {
         m.down(t, "xbox", false);
         assert!(!m.held());
         assert_eq!(m.up(after(1500)), None);
+    }
+
+    #[test]
+    fn view_and_b_held_for_two_seconds_close_the_game_once() {
+        use std::time::{Duration, Instant};
+        let t = Instant::now();
+        let after = |ms| t + Duration::from_millis(ms);
+        let mut held = HeldOver::default();
+        let mut close = CloseHold::default();
+        held.saw(&Ev::Down("view", "xbox"));
+        // View alone does nothing, however long.
+        assert!(!close.closes(&held, t));
+        assert!(!close.closes(&held, after(5000)));
+        held.saw(&Ev::Down("b", "xbox"));
+        assert!(!close.closes(&held, after(5000)));
+        assert!(!close.closes(&held, after(6999)));
+        assert!(close.closes(&held, after(7000)));
+        assert!(!close.closes(&held, after(9500)));
+    }
+
+    #[test]
+    fn letting_go_of_a_button_starts_the_two_seconds_again() {
+        use std::time::{Duration, Instant};
+        let t = Instant::now();
+        let after = |ms| t + Duration::from_millis(ms);
+        for button in ["view", "b"] {
+            let mut held = HeldOver::default();
+            let mut close = CloseHold::default();
+            held.saw(&Ev::Down("view", "ps"));
+            held.saw(&Ev::Down("b", "ps"));
+            assert!(!close.closes(&held, t));
+            held.saw(&Ev::Up(button));
+            assert!(!close.closes(&held, after(1500)));
+            held.saw(&Ev::Down(button, "ps"));
+            assert!(!close.closes(&held, after(1600)));
+            assert!(!close.closes(&held, after(3500)));
+            assert!(close.closes(&held, after(3600)));
+        }
     }
 }
