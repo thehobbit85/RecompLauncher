@@ -3728,11 +3728,13 @@ async fn game_in_steam(st: &App, steam: &Path, id: &str, restart: bool) -> Res<S
     }
     let name = shown_name(st, id, &g).await;
     let want = steam_sync::want_for(&st.dir, id, &name);
-    let n = steam_sync::add_game(&busy, steam, &st.dir, &want, art, icon).inspect_err(|e| trail::note(format!("Add to Steam ({id}): {e}")))?;
-    trail::note(format!("Add to Steam ({id}): written for {n} account(s) in {}{}", dirs::home_dir().and_then(|h| steam.strip_prefix(h).ok().map(|r| format!("~/{}", r.display()))).unwrap_or_else(|| steam.display().to_string()), if was_running { "" } else { " (Steam was closed)" }));
+    let added = steam_sync::add_game(&busy, steam, &st.dir, &want, art, icon).inspect_err(|e| trail::note(format!("Add to Steam ({id}): {e}")));
+    // Also when it couldn't be added: the player had Steam open.
     if was_running {
         shortcuts::start_steam(steam).await;
     }
+    let n = added?;
+    trail::note(format!("Add to Steam ({id}): written for {n} account(s) in {}{}", dirs::home_dir().and_then(|h| steam.strip_prefix(h).ok().map(|r| format!("~/{}", r.display()))).unwrap_or_else(|| steam.display().to_string()), if was_running { "" } else { " (Steam was closed)" }));
     Ok(format!("added:{n}"))
 }
 
@@ -3771,11 +3773,13 @@ async fn launcher_in_steam(steam: &Path, restart: bool) -> Res<String> {
         trail::note("Add to Steam (launcher): closing Steam");
         shortcuts::close_steam(steam).await.inspect_err(|e| trail::note(format!("Add to Steam: {e}")))?;
     }
-    let n = shortcuts::launcher_to_steam(steam, &art)?;
-    trail::note(format!("Add to Steam (launcher): written for {n} account(s)"));
+    let added = shortcuts::launcher_to_steam(steam, &art);
+    // As for a game: also when it couldn't be added.
     if was_running {
         shortcuts::start_steam(steam).await;
     }
+    let n = added?;
+    trail::note(format!("Add to Steam (launcher): written for {n} account(s)"));
     Ok(format!("added:{n}"))
 }
 

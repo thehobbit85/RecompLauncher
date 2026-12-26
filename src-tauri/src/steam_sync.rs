@@ -1053,6 +1053,28 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
+    #[tokio::test]
+    async fn steam_opens_again_when_a_game_couldnt_be_added() {
+        let (d, list) = steam_folder("game-failed");
+        let st = launcher_with_a_game(&d);
+        // A folder where the list should be: it can't be read.
+        fs::create_dir_all(&list).unwrap();
+        shortcuts::STEAM_OPEN.set(Some(true));
+        assert!(crate::game_in_steam(&st, &d, "banjo", true).await.is_err());
+        assert_eq!(shortcuts::STEAM_OPEN.get(), Some(true));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[tokio::test]
+    async fn steam_opens_again_when_the_launcher_couldnt_be_added() {
+        let (d, list) = steam_folder("launcher-failed");
+        fs::create_dir_all(&list).unwrap();
+        shortcuts::STEAM_OPEN.set(Some(true));
+        assert!(crate::launcher_in_steam(&d, true).await.is_err());
+        assert_eq!(shortcuts::STEAM_OPEN.get(), Some(true));
+        let _ = fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn games_are_counted_once_across_accounts() {
         let a = Owned { key: "0".into(), id: "banjo".into(), app_id: 1, name: "Banjo".into(), exe: String::new(), launch: String::new() };
